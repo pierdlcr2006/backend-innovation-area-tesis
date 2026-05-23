@@ -4,7 +4,7 @@ server:
 spring:
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/innovation_dev
+    url: jdbc:postgresql://127.0.0.1:5432/innovation_dev
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
@@ -27,7 +27,7 @@ spring:
 
   data:
     redis:
-      host: localhost
+      host: 127.0.0.1
       port: 6379
       timeout: 6000
 
@@ -36,8 +36,8 @@ spring:
       client:
         registration:
           google:
-            client-id: ${GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET}
+            client-id: ${GOOGLE_CLIENT_ID:dev-google-client}
+            client-secret: ${GOOGLE_CLIENT_SECRET:dev-google-secret}
 
             scope:
               - openid
@@ -47,10 +47,16 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
 
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:dev-secret-key-with-at-least-32-characters-change-me}
 
   access-token-expiration: 900000
   refresh-token-expiration: 604800000
+
+auth:
+  allowed-email-domains: ${AUTH_ALLOWED_EMAIL_DOMAINS:tecsup.edu.pe,tecsup.pe,gmail.com}
+  oauth2:
+    frontend-callback-uri: ${FRONTEND_OAUTH2_CALLBACK_URI:http://localhost:5173/auth/oauth2/callback}
+    failure-redirect-uri: ${FRONTEND_OAUTH2_FAILURE_URI:http://localhost:5173/auth/login}
 
 cors:
   allowed-origins:
@@ -60,3 +66,9 @@ logging:
   level:
     org.springframework.security: DEBUG
     org.hibernate.SQL: DEBUG
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

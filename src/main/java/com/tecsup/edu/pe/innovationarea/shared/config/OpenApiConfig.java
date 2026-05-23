@@ -1,0 +1,54 @@
+package com.tecsup.edu.pe.innovationarea.shared.config;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
+import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+
+@Configuration
+public class OpenApiConfig {
+
+    private static final String BEARER_AUTH = "bearerAuth";
+
+    @Bean
+    public OpenAPI innovationAreaOpenApi() {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("TECSUP Innovation Area API")
+                        .description("Enterprise backend API for Auth & Access Management and future Innovation Area modules.")
+                        .version("v1")
+                        .contact(new Contact()
+                                .name("TECSUP Innovation Area")
+                                .email("innovation@tecsup.edu.pe"))
+                        .license(new License()
+                                .name("Internal Use")))
+                .servers(List.of(new Server()
+                        .url("/api")
+                        .description("Application context path")))
+                .components(new Components()
+                        .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
+                                .name(BEARER_AUTH)
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+    }
+
+    @Bean
+    public GroupedOpenApi authApiGroup() {
+        return GroupedOpenApi.builder()
+                .group("auth-access-management")
+                .displayName("Auth & Access Management")
+                .pathsToMatch("/v1/auth/**", "/v1/users/**", "/v1/access/**")
+                .build();
+    }
+}

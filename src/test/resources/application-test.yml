@@ -1,0 +1,51 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:innovation_area_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+  flyway:
+    enabled: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client
+            client-secret: test-secret
+            scope:
+              - openid
+              - profile
+              - email
+
+jwt:
+  secret: test-secret-key-with-at-least-32-characters-change-me
+  access-token-expiration: 900000
+  refresh-token-expiration: 604800000
+
+auth:
+  allowed-email-domains: tecsup.edu.pe,gmail.com
+  oauth2:
+    frontend-callback-uri: http://localhost:5173/auth/oauth2/callback
+    failure-redirect-uri: http://localhost:5173/auth/login
+
+cors:
+  allowed-origins:
+    - http://localhost:5173
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

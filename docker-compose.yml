@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: innovation-area-postgres
+    environment:
+      POSTGRES_DB: innovation_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: innovation-area-redis
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+    container_name: innovation-area-backend
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dev-google-client}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-dev-google-secret}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key-with-at-least-32-characters-change-me}
+      AUTH_ALLOWED_EMAIL_DOMAINS: ${AUTH_ALLOWED_EMAIL_DOMAINS:-tecsup.edu.pe,tecsup.pe,gmail.com}
+      FRONTEND_OAUTH2_CALLBACK_URI: ${FRONTEND_OAUTH2_CALLBACK_URI:-http://localhost:5173/auth/oauth2/callback}
+      FRONTEND_OAUTH2_FAILURE_URI: ${FRONTEND_OAUTH2_FAILURE_URI:-http://localhost:5173/auth/login}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/innovation_dev
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:

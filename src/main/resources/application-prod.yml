@@ -52,6 +52,12 @@ jwt:
   access-token-expiration: 900000
   refresh-token-expiration: 604800000
 
+auth:
+  allowed-email-domains: ${AUTH_ALLOWED_EMAIL_DOMAINS:tecsup.edu.pe,tecsup.pe}
+  oauth2:
+    frontend-callback-uri: ${FRONTEND_OAUTH2_CALLBACK_URI}
+    failure-redirect-uri: ${FRONTEND_OAUTH2_FAILURE_URI}
+
 cors:
   allowed-origins:
     - https://innovation.tecsup.edu.pe
@@ -59,3 +65,9 @@ cors:
 logging:
   level:
     root: INFO
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
