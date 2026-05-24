@@ -6,8 +6,9 @@ Los modulos implementados actualmente son:
 
 - **Auth & Access Management**
 - **User Management**
+- **Innovation Projects**
 
-Ambos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
+Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
 ## Stack
 
@@ -36,7 +37,12 @@ src/main/java/com/tecsup/edu/pe/innovationarea/modules
 │   ├── application
 │   ├── infrastructure
 │   └── presentation
-└── users
+├── users
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+└── projects
     ├── domain
     ├── application
     ├── infrastructure
@@ -50,6 +56,7 @@ Ubicacion:
 ```text
 modules/auth/domain
 modules/users/domain
+modules/projects/domain
 ```
 
 En `auth`, responsable de reglas de negocio puras:
@@ -75,6 +82,18 @@ En `users`, responsable de reglas de negocio de gestion institucional:
 - validacion de transiciones de estado
 - reglas de perfil institucional
 
+En `projects`, responsable del ciclo de vida de proyectos de innovacion:
+
+- `Project` como aggregate root
+- `ProjectMember`
+- `ProjectStage`
+- `ProjectDocument`
+- `ProjectEvaluation`
+- `ProjectComment`
+- `ProjectTimelineEvent`
+- `InnovationLine`
+- politicas de lifecycle, membresia, evaluacion y versionamiento
+
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
 ### Application
@@ -84,6 +103,7 @@ Ubicacion:
 ```text
 modules/auth/application
 modules/users/application
+modules/projects/application
 ```
 
 En `auth`, responsable de orquestar casos de uso:
@@ -109,6 +129,21 @@ En `users`, responsable de orquestar casos de uso:
 - `AssignRoleToUserService`
 - `RemoveRoleFromUserService`
 
+En `projects`, responsable de orquestar casos de uso:
+
+- `CreateProjectService`
+- `UpdateProjectService`
+- `DeleteProjectService`
+- `ChangeProjectStatusService`
+- `SearchProjectsService`
+- `AddProjectMemberService`
+- `AssignProjectMentorService`
+- `AddProjectStageService`
+- `UploadProjectDocumentService`
+- `AddProjectCommentService`
+- `EvaluateProjectService`
+- `AddProjectKpiService`
+
 Define puertos de entrada y salida:
 
 ```text
@@ -125,6 +160,7 @@ Ubicacion:
 ```text
 modules/auth/infrastructure
 modules/users/infrastructure
+modules/projects/infrastructure
 ```
 
 Responsable de detalles tecnicos:
@@ -140,6 +176,10 @@ Responsable de detalles tecnicos:
 - token hashing
 - specifications para busqueda de usuarios
 - adapters de roles, campus y auditoria futura
+- persistence adapters de proyectos
+- storage local de documentos por puerto
+- adapters de lookup de usuarios/campus
+- event publisher y audit adapters preparados para outbox/Kafka
 
 Implementa los puertos definidos por application.
 
@@ -150,6 +190,7 @@ Ubicacion:
 ```text
 modules/auth/presentation
 modules/users/presentation
+modules/projects/presentation
 ```
 
 Responsable de la API REST:
@@ -168,11 +209,16 @@ src/main/java/com/tecsup/edu/pe/innovationarea
 ├── InnovationAreaApplication.java
 ├── modules
 │   ├── auth
-│       ├── domain
-│       ├── application
-│       ├── infrastructure
-│       └── presentation
-│   └── users
+│   │   ├── domain
+│   │   ├── application
+│   │   ├── infrastructure
+│   │   └── presentation
+│   ├── users
+│   │   ├── domain
+│   │   ├── application
+│   │   ├── infrastructure
+│   │   └── presentation
+│   └── projects
 │       ├── domain
 │       ├── application
 │       ├── infrastructure
@@ -221,6 +267,43 @@ POST   /api/v1/users/{userId}/roles
 DELETE /api/v1/users/{userId}/roles/{roleCode}
 ```
 
+Endpoints Innovation Projects:
+
+```text
+GET    /api/v1/projects
+POST   /api/v1/projects
+GET    /api/v1/projects/{projectId}
+PUT    /api/v1/projects/{projectId}
+DELETE /api/v1/projects/{projectId}
+PATCH  /api/v1/projects/{projectId}/status
+
+GET    /api/v1/projects/{projectId}/members
+POST   /api/v1/projects/{projectId}/members
+DELETE /api/v1/projects/{projectId}/members/{userId}
+PUT    /api/v1/projects/{projectId}/mentor
+
+GET    /api/v1/projects/{projectId}/stages
+POST   /api/v1/projects/{projectId}/stages
+PATCH  /api/v1/projects/{projectId}/stages/{stageId}/complete
+
+GET    /api/v1/projects/{projectId}/documents
+POST   /api/v1/projects/{projectId}/documents
+POST   /api/v1/projects/{projectId}/documents/upload
+DELETE /api/v1/projects/{projectId}/documents/{documentId}
+
+GET    /api/v1/projects/{projectId}/comments
+POST   /api/v1/projects/{projectId}/comments
+
+GET    /api/v1/projects/{projectId}/evaluations
+POST   /api/v1/projects/{projectId}/evaluations
+
+GET    /api/v1/projects/{projectId}/kpis
+POST   /api/v1/projects/{projectId}/kpis
+
+GET    /api/v1/projects/{projectId}/timeline
+GET    /api/v1/projects/innovation-lines
+```
+
 Endpoints internos de Spring Security OAuth2:
 
 ```text
@@ -251,6 +334,7 @@ Grupos disponibles:
 ```text
 auth-access-management
 user-management
+innovation-projects
 ```
 
 Acceso directo al grupo User Management:
@@ -259,10 +343,22 @@ Acceso directo al grupo User Management:
 http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=user-management
 ```
 
+Acceso directo al grupo Innovation Projects:
+
+```text
+http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=innovation-projects
+```
+
 OpenAPI JSON del grupo:
 
 ```text
 http://localhost:8080/api/v3/api-docs/user-management
+```
+
+OpenAPI JSON del grupo Innovation Projects:
+
+```text
+http://localhost:8080/api/v3/api-docs/innovation-projects
 ```
 
 En produccion, Swagger esta deshabilitado por defecto. Para habilitarlo:
@@ -293,6 +389,8 @@ V6__create_auth_indexes.sql
 V7__extend_users_profile_fields.sql
 V8__create_user_management_indexes.sql
 V9__add_admin_role.sql
+V10__create_projects_schema_tables.sql
+V11__seed_projects_catalog_permissions.sql
 ```
 
 Flyway registra las migraciones aplicadas en:
@@ -364,6 +462,27 @@ USER_UPDATE
 USER_DISABLE
 ROLE_READ
 ROLE_ASSIGN
+```
+
+Permisos usados por Innovation Projects:
+
+```text
+PROJECT_READ
+PROJECT_CREATE
+PROJECT_UPDATE
+PROJECT_DELETE
+PROJECT_SUBMIT
+PROJECT_REVIEW
+PROJECT_APPROVE
+PROJECT_REJECT
+PROJECT_ARCHIVE
+PROJECT_MEMBER_MANAGE
+PROJECT_DOCUMENT_MANAGE
+PROJECT_COMMENT_CREATE
+PROJECT_EVALUATE
+PROJECT_KPI_READ
+PROJECT_KPI_MANAGE
+PROJECT_TIMELINE_READ
 ```
 
 ## Login Local
@@ -851,6 +970,718 @@ OutboxUserAuditAdapter
 KafkaUserAuditAdapter
 ```
 
+## Innovation Projects
+
+El modulo **Innovation Projects** administra el ciclo de vida de proyectos de innovacion. No maneja autenticacion ni credenciales. Consume la identidad autenticada desde Spring Security y valida usuarios/campus mediante puertos.
+
+Boundaries del modulo:
+
+```text
+Si hace login, genera JWT, refresh tokens o valida passwords -> Auth
+Si administra datos institucionales del usuario -> User Management
+Si administra ciclo de vida, equipo, evidencias, evaluacion o metricas de proyectos -> Innovation Projects
+```
+
+Responsabilidades:
+
+- registro y edicion de proyectos
+- eliminacion logica
+- transiciones de estado
+- busqueda avanzada y paginacion
+- equipos, owners, mentores y revisores
+- roadmap por etapas
+- documentos y evidencias
+- comentarios
+- evaluaciones
+- timeline de trazabilidad
+- versionamiento del proyecto
+- preparacion para KPIs, auditoria y eventos futuros
+
+No responsabilidades:
+
+- login
+- OAuth2
+- JWT
+- refresh tokens
+- passwords
+- administracion general de usuarios
+- asignacion de roles globales RBAC
+- almacenamiento binario en PostgreSQL
+
+Ubicacion:
+
+```text
+src/main/java/com/tecsup/edu/pe/innovationarea/modules/projects
+```
+
+Estructura:
+
+```text
+modules/projects
+├── domain
+│   ├── model
+│   ├── valueobject
+│   ├── exception
+│   └── service
+├── application
+│   ├── port
+│   │   ├── in
+│   │   └── out
+│   ├── usecase
+│   ├── dto
+│   └── mapper
+├── infrastructure
+│   ├── persistence
+│   ├── storage
+│   ├── user
+│   ├── campus
+│   ├── audit
+│   └── event
+└── presentation
+    └── rest
+```
+
+Clases principales:
+
+```text
+domain/model/Project.java
+domain/model/ProjectMember.java
+domain/model/ProjectStage.java
+domain/model/ProjectDocument.java
+domain/model/ProjectEvaluation.java
+domain/model/ProjectComment.java
+domain/model/ProjectKpi.java
+domain/model/ProjectTimelineEvent.java
+domain/model/InnovationLine.java
+
+application/port/in/CreateProjectUseCase.java
+application/port/in/SearchProjectsUseCase.java
+application/port/in/AssignProjectMentorUseCase.java
+application/port/in/UploadProjectDocumentUseCase.java
+application/port/out/ProjectRepositoryPort.java
+application/port/out/ProjectDocumentStoragePort.java
+application/port/out/UserLookupPort.java
+application/port/out/CampusLookupPort.java
+
+infrastructure/persistence/adapter/ProjectPersistenceAdapter.java
+infrastructure/storage/adapter/LocalProjectDocumentStorageAdapter.java
+presentation/rest/controller/ProjectController.java
+```
+
+### Aggregate Project
+
+`Project` es el aggregate root. Las reglas principales viven en dominio:
+
+```text
+create
+updateDetails
+changeStatus
+markDeleted
+addMember
+removeMember
+addStage
+completeStage
+addDocument
+removeDocument
+addComment
+addEvaluation
+addKpi
+```
+
+Campos principales:
+
+```text
+id
+name
+description
+executiveSummary
+innovationLineId
+status
+visibility
+campusCode
+careerCode
+version
+tags
+deleted
+createdBy
+updatedBy
+createdAt
+updatedAt
+members
+stages
+documents
+evaluations
+comments
+timelineEvents
+kpis
+```
+
+Estados soportados:
+
+```text
+DRAFT
+SUBMITTED
+IN_REVIEW
+APPROVED
+REJECTED
+INCUBATION
+COMPLETED
+ARCHIVED
+```
+
+Roles dentro del proyecto:
+
+```text
+OWNER
+MEMBER
+MENTOR
+REVIEWER
+```
+
+Transiciones de estado permitidas:
+
+```text
+DRAFT      -> SUBMITTED, ARCHIVED
+SUBMITTED  -> IN_REVIEW, REJECTED, ARCHIVED
+IN_REVIEW  -> APPROVED, REJECTED, ARCHIVED
+APPROVED   -> INCUBATION, COMPLETED, ARCHIVED
+REJECTED   -> DRAFT, ARCHIVED
+INCUBATION -> COMPLETED, ARCHIVED
+COMPLETED  -> ARCHIVED
+ARCHIVED   -> estado final
+```
+
+Las transiciones se validan en:
+
+```text
+ProjectLifecyclePolicy
+```
+
+### Crear Proyecto
+
+Endpoint:
+
+```text
+POST /api/v1/projects
+```
+
+Permiso requerido:
+
+```text
+PROJECT_CREATE
+```
+
+Request:
+
+```json
+{
+  "name": "Sistema de monitoreo IoT",
+  "description": "Proyecto de innovacion para monitoreo de variables industriales.",
+  "executiveSummary": "MVP IoT para laboratorio institucional.",
+  "innovationLineCode": "INDUSTRY_4_0",
+  "visibility": "INTERNAL",
+  "campusCode": "LIMA",
+  "careerCode": "SOFTWARE",
+  "tags": ["iot", "industria", "mvp"]
+}
+```
+
+Response resumido:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "name": "Sistema de monitoreo IoT",
+    "status": "DRAFT",
+    "visibility": "INTERNAL",
+    "campusCode": "LIMA",
+    "careerCode": "SOFTWARE",
+    "version": 1,
+    "createdBy": "uuid",
+    "members": [
+      {
+        "userId": "uuid",
+        "role": "OWNER",
+        "active": true
+      }
+    ],
+    "timeline": [
+      {
+        "type": "PROJECT_CREATED",
+        "description": "Project created"
+      }
+    ]
+  }
+}
+```
+
+### Buscar Proyectos
+
+Endpoint:
+
+```text
+GET /api/v1/projects
+```
+
+Permiso requerido:
+
+```text
+PROJECT_READ
+```
+
+Query params:
+
+```text
+search
+status
+innovationLineCode
+campusCode
+careerCode
+ownerId
+memberId
+mentorId
+tag
+createdFrom
+createdTo
+page
+size
+sort
+```
+
+Ejemplo:
+
+```bash
+curl "http://localhost:8080/api/v1/projects?status=DRAFT&campusCode=LIMA&page=0&size=20" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+Sort permitido:
+
+```text
+name
+status
+campusCode
+careerCode
+version
+createdAt
+updatedAt
+```
+
+Formato:
+
+```text
+sort=updatedAt,desc
+sort=name,asc
+```
+
+La busqueda avanzada se implementa en:
+
+```text
+ProjectJpaSpecification
+```
+
+El controller solo traduce query params a `SearchProjectsQuery`.
+
+### Equipos
+
+Listar miembros:
+
+```text
+GET /api/v1/projects/{projectId}/members
+```
+
+Agregar miembro:
+
+```text
+POST /api/v1/projects/{projectId}/members
+```
+
+Permiso requerido:
+
+```text
+PROJECT_MEMBER_MANAGE
+```
+
+Request:
+
+```json
+{
+  "userId": "uuid",
+  "role": "MEMBER"
+}
+```
+
+Remover miembro:
+
+```text
+DELETE /api/v1/projects/{projectId}/members/{userId}
+```
+
+El owner no puede removerse desde esta operacion. Esa regla vive en `ProjectMembershipPolicy`.
+
+### Roadmap y Etapas
+
+Listar etapas:
+
+```text
+GET /api/v1/projects/{projectId}/stages
+```
+
+Agregar etapa:
+
+```text
+POST /api/v1/projects/{projectId}/stages
+```
+
+Request:
+
+```json
+{
+  "name": "Validacion de problema",
+  "description": "Entrevistas con usuarios y validacion inicial.",
+  "startDate": "2026-06-01",
+  "endDate": "2026-06-15",
+  "orderIndex": 1
+}
+```
+
+Completar etapa:
+
+```text
+PATCH /api/v1/projects/{projectId}/stages/{stageId}/complete
+```
+
+### Mentor
+
+Asignar mentor:
+
+```text
+PUT /api/v1/projects/{projectId}/mentor
+```
+
+Permiso requerido:
+
+```text
+PROJECT_MEMBER_MANAGE
+```
+
+Request:
+
+```json
+{
+  "mentorId": "uuid"
+}
+```
+
+Internamente el mentor se guarda como `ProjectMember` con rol `MENTOR`. Si el usuario ya era miembro activo del proyecto, el aggregate cambia su rol a `MENTOR` sin duplicar membresias.
+
+Flujo:
+
+```text
+ProjectMentorController
+-> AssignProjectMentorUseCase
+-> UserLookupPort valida mentor activo
+-> ProjectRepositoryPort carga aggregate
+-> Project.assignMentor(...)
+-> ProjectRepositoryPort guarda aggregate
+-> ProjectAuditPort registra auditoria futura
+-> ProjectEventPublisherPort publica evento futuro
+```
+
+### Documentos y Evidencias
+
+El modulo soporta dos formas:
+
+Registrar metadata de un documento ya alojado:
+
+```text
+POST /api/v1/projects/{projectId}/documents
+```
+
+Subir archivo al storage local configurado:
+
+```text
+POST /api/v1/projects/{projectId}/documents/upload
+Content-Type: multipart/form-data
+```
+
+Campos multipart:
+
+```text
+file
+documentType
+```
+
+Ejemplo:
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/projects/{projectId}/documents/upload?documentType=EVIDENCE" \
+  -H "Authorization: Bearer <accessToken>" \
+  -F "file=@evidencia.pdf"
+```
+
+Configuracion de storage:
+
+```text
+PROJECT_DOCUMENT_STORAGE_ROOT=/app/data/project-documents
+PROJECT_DOCUMENT_PUBLIC_BASE_URL=/api/files/project-documents
+```
+
+En Docker Compose se monta un volumen persistente:
+
+```text
+project_documents_data:/app/data/project-documents
+```
+
+El archivo queda disponible bajo:
+
+```text
+/api/files/project-documents/{projectId}/{storedFileName}
+```
+
+Para produccion, el puerto:
+
+```text
+ProjectDocumentStoragePort
+```
+
+puede reemplazarse por un adapter S3, MinIO o GCS sin tocar dominio ni casos de uso.
+
+Estrategia recomendada para produccion:
+
+```text
+S3 privado + object keys + pre-signed URLs
+```
+
+El modelo actual guarda metadata documental en PostgreSQL:
+
+```text
+fileName
+fileUrl
+contentType
+size
+documentType
+uploadedBy
+uploadedAt
+```
+
+No guarda binarios en base de datos.
+
+### Evaluaciones
+
+Endpoint:
+
+```text
+POST /api/v1/projects/{projectId}/evaluations
+```
+
+Permiso requerido:
+
+```text
+PROJECT_EVALUATE
+```
+
+Request:
+
+```json
+{
+  "score": 85.50,
+  "comments": "Proyecto viable para etapa de incubacion."
+}
+```
+
+El score se valida entre:
+
+```text
+0.00 y 100.00
+```
+
+La regla vive en:
+
+```text
+ProjectEvaluationPolicy
+```
+
+### KPIs
+
+Listar KPIs:
+
+```text
+GET /api/v1/projects/{projectId}/kpis
+```
+
+Registrar KPI:
+
+```text
+POST /api/v1/projects/{projectId}/kpis
+```
+
+Permiso requerido:
+
+```text
+PROJECT_KPI_MANAGE o PROJECT_UPDATE
+```
+
+Request:
+
+```json
+{
+  "code": "PROTOTYPE_PROGRESS",
+  "name": "Avance de prototipo",
+  "value": "75%"
+}
+```
+
+Los KPIs quedan asociados al proyecto y tambien generan evento de timeline `KPI_RECORDED`.
+
+### Timeline
+
+Endpoint:
+
+```text
+GET /api/v1/projects/{projectId}/timeline
+```
+
+El timeline se genera dentro del aggregate cuando ocurren eventos relevantes:
+
+```text
+PROJECT_CREATED
+PROJECT_UPDATED
+STATUS_CHANGED
+MEMBER_ADDED
+MEMBER_REMOVED
+MENTOR_ASSIGNED
+STAGE_ADDED
+STAGE_COMPLETED
+DOCUMENT_UPLOADED
+DOCUMENT_REMOVED
+COMMENT_ADDED
+EVALUATED
+KPI_RECORDED
+DELETED
+```
+
+El timeline es generado por el aggregate `Project`, no por el controller. Esto permite trazabilidad consistente y prepara una futura estrategia de auditoria/outbox.
+
+### Lineas de Innovacion
+
+Endpoint:
+
+```text
+GET /api/v1/projects/innovation-lines
+```
+
+Seed inicial:
+
+```text
+EDTECH
+INDUSTRY_4_0
+SUSTAINABILITY
+ENTREPRENEURSHIP
+SOCIAL_INNOVATION
+```
+
+Las lineas iniciales se crean automaticamente con:
+
+```text
+V11__seed_projects_catalog_permissions.sql
+```
+
+### Desacoplamiento
+
+Projects no usa repositories de otros modulos desde controllers ni use cases. Para integraciones usa puertos:
+
+```text
+UserLookupPort
+CampusLookupPort
+ProjectDocumentStoragePort
+ProjectAuditPort
+ProjectEventPublisherPort
+```
+
+Hoy los adapters son internos del monolito. En una evolucion futura pueden ser REST clients, outbox, Kafka producers o storage cloud.
+
+### Base de Datos
+
+Schema:
+
+```text
+projects
+```
+
+Tablas principales:
+
+```text
+projects.projects
+projects.innovation_lines
+projects.project_members
+projects.project_stages
+projects.project_documents
+projects.project_evaluations
+projects.project_comments
+projects.project_timeline_events
+projects.project_kpis
+```
+
+Migraciones:
+
+```text
+V10__create_projects_schema_tables.sql
+V11__seed_projects_catalog_permissions.sql
+```
+
+### Flujo Request-Response
+
+Ejemplo al crear proyecto:
+
+```text
+POST /api/v1/projects
+-> ProjectController
+-> ProjectRestMapper
+-> CreateProjectCommand
+-> CreateProjectUseCase
+-> UserLookupPort valida actor activo
+-> CampusLookupPort valida campus
+-> InnovationLineRepositoryPort valida linea
+-> Project.create(...)
+-> ProjectRepositoryPort.save(...)
+-> ProjectAuditPort
+-> ProjectEventPublisherPort
+-> ProjectApplicationMapper
+-> ProjectRestMapper
+-> 201 Created
+```
+
+### Testing Sugerido
+
+Prioridad de pruebas:
+
+```text
+domain:
+- transiciones de estado
+- owner no removible
+- assign mentor
+- version increment
+- timeline events
+
+application:
+- create project
+- change status
+- upload document con storage mock
+- add evaluation
+- add KPI
+
+infrastructure:
+- ProjectJpaSpecification
+- ProjectPersistenceAdapter
+
+presentation:
+- permisos RBAC por endpoint
+- validaciones Bean Validation
+```
+
 ## OAuth2 Google
 
 Inicio del flujo:
@@ -944,6 +1775,7 @@ PostgreSQL: jdbc:postgresql://127.0.0.1:5432/innovation_dev
 Redis: 127.0.0.1:6379
 Backend: http://localhost:8080/api
 Frontend permitido por CORS: http://localhost:5173
+Project documents: ./data/project-documents
 ```
 
 ## Levantar Entorno Local
