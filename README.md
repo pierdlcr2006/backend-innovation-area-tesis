@@ -2,7 +2,12 @@
 
 Backend enterprise para el sistema institucional del area de innovacion de TECSUP.
 
-El primer modulo implementado es **Auth & Access Management**, construido con Spring Boot 3.5, Java 21, Spring Security, OAuth2 Google, JWT, PostgreSQL, Redis, Flyway y arquitectura hexagonal.
+Los modulos implementados actualmente son:
+
+- **Auth & Access Management**
+- **User Management**
+
+Ambos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
 ## Stack
 
@@ -22,14 +27,20 @@ El primer modulo implementado es **Auth & Access Management**, construido con Sp
 
 El proyecto usa un **modular monolith** preparado para crecer por modulos sin convertirse en un monolito desordenado. Cada modulo debe respetar los boundaries de Clean Architecture y Hexagonal Architecture.
 
-Modulo actual:
+Modulos actuales:
 
 ```text
-src/main/java/com/tecsup/edu/pe/innovationarea/modules/auth
-├── domain
-├── application
-├── infrastructure
-└── presentation
+src/main/java/com/tecsup/edu/pe/innovationarea/modules
+├── auth
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+└── users
+    ├── domain
+    ├── application
+    ├── infrastructure
+    └── presentation
 ```
 
 ### Domain
@@ -38,9 +49,10 @@ Ubicacion:
 
 ```text
 modules/auth/domain
+modules/users/domain
 ```
 
-Responsable de reglas de negocio puras:
+En `auth`, responsable de reglas de negocio puras:
 
 - `User`
 - `Role`
@@ -51,6 +63,18 @@ Responsable de reglas de negocio puras:
 - excepciones de dominio
 - politicas como email institucional
 
+En `users`, responsable de reglas de negocio de gestion institucional:
+
+- `User`
+- `UserRole`
+- `UserProfile`
+- `UserStatus`
+- `UserType`
+- `AuthProvider`
+- value objects como `UserId`, `Email`, `PhoneNumber`, `CampusCode`, `CareerCode`, `AreaCode`
+- validacion de transiciones de estado
+- reglas de perfil institucional
+
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
 ### Application
@@ -59,9 +83,10 @@ Ubicacion:
 
 ```text
 modules/auth/application
+modules/users/application
 ```
 
-Responsable de orquestar casos de uso:
+En `auth`, responsable de orquestar casos de uso:
 
 - `LoginService`
 - `RefreshTokenService`
@@ -71,6 +96,18 @@ Responsable de orquestar casos de uso:
 - `OAuth2ExchangeService`
 - `RbacAuthorizationService`
 - `ListPermissionsService`
+
+En `users`, responsable de orquestar casos de uso:
+
+- `CreateUserService`
+- `UpdateUserService`
+- `GetUserService`
+- `SearchUsersService`
+- `ChangeUserStatusService`
+- `GetUserProfileService`
+- `UpdateUserProfileService`
+- `AssignRoleToUserService`
+- `RemoveRoleFromUserService`
 
 Define puertos de entrada y salida:
 
@@ -87,6 +124,7 @@ Ubicacion:
 
 ```text
 modules/auth/infrastructure
+modules/users/infrastructure
 ```
 
 Responsable de detalles tecnicos:
@@ -100,6 +138,8 @@ Responsable de detalles tecnicos:
 - Redis session store
 - password encoder
 - token hashing
+- specifications para busqueda de usuarios
+- adapters de roles, campus y auditoria futura
 
 Implementa los puertos definidos por application.
 
@@ -109,6 +149,7 @@ Ubicacion:
 
 ```text
 modules/auth/presentation
+modules/users/presentation
 ```
 
 Responsable de la API REST:
@@ -126,7 +167,12 @@ Los controllers son delgados. No usan repositories directamente y no contienen l
 src/main/java/com/tecsup/edu/pe/innovationarea
 ├── InnovationAreaApplication.java
 ├── modules
-│   └── auth
+│   ├── auth
+│       ├── domain
+│       ├── application
+│       ├── infrastructure
+│       └── presentation
+│   └── users
 │       ├── domain
 │       ├── application
 │       ├── infrastructure
@@ -158,6 +204,23 @@ GET  /api/v1/users/me
 GET  /api/v1/access/permissions
 ```
 
+Endpoints User Management:
+
+```text
+GET    /api/v1/users
+POST   /api/v1/users
+GET    /api/v1/users/{userId}
+PUT    /api/v1/users/{userId}
+PATCH  /api/v1/users/{userId}/status
+
+GET    /api/v1/users/me/profile
+PUT    /api/v1/users/me/profile
+
+GET    /api/v1/users/{userId}/roles
+POST   /api/v1/users/{userId}/roles
+DELETE /api/v1/users/{userId}/roles/{roleCode}
+```
+
 Endpoints internos de Spring Security OAuth2:
 
 ```text
@@ -183,10 +246,23 @@ OpenAPI JSON:
 http://localhost:8080/api/v3/api-docs
 ```
 
-Grupo disponible:
+Grupos disponibles:
 
 ```text
 auth-access-management
+user-management
+```
+
+Acceso directo al grupo User Management:
+
+```text
+http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=user-management
+```
+
+OpenAPI JSON del grupo:
+
+```text
+http://localhost:8080/api/v3/api-docs/user-management
 ```
 
 En produccion, Swagger esta deshabilitado por defecto. Para habilitarlo:
@@ -214,6 +290,9 @@ V3__create_roles_permissions_tables.sql
 V4__create_refresh_tokens_table.sql
 V5__seed_default_roles_permissions.sql
 V6__create_auth_indexes.sql
+V7__extend_users_profile_fields.sql
+V8__create_user_management_indexes.sql
+V9__add_admin_role.sql
 ```
 
 Flyway registra las migraciones aplicadas en:
@@ -262,6 +341,7 @@ Roles iniciales:
 
 ```text
 SUPER_ADMIN
+ADMIN
 INNOVATION_ADMIN
 INNOVATION_COORDINATOR
 TEACHER
@@ -273,6 +353,17 @@ Ejemplo de autorizacion:
 
 ```java
 @PreAuthorize("hasAuthority('ROLE_READ')")
+```
+
+Permisos usados por User Management:
+
+```text
+USER_READ
+USER_CREATE
+USER_UPDATE
+USER_DISABLE
+ROLE_READ
+ROLE_ASSIGN
 ```
 
 ## Login Local
@@ -370,6 +461,394 @@ Requieren:
 
 ```text
 Authorization: Bearer <accessToken>
+```
+
+## User Management
+
+El modulo **User Management** administra usuarios institucionales. No maneja login, JWT, refresh tokens, OAuth2 ni sesiones tecnicas. Esas responsabilidades pertenecen a Auth.
+
+Responsabilidades:
+
+- crear usuarios institucionales
+- actualizar datos personales e institucionales
+- consultar usuarios
+- busqueda y paginacion
+- cambio de estado
+- perfil propio
+- asignacion y remocion de roles
+- preparacion para auditoria futura
+- preparacion multi-campus
+
+Ubicacion:
+
+```text
+src/main/java/com/tecsup/edu/pe/innovationarea/modules/users
+```
+
+Estructura:
+
+```text
+modules/users
+├── domain
+│   ├── model
+│   ├── valueobject
+│   ├── exception
+│   └── service
+├── application
+│   ├── port
+│   │   ├── in
+│   │   └── out
+│   ├── usecase
+│   ├── dto
+│   └── mapper
+├── infrastructure
+│   ├── persistence
+│   ├── audit
+│   └── campus
+└── presentation
+    └── rest
+```
+
+### Entidad User Management
+
+Campos principales:
+
+```text
+id
+firstName
+lastName
+institutionalEmail
+personalEmail
+phone
+photoUrl
+campusCode
+careerCode
+areaCode
+userType
+status
+provider
+roles
+permissions derivadas
+createdAt
+updatedAt
+lastLoginAt
+```
+
+Tipos de usuario:
+
+```text
+STUDENT
+TEACHER
+ADMIN
+STAFF
+COORDINATOR
+```
+
+Estados:
+
+```text
+ACTIVE
+INACTIVE
+DISABLED
+PENDING
+```
+
+Providers:
+
+```text
+LOCAL
+GOOGLE
+```
+
+### Relacion Con Auth
+
+User Management reutiliza de forma controlada la tabla:
+
+```text
+auth.users
+```
+
+pero no maneja credenciales ni tokens.
+
+La frontera conceptual es:
+
+```text
+Auth:
+- login
+- OAuth2
+- JWT
+- refresh tokens
+- sesiones Redis
+
+Users:
+- perfil
+- busqueda
+- estado institucional
+- tipo de usuario
+- roles asignados
+```
+
+Los roles se asignan mediante puertos:
+
+```text
+RoleLookupPort
+UserRoleRepositoryPort
+```
+
+Los controllers de User Management no usan repositories directamente.
+
+### Crear Usuario
+
+Endpoint:
+
+```text
+POST /api/v1/users
+```
+
+Permiso requerido:
+
+```text
+USER_CREATE
+```
+
+Request:
+
+```json
+{
+  "firstName": "Piero",
+  "lastName": "Delacruz",
+  "institutionalEmail": "piero@tecsup.edu.pe",
+  "personalEmail": "piero@gmail.com",
+  "phone": "+51 999 999 999",
+  "photoUrl": "https://example.com/photo.png",
+  "campusCode": "LIMA",
+  "careerCode": "SOFTWARE",
+  "areaCode": "INNOVATION",
+  "userType": "STUDENT",
+  "status": "ACTIVE",
+  "provider": "GOOGLE"
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "firstName": "Piero",
+    "lastName": "Delacruz",
+    "fullName": "Piero Delacruz",
+    "institutionalEmail": "piero@tecsup.edu.pe",
+    "campusCode": "LIMA",
+    "userType": "STUDENT",
+    "status": "ACTIVE",
+    "provider": "GOOGLE",
+    "roles": [],
+    "permissions": []
+  }
+}
+```
+
+### Buscar Usuarios
+
+Endpoint:
+
+```text
+GET /api/v1/users
+```
+
+Permiso requerido:
+
+```text
+USER_READ
+```
+
+Query params:
+
+```text
+search
+userType
+status
+campusCode
+careerCode
+areaCode
+roleCode
+page
+size
+sort
+```
+
+Ejemplo:
+
+```bash
+curl "http://localhost:8080/api/v1/users?search=piero&campusCode=LIMA&page=0&size=20&sort=lastName,asc" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+Response paginado:
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [],
+    "page": 0,
+    "size": 20,
+    "totalElements": 0,
+    "totalPages": 0,
+    "first": true,
+    "last": true
+  }
+}
+```
+
+### Obtener Usuario Por ID
+
+```text
+GET /api/v1/users/{userId}
+```
+
+Permiso requerido:
+
+```text
+USER_READ
+```
+
+### Actualizar Usuario
+
+```text
+PUT /api/v1/users/{userId}
+```
+
+Permiso requerido:
+
+```text
+USER_UPDATE
+```
+
+### Cambiar Estado
+
+```text
+PATCH /api/v1/users/{userId}/status
+```
+
+Permiso requerido:
+
+```text
+USER_UPDATE o USER_DISABLE
+```
+
+Request:
+
+```json
+{
+  "status": "DISABLED"
+}
+```
+
+### Perfil Propio
+
+```text
+GET /api/v1/users/me/profile
+PUT /api/v1/users/me/profile
+```
+
+Requiere usuario autenticado.
+
+### Roles Del Usuario
+
+Listar roles:
+
+```text
+GET /api/v1/users/{userId}/roles
+```
+
+Permiso requerido:
+
+```text
+USER_READ o ROLE_READ
+```
+
+Asignar rol:
+
+```text
+POST /api/v1/users/{userId}/roles
+```
+
+Permiso requerido:
+
+```text
+ROLE_ASSIGN
+```
+
+Request:
+
+```json
+{
+  "roleCode": "ADMIN"
+}
+```
+
+Remover rol:
+
+```text
+DELETE /api/v1/users/{userId}/roles/{roleCode}
+```
+
+Permiso requerido:
+
+```text
+ROLE_ASSIGN
+```
+
+### Campus
+
+Para el MVP, la validacion de campus esta desacoplada por puerto:
+
+```text
+CampusLookupPort
+```
+
+Implementacion actual:
+
+```text
+StaticCampusLookupAdapter
+```
+
+Actualmente puede restringirse a `LIMA` para el MVP y luego cambiarse por un adapter contra base de datos o API institucional sin tocar los casos de uso.
+
+### Auditoria Futura
+
+User Management ya define:
+
+```text
+UserAuditPort
+```
+
+Implementacion actual:
+
+```text
+NoOpUserAuditAdapter
+```
+
+Eventos preparados:
+
+```text
+USER_CREATED
+USER_UPDATED
+USER_STATUS_CHANGED
+USER_ROLE_ASSIGNED
+USER_ROLE_REMOVED
+```
+
+En una siguiente iteracion puede reemplazarse por:
+
+```text
+PostgresUserAuditAdapter
+OutboxUserAuditAdapter
+KafkaUserAuditAdapter
 ```
 
 ## OAuth2 Google

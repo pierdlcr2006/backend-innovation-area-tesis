@@ -48,7 +48,16 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("auth-access-management")
                 .displayName("Auth & Access Management")
-                .pathsToMatch("/v1/auth/**", "/v1/users/**", "/v1/access/**")
+                .pathsToMatch("/v1/auth/**", "/v1/access/**")
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi userManagementApiGroup() {
+        return GroupedOpenApi.builder()
+                .group("user-management")
+                .displayName("User Management")
+                .pathsToMatch("/v1/users", "/v1/users/**")
                 .build();
     }
 }
