@@ -71,6 +71,9 @@ Responsable de orquestar casos de uso:
 - `OAuth2ExchangeService`
 - `RbacAuthorizationService`
 - `ListPermissionsService`
+- `ListRolesService`
+- `GetRoleService`
+- `UpdateRolePermissionsService`
 
 Define puertos de entrada y salida:
 
@@ -100,6 +103,7 @@ Responsable de detalles tecnicos:
 - Redis session store
 - password encoder
 - token hashing
+- access audit adapter preparado para auditoria futura
 
 Implementa los puertos definidos por application.
 
@@ -155,7 +159,11 @@ GET  /api/v1/auth/me
 POST /api/v1/auth/oauth2/exchange
 
 GET  /api/v1/users/me
+
 GET  /api/v1/access/permissions
+GET  /api/v1/access/roles
+GET  /api/v1/access/roles/{roleCode}
+PUT  /api/v1/access/roles/{roleCode}/permissions
 ```
 
 Endpoints internos de Spring Security OAuth2:
@@ -273,6 +281,117 @@ Ejemplo de autorizacion:
 
 ```java
 @PreAuthorize("hasAuthority('ROLE_READ')")
+```
+
+Permisos administrativos principales:
+
+```text
+ROLE_READ
+ROLE_ASSIGN
+```
+
+`ROLE_READ` permite consultar permisos y roles. `ROLE_ASSIGN` permite modificar asignaciones de roles a usuarios y actualizar permisos asignados a un rol.
+
+## Access Role Management
+
+El modulo Auth expone APIs para que un superadmin o usuario con permisos administrativos pueda consultar roles y gobernar permisos RBAC.
+
+Listar permisos activos:
+
+```text
+GET /api/v1/access/permissions
+```
+
+Permiso requerido:
+
+```text
+ROLE_READ
+```
+
+Listar roles activos:
+
+```text
+GET /api/v1/access/roles
+```
+
+Permiso requerido:
+
+```text
+ROLE_READ
+```
+
+Ver detalle de un rol con sus permisos:
+
+```text
+GET /api/v1/access/roles/{roleCode}
+```
+
+Ejemplo:
+
+```text
+GET /api/v1/access/roles/STUDENT
+```
+
+Actualizar permisos asignados a un rol:
+
+```text
+PUT /api/v1/access/roles/{roleCode}/permissions
+```
+
+Permiso requerido:
+
+```text
+ROLE_ASSIGN
+```
+
+Request:
+
+```json
+{
+  "permissions": [
+    "USER_READ",
+    "PROJECT_READ",
+    "TEAM_INVITE"
+  ]
+}
+```
+
+Respuesta resumida:
+
+```json
+{
+  "success": true,
+  "data": {
+    "code": "STUDENT",
+    "name": "Student",
+    "active": true,
+    "permissions": [
+      {
+        "code": "PROJECT_READ",
+        "module": "PROJECTS",
+        "description": "Read innovation projects"
+      }
+    ]
+  }
+}
+```
+
+Reglas aplicadas:
+
+```text
+- solo se asignan permisos existentes y activos
+- no se permite dejar un rol sin permisos
+- SUPER_ADMIN no puede modificarse desde esta API
+- los cambios quedan encapsulados en Auth & Access Management
+```
+
+Para el frontend, el flujo recomendado es:
+
+```text
+GET /api/v1/access/roles
+GET /api/v1/access/roles/{roleCode}
+GET /api/v1/access/permissions
+PUT /api/v1/access/roles/{roleCode}/permissions
 ```
 
 ## Login Local
@@ -555,10 +674,10 @@ El profile de test usa H2 para levantar el contexto de Spring sin depender de Po
 
 ## Roadmap Sugerido
 
-- Agregar endpoint administrativo para listar roles.
 - Agregar asignacion de roles a usuarios.
 - Agregar revocacion de sesiones desde panel admin.
 - Agregar auditoria de login/logout.
+- Persistir auditoria de cambios RBAC con `AccessAuditPort`.
 - Agregar tests unitarios de casos de uso.
 - Agregar Testcontainers para PostgreSQL y Redis.
 - Agregar CI/CD con ejecucion de tests y build Docker.
