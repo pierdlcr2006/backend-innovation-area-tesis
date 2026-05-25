@@ -7,6 +7,7 @@ Los modulos implementados actualmente son:
 - **Auth & Access Management**
 - **User Management**
 - **Innovation Projects**
+- **Teams & Collaboration**
 
 Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
@@ -42,7 +43,12 @@ src/main/java/com/tecsup/edu/pe/innovationarea/modules
 │   ├── application
 │   ├── infrastructure
 │   └── presentation
-└── projects
+├── projects
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+└── teams
     ├── domain
     ├── application
     ├── infrastructure
@@ -57,6 +63,7 @@ Ubicacion:
 modules/auth/domain
 modules/users/domain
 modules/projects/domain
+modules/teams/domain
 ```
 
 En `auth`, responsable de reglas de negocio puras:
@@ -94,6 +101,16 @@ En `projects`, responsable del ciclo de vida de proyectos de innovacion:
 - `InnovationLine`
 - politicas de lifecycle, membresia, evaluacion y versionamiento
 
+En `teams`, responsable de colaboracion institucional:
+
+- `Team` como aggregate root
+- `TeamMember`
+- `TeamInvitation`
+- `TeamProject`
+- `TeamParticipation`
+- roles internos como `OWNER`, `CO_OWNER`, `MEMBER`, `MENTOR`, `REVIEWER`, `OBSERVER`
+- reglas de ownership, invitaciones, participacion y vinculacion con proyectos
+
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
 ### Application
@@ -104,6 +121,7 @@ Ubicacion:
 modules/auth/application
 modules/users/application
 modules/projects/application
+modules/teams/application
 ```
 
 En `auth`, responsable de orquestar casos de uso:
@@ -144,6 +162,22 @@ En `projects`, responsable de orquestar casos de uso:
 - `EvaluateProjectService`
 - `AddProjectKpiService`
 
+En `teams`, responsable de orquestar casos de uso:
+
+- `CreateTeamService`
+- `UpdateTeamService`
+- `DeleteTeamService`
+- `SearchTeamsService`
+- `InviteTeamMemberService`
+- `AcceptTeamInvitationService`
+- `RejectTeamInvitationService`
+- `CancelTeamInvitationService`
+- `RemoveTeamMemberService`
+- `LeaveTeamService`
+- `ChangeTeamMemberRoleService`
+- `LinkTeamProjectService`
+- `UnlinkTeamProjectService`
+
 Define puertos de entrada y salida:
 
 ```text
@@ -161,6 +195,7 @@ Ubicacion:
 modules/auth/infrastructure
 modules/users/infrastructure
 modules/projects/infrastructure
+modules/teams/infrastructure
 ```
 
 Responsable de detalles tecnicos:
@@ -180,6 +215,9 @@ Responsable de detalles tecnicos:
 - storage local de documentos por puerto
 - adapters de lookup de usuarios/campus
 - event publisher y audit adapters preparados para outbox/Kafka
+- persistence adapters de equipos
+- adapters de lookup de usuarios, proyectos y campus para Teams
+- notification adapter preparado para invitaciones
 
 Implementa los puertos definidos por application.
 
@@ -191,6 +229,7 @@ Ubicacion:
 modules/auth/presentation
 modules/users/presentation
 modules/projects/presentation
+modules/teams/presentation
 ```
 
 Responsable de la API REST:
@@ -218,7 +257,12 @@ src/main/java/com/tecsup/edu/pe/innovationarea
 │   │   ├── application
 │   │   ├── infrastructure
 │   │   └── presentation
-│   └── projects
+│   ├── projects
+│   │   ├── domain
+│   │   ├── application
+│   │   ├── infrastructure
+│   │   └── presentation
+│   └── teams
 │       ├── domain
 │       ├── application
 │       ├── infrastructure
@@ -304,6 +348,33 @@ GET    /api/v1/projects/{projectId}/timeline
 GET    /api/v1/projects/innovation-lines
 ```
 
+Endpoints Teams & Collaboration:
+
+```text
+GET    /api/v1/teams
+POST   /api/v1/teams
+GET    /api/v1/teams/{teamId}
+PUT    /api/v1/teams/{teamId}
+DELETE /api/v1/teams/{teamId}
+
+GET    /api/v1/teams/{teamId}/members
+DELETE /api/v1/teams/{teamId}/members/{userId}
+PATCH  /api/v1/teams/{teamId}/members/{userId}/role
+POST   /api/v1/teams/{teamId}/leave
+
+GET    /api/v1/teams/{teamId}/invitations
+POST   /api/v1/teams/{teamId}/invitations
+POST   /api/v1/teams/invitations/{invitationId}/accept
+POST   /api/v1/teams/invitations/{invitationId}/reject
+POST   /api/v1/teams/{teamId}/invitations/{invitationId}/cancel
+
+GET    /api/v1/teams/{teamId}/projects
+POST   /api/v1/teams/{teamId}/projects
+DELETE /api/v1/teams/{teamId}/projects/{projectId}
+
+GET    /api/v1/teams/{teamId}/activity
+```
+
 Endpoints internos de Spring Security OAuth2:
 
 ```text
@@ -335,6 +406,7 @@ Grupos disponibles:
 auth-access-management
 user-management
 innovation-projects
+teams-collaboration
 ```
 
 Acceso directo al grupo User Management:
@@ -349,6 +421,12 @@ Acceso directo al grupo Innovation Projects:
 http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=innovation-projects
 ```
 
+Acceso directo al grupo Teams & Collaboration:
+
+```text
+http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=teams-collaboration
+```
+
 OpenAPI JSON del grupo:
 
 ```text
@@ -359,6 +437,12 @@ OpenAPI JSON del grupo Innovation Projects:
 
 ```text
 http://localhost:8080/api/v3/api-docs/innovation-projects
+```
+
+OpenAPI JSON del grupo Teams & Collaboration:
+
+```text
+http://localhost:8080/api/v3/api-docs/teams-collaboration
 ```
 
 En produccion, Swagger esta deshabilitado por defecto. Para habilitarlo:
@@ -391,6 +475,8 @@ V8__create_user_management_indexes.sql
 V9__add_admin_role.sql
 V10__create_projects_schema_tables.sql
 V11__seed_projects_catalog_permissions.sql
+V12__create_teams_schema_tables.sql
+V13__seed_teams_permissions.sql
 ```
 
 Flyway registra las migraciones aplicadas en:
@@ -483,6 +569,21 @@ PROJECT_EVALUATE
 PROJECT_KPI_READ
 PROJECT_KPI_MANAGE
 PROJECT_TIMELINE_READ
+```
+
+Permisos usados por Teams & Collaboration:
+
+```text
+TEAM_READ
+TEAM_CREATE
+TEAM_UPDATE
+TEAM_DELETE
+TEAM_MEMBER_MANAGE
+TEAM_INVITE
+TEAM_INVITATION_RESPOND
+TEAM_ROLE_ASSIGN
+TEAM_PROJECT_LINK
+TEAM_ACTIVITY_READ
 ```
 
 ## Login Local
@@ -1676,6 +1777,495 @@ application:
 infrastructure:
 - ProjectJpaSpecification
 - ProjectPersistenceAdapter
+
+presentation:
+- permisos RBAC por endpoint
+- validaciones Bean Validation
+```
+
+## Teams & Collaboration
+
+El modulo **Teams & Collaboration** administra equipos institucionales, miembros, invitaciones, ownership interno, participacion y vinculacion entre equipos y proyectos. No maneja autenticacion, JWT, OAuth2, passwords ni sesiones tecnicas.
+
+Boundaries del modulo:
+
+```text
+Si hace login, genera tokens o controla sesiones -> Auth
+Si administra datos institucionales del usuario -> User Management
+Si administra ciclo de vida del proyecto -> Innovation Projects
+Si administra colaboracion, equipos e invitaciones -> Teams & Collaboration
+```
+
+Responsabilidades:
+
+- creacion y edicion de equipos
+- eliminacion logica
+- busqueda y paginacion
+- invitaciones a usuarios activos
+- aceptacion, rechazo y cancelacion de invitaciones
+- miembros activos e historicos
+- roles internos del equipo
+- ownership management
+- salida voluntaria del equipo
+- vinculacion con proyectos existentes
+- actividad colaborativa para trazabilidad futura
+- preparacion multi-campus, auditoria y eventos futuros
+
+Ubicacion:
+
+```text
+src/main/java/com/tecsup/edu/pe/innovationarea/modules/teams
+```
+
+Estructura:
+
+```text
+modules/teams
+├── domain
+│   ├── model
+│   ├── valueobject
+│   ├── exception
+│   └── service
+├── application
+│   ├── port
+│   │   ├── in
+│   │   └── out
+│   ├── usecase
+│   ├── dto
+│   └── mapper
+├── infrastructure
+│   ├── persistence
+│   ├── user
+│   ├── project
+│   ├── campus
+│   ├── notification
+│   ├── audit
+│   └── event
+└── presentation
+    └── rest
+```
+
+Clases principales:
+
+```text
+domain/model/Team.java
+domain/model/TeamMember.java
+domain/model/TeamInvitation.java
+domain/model/TeamProject.java
+domain/model/TeamParticipation.java
+
+application/port/in/CreateTeamUseCase.java
+application/port/in/SearchTeamsUseCase.java
+application/port/in/InviteTeamMemberUseCase.java
+application/port/in/AcceptTeamInvitationUseCase.java
+application/port/in/ChangeTeamMemberRoleUseCase.java
+application/port/in/LinkTeamProjectUseCase.java
+application/port/out/TeamRepositoryPort.java
+application/port/out/UserLookupPort.java
+application/port/out/ProjectLookupPort.java
+application/port/out/CampusLookupPort.java
+
+infrastructure/persistence/adapter/TeamPersistenceAdapter.java
+presentation/rest/controller/TeamController.java
+presentation/rest/controller/TeamInvitationController.java
+presentation/rest/controller/TeamMemberController.java
+presentation/rest/controller/TeamProjectController.java
+```
+
+### Aggregate Team
+
+`Team` es el aggregate root. Las reglas principales viven en dominio:
+
+```text
+create
+updateDetails
+markDeleted
+inviteMember
+acceptInvitation
+rejectInvitation
+cancelInvitation
+removeMember
+leave
+changeMemberRole
+linkProject
+unlinkProject
+```
+
+Campos principales:
+
+```text
+id
+name
+description
+campusCode
+tags
+status
+deleted
+version
+createdBy
+updatedBy
+createdAt
+updatedAt
+members
+invitations
+projects
+participations
+```
+
+Estados del equipo:
+
+```text
+ACTIVE
+INACTIVE
+ARCHIVED
+```
+
+Roles internos:
+
+```text
+OWNER
+CO_OWNER
+MEMBER
+MENTOR
+REVIEWER
+OBSERVER
+```
+
+Estados de invitacion:
+
+```text
+PENDING
+ACCEPTED
+REJECTED
+EXPIRED
+CANCELLED
+```
+
+### Crear Equipo
+
+Endpoint:
+
+```text
+POST /api/v1/teams
+```
+
+Permiso requerido:
+
+```text
+TEAM_CREATE
+```
+
+Request:
+
+```json
+{
+  "name": "Equipo IoT Lima",
+  "description": "Equipo multidisciplinario para iniciativas IoT.",
+  "campusCode": "LIMA",
+  "tags": ["iot", "mvp", "software"]
+}
+```
+
+Al crear el equipo, el usuario autenticado queda como `OWNER` y se registra una actividad `TEAM_CREATED`.
+
+### Buscar Equipos
+
+Endpoint:
+
+```text
+GET /api/v1/teams
+```
+
+Permiso requerido:
+
+```text
+TEAM_READ
+```
+
+Query params:
+
+```text
+search
+campusCode
+status
+memberId
+projectId
+tag
+page
+size
+sort
+```
+
+Sort permitido:
+
+```text
+name
+campusCode
+status
+version
+createdAt
+updatedAt
+```
+
+Ejemplo:
+
+```bash
+curl "http://localhost:8080/api/v1/teams?campusCode=LIMA&page=0&size=20&sort=updatedAt,desc" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+La busqueda se implementa en:
+
+```text
+TeamJpaSpecification
+```
+
+### Invitaciones
+
+Invitar usuario:
+
+```text
+POST /api/v1/teams/{teamId}/invitations
+```
+
+Permiso requerido:
+
+```text
+TEAM_INVITE
+```
+
+Request:
+
+```json
+{
+  "invitedUserId": "uuid",
+  "role": "MEMBER",
+  "message": "Bienvenido al equipo.",
+  "expiresInDays": 7
+}
+```
+
+Aceptar invitacion:
+
+```text
+POST /api/v1/teams/invitations/{invitationId}/accept
+```
+
+Rechazar invitacion:
+
+```text
+POST /api/v1/teams/invitations/{invitationId}/reject
+```
+
+Permiso requerido:
+
+```text
+TEAM_INVITATION_RESPOND
+```
+
+Regla importante: solo el usuario invitado puede aceptar o rechazar su invitacion.
+
+Cancelar invitacion:
+
+```text
+POST /api/v1/teams/{teamId}/invitations/{invitationId}/cancel
+```
+
+### Miembros y Ownership
+
+Listar miembros:
+
+```text
+GET /api/v1/teams/{teamId}/members
+```
+
+Remover miembro:
+
+```text
+DELETE /api/v1/teams/{teamId}/members/{userId}
+```
+
+Cambiar rol interno:
+
+```text
+PATCH /api/v1/teams/{teamId}/members/{userId}/role
+```
+
+Request:
+
+```json
+{
+  "role": "CO_OWNER"
+}
+```
+
+Salir del equipo:
+
+```text
+POST /api/v1/teams/{teamId}/leave
+```
+
+Reglas de ownership:
+
+```text
+- no se puede remover al ultimo OWNER activo
+- el ultimo OWNER no puede salir del equipo
+- el ultimo OWNER no puede cambiarse a otro rol
+```
+
+Estas reglas viven en:
+
+```text
+TeamOwnershipPolicy
+```
+
+### Vincular Proyectos
+
+Vincular proyecto existente:
+
+```text
+POST /api/v1/teams/{teamId}/projects
+```
+
+Permiso requerido:
+
+```text
+TEAM_PROJECT_LINK
+```
+
+Request:
+
+```json
+{
+  "projectId": "uuid"
+}
+```
+
+Desvincular proyecto:
+
+```text
+DELETE /api/v1/teams/{teamId}/projects/{projectId}
+```
+
+La existencia del proyecto se valida mediante:
+
+```text
+ProjectLookupPort
+```
+
+La implementacion actual usa consulta interna al schema `projects`. En una futura separacion a microservicios puede cambiarse por REST/gRPC sin tocar dominio ni casos de uso.
+
+### Actividad
+
+Endpoint:
+
+```text
+GET /api/v1/teams/{teamId}/activity
+```
+
+Eventos registrados:
+
+```text
+TEAM_CREATED
+TEAM_UPDATED
+MEMBER_INVITED
+INVITATION_ACCEPTED
+INVITATION_REJECTED
+INVITATION_CANCELLED
+MEMBER_REMOVED
+MEMBER_LEFT
+ROLE_CHANGED
+PROJECT_LINKED
+PROJECT_UNLINKED
+TEAM_ARCHIVED
+```
+
+Esta actividad es parte del aggregate y prepara auditoria institucional futura.
+
+### Base de Datos
+
+Schema:
+
+```text
+teams
+```
+
+Tablas principales:
+
+```text
+teams.teams
+teams.team_members
+teams.team_invitations
+teams.team_projects
+teams.team_participations
+```
+
+Migraciones:
+
+```text
+V12__create_teams_schema_tables.sql
+V13__seed_teams_permissions.sql
+```
+
+### Desacoplamiento
+
+Teams usa puertos para integrarse con otros modulos:
+
+```text
+UserLookupPort
+ProjectLookupPort
+CampusLookupPort
+TeamInvitationNotificationPort
+TeamAuditPort
+TeamEventPublisherPort
+```
+
+Hoy los adapters son internos del monolito. En una evolucion futura pueden reemplazarse por clientes externos, outbox, Kafka o servicios institucionales sin romper el dominio.
+
+### Flujo Request-Response
+
+Ejemplo al invitar miembro:
+
+```text
+POST /api/v1/teams/{teamId}/invitations
+-> TeamInvitationController
+-> TeamRestMapper
+-> InviteTeamMemberCommand
+-> InviteTeamMemberUseCase
+-> UserLookupPort valida actor e invitado activos
+-> TeamRepositoryPort carga aggregate
+-> TeamInvitationPolicy valida duplicados y membresia
+-> Team.inviteMember(...)
+-> TeamRepositoryPort guarda aggregate
+-> TeamInvitationNotificationPort
+-> TeamEventPublisherPort
+-> TeamApplicationMapper
+-> TeamRestMapper
+-> 200 OK
+```
+
+### Testing Sugerido
+
+Prioridad de pruebas:
+
+```text
+domain:
+- no remover ultimo OWNER
+- aceptar invitacion pendiente
+- evitar invitacion duplicada
+- version increment
+- vinculacion/desvinculacion de proyecto
+
+application:
+- create team
+- invite member
+- accept/reject invitation
+- change member role
+- link project
+
+infrastructure:
+- TeamJpaSpecification
+- TeamPersistenceAdapter
 
 presentation:
 - permisos RBAC por endpoint

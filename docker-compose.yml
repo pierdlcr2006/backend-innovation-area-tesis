@@ -26,8 +26,8 @@ services:
       - redis
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-576775695032-jbpnucjg5sdi9oinothjr57fibi829ap.apps.googleusercontent.com}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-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}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-asdfasdfadsfdsafsadfsdaf}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-asdgasdc,asdldsafk}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-key-with-at-least-32-characters-change-me}
       AUTH_ALLOWED_EMAIL_DOMAINS: ${AUTH_ALLOWED_EMAIL_DOMAINS:-tecsup.edu.pe,tecsup.pe,gmail.com}
       FRONTEND_OAUTH2_CALLBACK_URI: ${FRONTEND_OAUTH2_CALLBACK_URI:-http://localhost:5173/auth/oauth2/callback}

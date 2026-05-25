@@ -1,0 +1,79 @@
+package com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.controller;
+
+import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.ChangeTeamMemberRoleUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.GetTeamUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.LeaveTeamUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.RemoveTeamMemberUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.ChangeTeamMemberRoleRequest;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamMemberResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.mapper.TeamRestMapper;
+import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/v1/teams/{teamId:[0-9a-fA-F\\-]{36}}")
+@Tag(name = "Team Members", description = "Team members, internal roles and ownership management.")
+public class TeamMemberController {
+
+    private final GetTeamUseCase getTeamUseCase;
+    private final RemoveTeamMemberUseCase removeTeamMemberUseCase;
+    private final LeaveTeamUseCase leaveTeamUseCase;
+    private final ChangeTeamMemberRoleUseCase changeTeamMemberRoleUseCase;
+
+    public TeamMemberController(GetTeamUseCase getTeamUseCase, RemoveTeamMemberUseCase removeTeamMemberUseCase, LeaveTeamUseCase leaveTeamUseCase, ChangeTeamMemberRoleUseCase changeTeamMemberRoleUseCase) {
+        this.getTeamUseCase = getTeamUseCase;
+        this.removeTeamMemberUseCase = removeTeamMemberUseCase;
+        this.leaveTeamUseCase = leaveTeamUseCase;
+        this.changeTeamMemberRoleUseCase = changeTeamMemberRoleUseCase;
+    }
+
+    @GetMapping("/members")
+    @PreAuthorize("hasAuthority('TEAM_READ')")
+    @Operation(summary = "List team members")
+    public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> list(@PathVariable UUID teamId) {
+        TeamResponse team = TeamRestMapper.toResponse(getTeamUseCase.getById(teamId));
+        return ResponseEntity.ok(ApiResponse.ok(team.members()));
+    }
+
+    @DeleteMapping("/members/{userId:[0-9a-fA-F\\-]{36}}")
+    @PreAuthorize("hasAuthority('TEAM_MEMBER_MANAGE')")
+    @Operation(summary = "Remove member from team")
+    public ResponseEntity<ApiResponse<TeamResponse>> remove(@PathVariable UUID teamId, @PathVariable UUID userId, @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = removeTeamMemberUseCase.removeMember(TeamRestMapper.toRemoveMemberCommand(teamId, userId, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+    }
+
+    @PostMapping("/leave")
+    @PreAuthorize("hasAuthority('TEAM_MEMBER_MANAGE')")
+    @Operation(summary = "Leave team")
+    public ResponseEntity<ApiResponse<TeamResponse>> leave(@PathVariable UUID teamId, @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = leaveTeamUseCase.leave(TeamRestMapper.toLeaveCommand(teamId, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+    }
+
+    @PatchMapping("/members/{userId:[0-9a-fA-F\\-]{36}}/role")
+    @PreAuthorize("hasAuthority('TEAM_ROLE_ASSIGN')")
+    @Operation(summary = "Change member internal role")
+    public ResponseEntity<ApiResponse<TeamResponse>> changeRole(@PathVariable UUID teamId, @PathVariable UUID userId, @Valid @RequestBody ChangeTeamMemberRoleRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = changeTeamMemberRoleUseCase.changeRole(TeamRestMapper.toCommand(teamId, userId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+    }
+}
