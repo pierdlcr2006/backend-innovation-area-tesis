@@ -391,6 +391,9 @@ V8__create_user_management_indexes.sql
 V9__add_admin_role.sql
 V10__create_projects_schema_tables.sql
 V11__seed_projects_catalog_permissions.sql
+V12__create_teams_schema_tables.sql
+V13__seed_teams_permissions.sql
+V14__seed_project_catalog_manage_permission.sql
 ```
 
 Flyway registra las migraciones aplicadas en:
@@ -483,6 +486,7 @@ PROJECT_EVALUATE
 PROJECT_KPI_READ
 PROJECT_KPI_MANAGE
 PROJECT_TIMELINE_READ
+PROJECT_CATALOG_MANAGE
 ```
 
 ## Login Local
@@ -1573,6 +1577,30 @@ Endpoint:
 GET /api/v1/projects/innovation-lines
 ```
 
+Crear linea de innovacion:
+
+```text
+POST /api/v1/projects/innovation-lines
+```
+
+Permiso requerido:
+
+```text
+PROJECT_CATALOG_MANAGE
+```
+
+Request:
+
+```json
+{
+  "code": "AI",
+  "name": "Artificial Intelligence",
+  "description": "Artificial intelligence innovation initiatives"
+}
+```
+
+La API normaliza `code` a mayusculas, valida duplicados y crea la linea como activa.
+
 Seed inicial:
 
 ```text
@@ -1587,6 +1615,12 @@ Las lineas iniciales se crean automaticamente con:
 
 ```text
 V11__seed_projects_catalog_permissions.sql
+```
+
+El permiso para administrar el catalogo de lineas de innovacion se crea con:
+
+```text
+V14__seed_project_catalog_manage_permission.sql
 ```
 
 ### Desacoplamiento
@@ -1630,6 +1664,7 @@ Migraciones:
 ```text
 V10__create_projects_schema_tables.sql
 V11__seed_projects_catalog_permissions.sql
+V14__seed_project_catalog_manage_permission.sql
 ```
 
 ### Flujo Request-Response
