@@ -302,6 +302,7 @@ POST   /api/v1/projects/{projectId}/kpis
 
 GET    /api/v1/projects/{projectId}/timeline
 GET    /api/v1/projects/innovation-lines
+POST   /api/v1/projects/innovation-lines
 ```
 
 Endpoints internos de Spring Security OAuth2:
@@ -483,6 +484,7 @@ PROJECT_EVALUATE
 PROJECT_KPI_READ
 PROJECT_KPI_MANAGE
 PROJECT_TIMELINE_READ
+PROJECT_CATALOG_MANAGE
 ```
 
 ## Login Local
@@ -1573,6 +1575,30 @@ Endpoint:
 GET /api/v1/projects/innovation-lines
 ```
 
+Crear linea de innovacion:
+
+```text
+POST /api/v1/projects/innovation-lines
+```
+
+Permiso requerido:
+
+```text
+PROJECT_CATALOG_MANAGE
+```
+
+Request:
+
+```json
+{
+  "code": "AI",
+  "name": "Artificial Intelligence",
+  "description": "Artificial intelligence innovation initiatives"
+}
+```
+
+La API normaliza `code` a mayusculas, valida duplicados y crea la linea como activa.
+
 Seed inicial:
 
 ```text
@@ -1587,6 +1613,12 @@ Las lineas iniciales se crean automaticamente con:
 
 ```text
 V11__seed_projects_catalog_permissions.sql
+```
+
+El permiso administrativo para gestionar catalogos se crea con:
+
+```text
+V12__seed_project_catalog_manage_permission.sql
 ```
 
 ### Desacoplamiento

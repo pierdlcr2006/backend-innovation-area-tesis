@@ -9,5 +9,9 @@ public interface InnovationLineRepositoryPort {
 
     Optional<InnovationLine> findActiveByCode(String code);
 
+    Optional<InnovationLine> findByCode(String code);
+
     List<InnovationLine> findAllActive();
+
+    InnovationLine save(InnovationLine innovationLine);
 }

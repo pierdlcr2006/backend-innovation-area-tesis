@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.Inno
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 public class InnovationLine {
 
@@ -23,6 +24,10 @@ public class InnovationLine {
         this.active = active;
         this.createdAt = Objects.requireNonNull(createdAt, "Created date is required");
         this.updatedAt = Objects.requireNonNull(updatedAt, "Updated date is required");
+    }
+
+    public static InnovationLine create(String code, String name, String description, Instant now) {
+        return new InnovationLine(new InnovationLineId(UUID.randomUUID()), code, name, description, true, now, now);
     }
 
     public InnovationLineId id() {

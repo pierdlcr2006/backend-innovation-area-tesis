@@ -11,5 +11,7 @@ public interface SpringDataInnovationLineRepository extends JpaRepository<Innova
 
     Optional<InnovationLineJpaEntity> findByCodeAndActiveTrue(String code);
 
+    Optional<InnovationLineJpaEntity> findByCode(String code);
+
     List<InnovationLineJpaEntity> findAllByActiveTrueOrderByNameAsc();
 }
