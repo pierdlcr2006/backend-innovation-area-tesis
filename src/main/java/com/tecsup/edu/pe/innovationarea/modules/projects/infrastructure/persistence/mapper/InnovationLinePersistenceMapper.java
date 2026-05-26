@@ -20,4 +20,16 @@ public final class InnovationLinePersistenceMapper {
                 entity.getUpdatedAt()
         );
     }
+
+    public static InnovationLineJpaEntity toEntity(InnovationLine innovationLine) {
+        InnovationLineJpaEntity entity = new InnovationLineJpaEntity();
+        entity.setId(innovationLine.id().value());
+        entity.setCode(innovationLine.code());
+        entity.setName(innovationLine.name());
+        entity.setDescription(innovationLine.description());
+        entity.setActive(innovationLine.active());
+        entity.setCreatedAt(innovationLine.createdAt());
+        entity.setUpdatedAt(innovationLine.updatedAt());
+        return entity;
+    }
 }

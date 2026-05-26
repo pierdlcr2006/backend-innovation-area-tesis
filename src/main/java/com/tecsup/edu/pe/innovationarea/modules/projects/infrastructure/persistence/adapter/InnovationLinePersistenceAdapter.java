@@ -29,9 +29,25 @@ public class InnovationLinePersistenceAdapter implements InnovationLineRepositor
     }
 
     @Override
+    public Optional<InnovationLine> findByCode(String code) {
+        if (code == null || code.isBlank()) {
+            return Optional.empty();
+        }
+        return innovationLineRepository.findByCode(code.trim().toUpperCase(Locale.ROOT))
+                .map(InnovationLinePersistenceMapper::toDomain);
+    }
+
+    @Override
     public List<InnovationLine> findAllActive() {
         return innovationLineRepository.findAllByActiveTrueOrderByNameAsc().stream()
                 .map(InnovationLinePersistenceMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public InnovationLine save(InnovationLine innovationLine) {
+        return InnovationLinePersistenceMapper.toDomain(
+                innovationLineRepository.save(InnovationLinePersistenceMapper.toEntity(innovationLine))
+        );
     }
 }
