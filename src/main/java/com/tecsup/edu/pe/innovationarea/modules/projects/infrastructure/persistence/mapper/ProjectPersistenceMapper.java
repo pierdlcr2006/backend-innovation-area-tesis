@@ -46,6 +46,8 @@ public final class ProjectPersistenceMapper {
                 entity.getVisibility(),
                 new CampusCode(entity.getCampusCode()),
                 new CareerCode(entity.getCareerCode()),
+                entity.getStartDate(),
+                entity.getEndDate(),
                 new ProjectVersion(entity.getVersion()),
                 tagsToSet(entity.getTags()),
                 entity.isDeleted(),
@@ -76,6 +78,8 @@ public final class ProjectPersistenceMapper {
         entity.setVisibility(project.visibility());
         entity.setCampusCode(project.campusCode().value());
         entity.setCareerCode(project.careerCode().value());
+        entity.setStartDate(project.startDate());
+        entity.setEndDate(project.endDate());
         entity.setVersion(project.version().value());
         entity.setTags(setToTags(project.tags()));
         entity.setDeleted(project.deleted());

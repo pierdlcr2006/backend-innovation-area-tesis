@@ -3,6 +3,7 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 public record UpdateProjectRequest(
@@ -13,6 +14,8 @@ public record UpdateProjectRequest(
         @Size(max = 30) String visibility,
         @NotBlank @Size(max = 40) String campusCode,
         @NotBlank @Size(max = 40) String careerCode,
+        LocalDate startDate,
+        LocalDate endDate,
         Set<@Size(max = 40) String> tags
 ) {
 }

@@ -61,6 +61,8 @@ public class CreateProjectService implements CreateProjectUseCase {
                 ProjectUseCaseSupport.parseVisibility(command.visibility()),
                 new CampusCode(command.campusCode()),
                 new CareerCode(command.careerCode()),
+                command.startDate(),
+                command.endDate(),
                 command.tags(),
                 actorId,
                 now

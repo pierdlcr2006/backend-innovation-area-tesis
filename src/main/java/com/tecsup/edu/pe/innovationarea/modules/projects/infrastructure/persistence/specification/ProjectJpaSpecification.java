@@ -71,6 +71,16 @@ public final class ProjectJpaSpecification {
                 String tag = "%" + query.tag().trim().toLowerCase() + "%";
                 predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("tags")), tag));
             }
+            if (query.startFrom() != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("startDate"), query.startFrom()));
+            }
+            if (query.endTo() != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("endDate"), query.endTo()));
+            }
+            if (query.availableOn() != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("startDate"), query.availableOn()));
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("endDate"), query.availableOn()));
+            }
             if (query.createdFrom() != null) {
                 predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("createdAt"), query.createdFrom().atStartOfDay().toInstant(ZoneOffset.UTC)));
             }

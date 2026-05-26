@@ -71,13 +71,16 @@ public class ProjectController {
             @RequestParam(required = false) UUID memberId,
             @RequestParam(required = false) UUID mentorId,
             @RequestParam(required = false) String tag,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate availableOn,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "updatedAt,desc") String sort
     ) {
-        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, mentorId, tag, createdFrom, createdTo, page, size, sort));
+        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, mentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 

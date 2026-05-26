@@ -63,7 +63,7 @@ public final class ProjectRestMapper {
     }
 
     public static CreateProjectCommand toCommand(CreateProjectRequest request, UUID actorId) {
-        return new CreateProjectCommand(request.name(), request.description(), request.executiveSummary(), request.innovationLineCode(), request.visibility(), request.campusCode(), request.careerCode(), request.tags(), actorId);
+        return new CreateProjectCommand(request.name(), request.description(), request.executiveSummary(), request.innovationLineCode(), request.visibility(), request.campusCode(), request.careerCode(), request.startDate(), request.endDate(), request.tags(), actorId);
     }
 
     public static CreateInnovationLineCommand toCommand(CreateInnovationLineRequest request, UUID actorId) {
@@ -71,7 +71,7 @@ public final class ProjectRestMapper {
     }
 
     public static UpdateProjectCommand toCommand(UUID projectId, UpdateProjectRequest request, UUID actorId) {
-        return new UpdateProjectCommand(projectId, request.name(), request.description(), request.executiveSummary(), request.innovationLineCode(), request.visibility(), request.campusCode(), request.careerCode(), request.tags(), actorId);
+        return new UpdateProjectCommand(projectId, request.name(), request.description(), request.executiveSummary(), request.innovationLineCode(), request.visibility(), request.campusCode(), request.careerCode(), request.startDate(), request.endDate(), request.tags(), actorId);
     }
 
     public static ChangeProjectStatusCommand toCommand(UUID projectId, ChangeProjectStatusRequest request, UUID actorId) {
@@ -130,8 +130,8 @@ public final class ProjectRestMapper {
         return new EvaluateProjectCommand(projectId, request.score(), request.comments(), actorId);
     }
 
-    public static SearchProjectsQuery toQuery(String search, String status, String innovationLineCode, String campusCode, String careerCode, UUID ownerId, UUID memberId, UUID mentorId, String tag, LocalDate createdFrom, LocalDate createdTo, int page, int size, String sort) {
-        return new SearchProjectsQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, mentorId, tag, createdFrom, createdTo, page, size, sort);
+    public static SearchProjectsQuery toQuery(String search, String status, String innovationLineCode, String campusCode, String careerCode, UUID ownerId, UUID memberId, UUID mentorId, String tag, LocalDate startFrom, LocalDate endTo, LocalDate availableOn, LocalDate createdFrom, LocalDate createdTo, int page, int size, String sort) {
+        return new SearchProjectsQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, mentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort);
     }
 
     public static ProjectResponse toResponse(ProjectResult result) {
@@ -145,6 +145,8 @@ public final class ProjectRestMapper {
                 result.visibility(),
                 result.campusCode(),
                 result.careerCode(),
+                result.startDate(),
+                result.endDate(),
                 result.version(),
                 result.tags(),
                 result.deleted(),
@@ -179,7 +181,7 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectSummaryResponse toResponse(ProjectSummaryResult result) {
-        return new ProjectSummaryResponse(result.id(), result.name(), result.executiveSummary(), result.innovationLineId(), result.status(), result.visibility(), result.campusCode(), result.careerCode(), result.version(), result.tags(), result.createdBy(), result.createdAt(), result.updatedAt());
+        return new ProjectSummaryResponse(result.id(), result.name(), result.executiveSummary(), result.innovationLineId(), result.status(), result.visibility(), result.campusCode(), result.careerCode(), result.startDate(), result.endDate(), result.version(), result.tags(), result.createdBy(), result.createdAt(), result.updatedAt());
     }
 
     public static ProjectMemberResponse toResponse(ProjectMemberResult result) {

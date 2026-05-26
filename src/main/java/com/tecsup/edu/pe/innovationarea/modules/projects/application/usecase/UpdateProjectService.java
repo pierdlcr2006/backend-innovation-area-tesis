@@ -59,6 +59,8 @@ public class UpdateProjectService implements UpdateProjectUseCase {
                 ProjectUseCaseSupport.parseVisibility(command.visibility()),
                 new CampusCode(command.campusCode()),
                 new CareerCode(command.careerCode()),
+                command.startDate(),
+                command.endDate(),
                 command.tags(),
                 new UserId(command.actorId()),
                 clock.instant()

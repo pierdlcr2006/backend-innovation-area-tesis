@@ -1186,6 +1186,8 @@ Request:
   "visibility": "INTERNAL",
   "campusCode": "LIMA",
   "careerCode": "SOFTWARE",
+  "startDate": "2026-06-01",
+  "endDate": "2026-09-30",
   "tags": ["iot", "industria", "mvp"]
 }
 ```
@@ -1202,6 +1204,8 @@ Response resumido:
     "visibility": "INTERNAL",
     "campusCode": "LIMA",
     "careerCode": "SOFTWARE",
+    "startDate": "2026-06-01",
+    "endDate": "2026-09-30",
     "version": 1,
     "createdBy": "uuid",
     "members": [
@@ -1247,6 +1251,9 @@ ownerId
 memberId
 mentorId
 tag
+startFrom
+endTo
+availableOn
 createdFrom
 createdTo
 page
@@ -1261,6 +1268,13 @@ curl "http://localhost:8080/api/v1/projects?status=DRAFT&campusCode=LIMA&page=0&
   -H "Authorization: Bearer <accessToken>"
 ```
 
+Buscar proyectos disponibles en una fecha:
+
+```bash
+curl "http://localhost:8080/api/v1/projects?availableOn=2026-07-15&campusCode=LIMA&page=0&size=20" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
 Sort permitido:
 
 ```text
@@ -1268,6 +1282,8 @@ name
 status
 campusCode
 careerCode
+startDate
+endDate
 version
 createdAt
 updatedAt
@@ -1326,6 +1342,26 @@ DELETE /api/v1/projects/{projectId}/members/{userId}
 El owner no puede removerse desde esta operacion. Esa regla vive en `ProjectMembershipPolicy`.
 
 ### Roadmap y Etapas
+
+El proyecto puede tener una fecha general de ejecucion:
+
+```text
+startDate
+endDate
+```
+
+Estas fechas representan la ventana institucional del proyecto. El roadmap se compone de etapas (`ProjectStage`) con sus propias fechas dentro de esa ventana.
+
+Reglas de dominio:
+
+```text
+- startDate del proyecto no puede ser mayor que endDate.
+- startDate de una etapa no puede ser menor que startDate del proyecto.
+- endDate de una etapa no puede ser mayor que endDate del proyecto.
+- al actualizar las fechas del proyecto, las etapas existentes deben seguir dentro del nuevo rango.
+```
+
+Estas reglas viven en el aggregate `Project` y en `ProjectStage`, no en el controller.
 
 Listar etapas:
 
@@ -1665,6 +1701,7 @@ Migraciones:
 V10__create_projects_schema_tables.sql
 V11__seed_projects_catalog_permissions.sql
 V14__seed_project_catalog_manage_permission.sql
+V15__add_project_schedule_dates.sql
 ```
 
 ### Flujo Request-Response
@@ -1698,6 +1735,8 @@ domain:
 - transiciones de estado
 - owner no removible
 - assign mentor
+- rango de fechas del proyecto
+- etapas dentro del rango del proyecto
 - version increment
 - timeline events
 

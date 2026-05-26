@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.domain.model;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectDocumentNotFoundException;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.InvalidProjectScheduleException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectMemberAlreadyExistsException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectMemberNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectStageNotFoundException;
@@ -35,6 +36,8 @@ public class Project {
     private ProjectVisibility visibility;
     private CampusCode campusCode;
     private CareerCode careerCode;
+    private LocalDate startDate;
+    private LocalDate endDate;
     private ProjectVersion version;
     private Set<String> tags;
     private boolean deleted;
@@ -60,6 +63,8 @@ public class Project {
             ProjectVisibility visibility,
             CampusCode campusCode,
             CareerCode careerCode,
+            LocalDate startDate,
+            LocalDate endDate,
             ProjectVersion version,
             Set<String> tags,
             boolean deleted,
@@ -84,6 +89,9 @@ public class Project {
         this.visibility = Objects.requireNonNull(visibility, "Project visibility is required");
         this.campusCode = Objects.requireNonNull(campusCode, "Campus code is required");
         this.careerCode = Objects.requireNonNull(careerCode, "Career code is required");
+        validateProjectDateRange(startDate, endDate);
+        this.startDate = startDate;
+        this.endDate = endDate;
         this.version = Objects.requireNonNull(version, "Project version is required");
         this.tags = normalizeTags(tags);
         this.deleted = deleted;
@@ -109,6 +117,8 @@ public class Project {
             ProjectVisibility visibility,
             CampusCode campusCode,
             CareerCode careerCode,
+            LocalDate startDate,
+            LocalDate endDate,
             Set<String> tags,
             UserId ownerId,
             Instant now
@@ -123,6 +133,8 @@ public class Project {
                 visibility,
                 campusCode,
                 careerCode,
+                startDate,
+                endDate,
                 ProjectVersion.initial(),
                 tags,
                 false,
@@ -150,6 +162,8 @@ public class Project {
             ProjectVisibility visibility,
             CampusCode campusCode,
             CareerCode careerCode,
+            LocalDate startDate,
+            LocalDate endDate,
             Set<String> tags,
             UserId actorId,
             Instant now
@@ -162,6 +176,10 @@ public class Project {
         this.visibility = Objects.requireNonNull(visibility, "Project visibility is required");
         this.campusCode = Objects.requireNonNull(campusCode, "Campus code is required");
         this.careerCode = Objects.requireNonNull(careerCode, "Career code is required");
+        validateProjectDateRange(startDate, endDate);
+        validateExistingStagesWithinRange(startDate, endDate);
+        this.startDate = startDate;
+        this.endDate = endDate;
         this.tags = normalizeTags(tags);
         touch(actorId, now);
         addTimeline(ProjectTimelineEventType.PROJECT_UPDATED, "Project details updated", actorId, now);
@@ -230,6 +248,7 @@ public class Project {
 
     public void addStage(String name, String description, LocalDate startDate, LocalDate endDate, int orderIndex, UserId actorId, Instant now) {
         ensureNotDeleted();
+        validateStageWithinProjectRange(startDate, endDate);
         stages.add(ProjectStage.create(name, description, startDate, endDate, orderIndex, actorId, now));
         touch(actorId, now);
         addTimeline(ProjectTimelineEventType.STAGE_ADDED, "Project stage added: " + name, actorId, now);
@@ -329,6 +348,14 @@ public class Project {
         return careerCode;
     }
 
+    public LocalDate startDate() {
+        return startDate;
+    }
+
+    public LocalDate endDate() {
+        return endDate;
+    }
+
     public ProjectVersion version() {
         return version;
     }
@@ -398,6 +425,32 @@ public class Project {
     private void ensureNotDeleted() {
         if (deleted) {
             throw new BusinessException("PROJECT_ALREADY_DELETED", "Deleted projects cannot be modified");
+        }
+    }
+
+    private void validateStageWithinProjectRange(LocalDate stageStartDate, LocalDate stageEndDate) {
+        if (stageStartDate != null && startDate != null && stageStartDate.isBefore(startDate)) {
+            throw new InvalidProjectScheduleException("Project stage start date cannot be before project start date");
+        }
+        if (stageEndDate != null && endDate != null && stageEndDate.isAfter(endDate)) {
+            throw new InvalidProjectScheduleException("Project stage end date cannot be after project end date");
+        }
+    }
+
+    private void validateExistingStagesWithinRange(LocalDate nextStartDate, LocalDate nextEndDate) {
+        for (ProjectStage stage : stages) {
+            if (stage.startDate() != null && nextStartDate != null && stage.startDate().isBefore(nextStartDate)) {
+                throw new InvalidProjectScheduleException("Existing project stages cannot be outside the project date range");
+            }
+            if (stage.endDate() != null && nextEndDate != null && stage.endDate().isAfter(nextEndDate)) {
+                throw new InvalidProjectScheduleException("Existing project stages cannot be outside the project date range");
+            }
+        }
+    }
+
+    private static void validateProjectDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new InvalidProjectScheduleException("Project start date cannot be after end date");
         }
     }
 

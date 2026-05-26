@@ -19,7 +19,7 @@ import java.util.UUID;
 @Component
 public class ProjectPersistenceAdapter implements ProjectRepositoryPort {
 
-    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("name", "status", "campusCode", "careerCode", "version", "createdAt", "updatedAt");
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("name", "status", "campusCode", "careerCode", "startDate", "endDate", "version", "createdAt", "updatedAt");
 
     private final SpringDataProjectRepository projectRepository;
     private final SpringDataInnovationLineRepository innovationLineRepository;

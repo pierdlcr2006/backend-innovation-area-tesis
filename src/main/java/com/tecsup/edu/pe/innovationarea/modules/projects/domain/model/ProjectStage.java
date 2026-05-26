@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.domain.model;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.InvalidProjectScheduleException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
 
 import java.time.Instant;
@@ -24,6 +25,7 @@ public class ProjectStage {
         this.id = Objects.requireNonNull(id, "Project stage id is required");
         this.name = requireText(name, "Project stage name is required");
         this.description = blankToNull(description);
+        validateDateRange(startDate, endDate);
         this.startDate = startDate;
         this.endDate = endDate;
         this.completed = completed;
@@ -90,5 +92,11 @@ public class ProjectStage {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new InvalidProjectScheduleException("Project stage start date cannot be after end date");
+        }
     }
 }
