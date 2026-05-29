@@ -1454,6 +1454,15 @@ file
 documentType
 ```
 
+Limites configurados por defecto:
+
+```text
+MULTIPART_MAX_FILE_SIZE=20MB
+MULTIPART_MAX_REQUEST_SIZE=25MB
+```
+
+Si el archivo excede el limite, la API responde `413 FILE_TOO_LARGE`.
+
 Ejemplo:
 
 ```bash
