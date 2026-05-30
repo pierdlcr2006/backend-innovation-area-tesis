@@ -319,6 +319,7 @@ POST   /api/v1/teams/{teamId}/leave
 PATCH  /api/v1/teams/{teamId}/members/{userId}/role
 
 GET    /api/v1/teams/{teamId}/invitations
+GET    /api/v1/teams/{teamId}/invitation-candidates
 POST   /api/v1/teams/{teamId}/invitations
 POST   /api/v1/teams/{teamId}/invitations/bulk
 POST   /api/v1/teams/{teamId}/invitations/{invitationId}/cancel
@@ -1842,6 +1843,146 @@ presentation:
 ## Teams & Collaboration
 
 El modulo **Teams & Collaboration** administra equipos, miembros, invitaciones y vinculacion de equipos con proyectos. No reemplaza a Projects: complementa la colaboracion grupal.
+
+### Listado de invitaciones
+
+Endpoint:
+
+```text
+GET /api/v1/teams/{teamId}/invitations
+```
+
+Permiso requerido:
+
+```text
+TEAM_READ
+```
+
+Devuelve las invitaciones del equipo con datos basicos del usuario invitado y del usuario que genero la invitacion. El dominio sigue guardando referencias por ID; el enriquecimiento se resuelve como read model para evitar multiples llamadas desde el frontend.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid-invitation",
+      "invitedUserId": "uuid-user",
+      "invitedBy": "uuid-owner",
+      "invitedUser": {
+        "id": "uuid-user",
+        "fullName": "Ada Lovelace",
+        "institutionalEmail": "ada@tecsup.edu.pe",
+        "userType": "STUDENT",
+        "campusCode": "LIMA",
+        "photoUrl": null
+      },
+      "invitedByUser": {
+        "id": "uuid-owner",
+        "fullName": "Grace Hopper",
+        "institutionalEmail": "grace@tecsup.edu.pe",
+        "userType": "TEACHER",
+        "campusCode": "LIMA",
+        "photoUrl": null
+      },
+      "role": "MEMBER",
+      "status": "PENDING",
+      "message": "Los invito a participar en el equipo.",
+      "expiresAt": "2026-06-06T15:00:00Z",
+      "respondedAt": null,
+      "createdAt": "2026-05-30T15:00:00Z"
+    }
+  ]
+}
+```
+
+Arquitectura:
+
+```text
+TeamInvitationController
+-> ListTeamInvitationsUseCase
+-> TeamInvitationQueryPort
+-> JdbcTeamInvitationQueryAdapter
+-> teams.team_invitations + auth.users
+```
+
+### Candidatos para invitacion
+
+Endpoint:
+
+```text
+GET /api/v1/teams/{teamId}/invitation-candidates
+```
+
+Permiso requerido:
+
+```text
+TEAM_INVITE
+```
+
+Sirve para poblar el selector del frontend cuando un owner o co-owner quiere invitar usuarios a un equipo.
+
+Reglas:
+
+```text
+- Lista solo usuarios ACTIVE.
+- Excluye usuarios que ya son miembros activos del equipo.
+- Excluye usuarios que ya tienen una invitacion PENDING para ese equipo.
+- Soporta paginacion, busqueda y filtros institucionales.
+- No modifica datos; es un query use case del modulo teams.
+```
+
+Query params:
+
+```text
+search      -> busca por nombre completo o correo institucional
+userType    -> STUDENT, TEACHER, ADMIN, STAFF, COORDINATOR
+campusCode  -> sede institucional, por ejemplo LIMA
+careerCode  -> carrera
+areaCode    -> area
+page        -> default 0
+size        -> default 20, maximo 100
+sort        -> fullName,asc | fullName,desc | email,asc | userType,asc | campusCode,asc
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [
+      {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "fullName": "Ada Lovelace",
+        "institutionalEmail": "ada@tecsup.edu.pe",
+        "userType": "STUDENT",
+        "campusCode": "LIMA",
+        "careerCode": "SOFTWARE",
+        "areaCode": null,
+        "photoUrl": null
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "first": true,
+    "last": true
+  }
+}
+```
+
+Arquitectura:
+
+```text
+TeamInvitationController
+-> SearchTeamInvitationCandidatesUseCase
+-> TeamInvitationCandidateQueryPort
+-> JdbcTeamInvitationCandidateQueryAdapter
+-> auth.users + teams.team_members + teams.team_invitations
+```
 
 ### Invitacion Masiva
 

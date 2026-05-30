@@ -7,6 +7,8 @@ public record TeamInvitationResponse(
         UUID id,
         UUID invitedUserId,
         UUID invitedBy,
+        TeamInvitationUserResponse invitedUser,
+        TeamInvitationUserResponse invitedByUser,
         String role,
         String status,
         String message,
