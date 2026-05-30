@@ -1468,7 +1468,7 @@ Registrar metadata de un documento ya alojado:
 POST /api/v1/projects/{projectId}/documents
 ```
 
-Subir archivo al storage local configurado:
+Subir archivo al storage configurado:
 
 ```text
 POST /api/v1/projects/{projectId}/documents/upload
@@ -1499,9 +1499,10 @@ curl -X POST "http://localhost:8080/api/v1/projects/{projectId}/documents/upload
   -F "file=@evidencia.pdf"
 ```
 
-Configuracion de storage:
+Configuracion de storage local:
 
 ```text
+PROJECT_DOCUMENT_STORAGE_PROVIDER=local
 PROJECT_DOCUMENT_STORAGE_ROOT=/app/data/project-documents
 PROJECT_DOCUMENT_PUBLIC_BASE_URL=/api/files/project-documents
 ```
@@ -1518,13 +1519,58 @@ El archivo queda disponible bajo:
 /api/files/project-documents/{projectId}/{storedFileName}
 ```
 
-Para produccion, el puerto:
+### Storage S3 en Dev
+
+En profile `dev`, Projects puede usar S3 sin tocar dominio ni casos de uso. El provider por defecto sigue siendo `local`; para activar S3:
+
+```text
+PROJECT_DOCUMENT_STORAGE_PROVIDER=s3
+PROJECT_DOCUMENT_S3_BUCKET=innovation-area-dev
+PROJECT_DOCUMENT_S3_KEY_PREFIX=innovation-area-dev
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=replace-me
+AWS_SECRET_ACCESS_KEY=replace-me
+AWS_SESSION_TOKEN=optional
+```
+
+Opcionalmente, si quieres que `fileUrl` sea una URL HTTP en vez de `s3://bucket/key`:
+
+```text
+AWS_S3_PUBLIC_BASE_URL=https://innovation-area-dev.s3.us-east-1.amazonaws.com
+```
+
+Los object keys se generan con esta estructura:
+
+```text
+{PROJECT_DOCUMENT_S3_KEY_PREFIX}/projects/{projectId}/documents/{uuid}-{fileName}
+```
+
+Ejemplo:
+
+```text
+innovation-area-dev/projects/d38eb879-5217-4ec5-bf6e-4be9bc0df432/documents/uuid-evidencia.pdf
+```
+
+Arquitectura:
+
+```text
+UploadProjectDocumentUseCase
+-> ProjectDocumentStoragePort
+-> S3ProjectDocumentStorageAdapter
+-> shared ObjectStoragePort
+-> S3ObjectStorageAdapter
+-> AWS S3
+```
+
+Para otros modulos futuros, se reutiliza `shared.storage.ObjectStoragePort` con un adapter propio del modulo. Ejemplo: Users podria tener `UserAvatarStoragePort` que internamente delegue al mismo `ObjectStoragePort`.
+
+El puerto especifico del modulo:
 
 ```text
 ProjectDocumentStoragePort
 ```
 
-puede reemplazarse por un adapter S3, MinIO o GCS sin tocar dominio ni casos de uso.
+mantiene las reglas de negocio de Projects separadas de la integracion tecnica con AWS.
 
 Estrategia recomendada para produccion:
 

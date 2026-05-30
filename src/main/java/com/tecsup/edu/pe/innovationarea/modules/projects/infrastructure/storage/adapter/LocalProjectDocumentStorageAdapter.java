@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.config.ProjectDocumentStorageProperties;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(prefix = "projects.documents.storage", name = "provider", havingValue = "local", matchIfMissing = true)
 public class LocalProjectDocumentStorageAdapter implements ProjectDocumentStoragePort {
 
     private final ProjectDocumentStorageProperties properties;

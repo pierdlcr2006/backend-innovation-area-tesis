@@ -4,13 +4,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "projects.documents.storage")
 public record ProjectDocumentStorageProperties(
+        String provider,
         String rootPath,
-        String publicBaseUrl
+        String publicBaseUrl,
+        String bucket,
+        String keyPrefix
 ) {
 
     public ProjectDocumentStorageProperties {
+        provider = provider == null || provider.isBlank() ? "local" : provider.trim().toLowerCase();
         rootPath = rootPath == null || rootPath.isBlank() ? "./data/project-documents" : rootPath;
         publicBaseUrl = publicBaseUrl == null || publicBaseUrl.isBlank() ? "/api/files/project-documents" : trimTrailingSlash(publicBaseUrl);
+        bucket = bucket == null ? null : bucket.trim();
+        keyPrefix = keyPrefix == null || keyPrefix.isBlank() ? "innovation-area" : trimSlashes(keyPrefix);
     }
 
     private static String trimTrailingSlash(String value) {
@@ -19,5 +25,16 @@ public record ProjectDocumentStorageProperties(
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;
+    }
+
+    private static String trimSlashes(String value) {
+        String trimmed = value.trim();
+        while (trimmed.startsWith("/")) {
+            trimmed = trimmed.substring(1);
+        }
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed.isBlank() ? "innovation-area" : trimmed;
     }
 }

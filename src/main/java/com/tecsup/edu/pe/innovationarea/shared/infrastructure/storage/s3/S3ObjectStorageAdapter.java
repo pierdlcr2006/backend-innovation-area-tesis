@@ -1,0 +1,75 @@
+package com.tecsup.edu.pe.innovationarea.shared.infrastructure.storage.s3;
+
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
+import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
+import com.tecsup.edu.pe.innovationarea.shared.storage.StoredObject;
+import org.springframework.stereotype.Component;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+
+@Component
+public class S3ObjectStorageAdapter implements ObjectStoragePort {
+
+    private final S3Client s3Client;
+    private final S3StorageProperties properties;
+
+    public S3ObjectStorageAdapter(S3Client s3Client, S3StorageProperties properties) {
+        this.s3Client = s3Client;
+        this.properties = properties;
+    }
+
+    @Override
+    public StoredObject store(StoreObjectRequest request) {
+        String bucket = bucket(request.bucket());
+        String objectKey = normalizeObjectKey(request.objectKey());
+        try {
+            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(objectKey)
+                    .contentType(request.contentType())
+                    .contentLength(request.contentLength())
+                    .build();
+            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(request.content(), request.contentLength()));
+            return new StoredObject(bucket, objectKey, publicUrl(bucket, objectKey), request.contentType(), request.contentLength());
+        } catch (S3Exception exception) {
+            throw new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3");
+        } catch (RuntimeException exception) {
+            throw new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3");
+        }
+    }
+
+    private String bucket(String requestedBucket) {
+        if (requestedBucket != null && !requestedBucket.isBlank()) {
+            return requestedBucket.trim();
+        }
+        if (properties.bucket() == null || properties.bucket().isBlank()) {
+            throw new BusinessException("OBJECT_STORAGE_BUCKET_REQUIRED", "S3 bucket is required");
+        }
+        return properties.bucket();
+    }
+
+    private String publicUrl(String bucket, String objectKey) {
+        if (properties.publicBaseUrl() != null && !properties.publicBaseUrl().isBlank()) {
+            return trimTrailingSlash(properties.publicBaseUrl()) + "/" + objectKey;
+        }
+        return "s3://" + bucket + "/" + objectKey;
+    }
+
+    private static String normalizeObjectKey(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            throw new BusinessException("OBJECT_STORAGE_KEY_REQUIRED", "Object key is required");
+        }
+        return objectKey.replace("\\", "/").replaceAll("^/+", "");
+    }
+
+    private static String trimTrailingSlash(String value) {
+        String trimmed = value.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+}

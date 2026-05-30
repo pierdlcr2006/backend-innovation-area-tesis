@@ -66,8 +66,18 @@ auth:
 projects:
   documents:
     storage:
+      provider: ${PROJECT_DOCUMENT_STORAGE_PROVIDER:local}
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:./data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
+      bucket: ${PROJECT_DOCUMENT_S3_BUCKET:}
+      key-prefix: ${PROJECT_DOCUMENT_S3_KEY_PREFIX:innovation-area-dev}
+
+shared:
+  storage:
+    s3:
+      bucket: ${AWS_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
+      region: ${AWS_REGION:us-east-1}
+      public-base-url: ${AWS_S3_PUBLIC_BASE_URL:}
 
 cors:
   allowed-origins:
