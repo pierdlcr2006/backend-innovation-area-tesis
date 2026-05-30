@@ -2,8 +2,8 @@ package com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.control
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.ChangeTeamMemberRoleUseCase;
-import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.GetTeamUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.LeaveTeamUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.ListTeamMembersUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.RemoveTeamMemberUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.ChangeTeamMemberRoleRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamMemberResponse;
@@ -33,13 +33,13 @@ import java.util.UUID;
 @Tag(name = "Team Members", description = "Team members, internal roles and ownership management.")
 public class TeamMemberController {
 
-    private final GetTeamUseCase getTeamUseCase;
+    private final ListTeamMembersUseCase listTeamMembersUseCase;
     private final RemoveTeamMemberUseCase removeTeamMemberUseCase;
     private final LeaveTeamUseCase leaveTeamUseCase;
     private final ChangeTeamMemberRoleUseCase changeTeamMemberRoleUseCase;
 
-    public TeamMemberController(GetTeamUseCase getTeamUseCase, RemoveTeamMemberUseCase removeTeamMemberUseCase, LeaveTeamUseCase leaveTeamUseCase, ChangeTeamMemberRoleUseCase changeTeamMemberRoleUseCase) {
-        this.getTeamUseCase = getTeamUseCase;
+    public TeamMemberController(ListTeamMembersUseCase listTeamMembersUseCase, RemoveTeamMemberUseCase removeTeamMemberUseCase, LeaveTeamUseCase leaveTeamUseCase, ChangeTeamMemberRoleUseCase changeTeamMemberRoleUseCase) {
+        this.listTeamMembersUseCase = listTeamMembersUseCase;
         this.removeTeamMemberUseCase = removeTeamMemberUseCase;
         this.leaveTeamUseCase = leaveTeamUseCase;
         this.changeTeamMemberRoleUseCase = changeTeamMemberRoleUseCase;
@@ -49,8 +49,10 @@ public class TeamMemberController {
     @PreAuthorize("hasAuthority('TEAM_READ')")
     @Operation(summary = "List team members")
     public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> list(@PathVariable UUID teamId) {
-        TeamResponse team = TeamRestMapper.toResponse(getTeamUseCase.getById(teamId));
-        return ResponseEntity.ok(ApiResponse.ok(team.members()));
+        var members = listTeamMembersUseCase.list(teamId).stream()
+                .map(TeamRestMapper::toResponse)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok(members));
     }
 
     @DeleteMapping("/members/{userId:[0-9a-fA-F\\-]{36}}")

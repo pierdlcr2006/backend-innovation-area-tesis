@@ -1844,6 +1844,57 @@ presentation:
 
 El modulo **Teams & Collaboration** administra equipos, miembros, invitaciones y vinculacion de equipos con proyectos. No reemplaza a Projects: complementa la colaboracion grupal.
 
+### Listado de miembros
+
+Endpoint:
+
+```text
+GET /api/v1/teams/{teamId}/members
+```
+
+Permiso requerido:
+
+```text
+TEAM_READ
+```
+
+Devuelve los miembros del equipo con datos basicos del usuario asociado. El aggregate `TeamMember` conserva solo referencias por ID; el detalle del usuario se resuelve mediante un read model optimizado para el frontend.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid-team-member",
+      "user": {
+        "id": "uuid-user",
+        "fullName": "Ada Lovelace",
+        "institutionalEmail": "ada@tecsup.edu.pe",
+        "userType": "STUDENT",
+        "campusCode": "LIMA",
+        "photoUrl": null
+      },
+      "role": "OWNER",
+      "active": true,
+      "joinedAt": "2026-05-30T15:00:00Z",
+      "removedAt": null
+    }
+  ]
+}
+```
+
+Arquitectura:
+
+```text
+TeamMemberController
+-> ListTeamMembersUseCase
+-> TeamMemberQueryPort
+-> JdbcTeamMemberQueryAdapter
+-> teams.team_members + auth.users
+```
+
 ### Listado de invitaciones
 
 Endpoint:

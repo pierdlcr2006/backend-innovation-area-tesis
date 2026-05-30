@@ -21,7 +21,9 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.Tea
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationDetailsResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationUserResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamMemberDetailsResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamMemberResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamMemberUserResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamParticipationResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamProjectResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamResult;
@@ -40,6 +42,7 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.resp
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationUserResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamMemberResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamMemberUserResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamParticipationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamProjectResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamResponse;
@@ -183,7 +186,18 @@ public final class TeamRestMapper {
     }
 
     public static TeamMemberResponse toResponse(TeamMemberResult result) {
-        return new TeamMemberResponse(result.id(), result.userId(), result.role(), result.active(), result.joinedAt(), result.removedAt());
+        return new TeamMemberResponse(result.id(), null, result.role(), result.active(), result.joinedAt(), result.removedAt());
+    }
+
+    public static TeamMemberResponse toResponse(TeamMemberDetailsResult result) {
+        return new TeamMemberResponse(result.id(), toResponse(result.user()), result.role(), result.active(), result.joinedAt(), result.removedAt());
+    }
+
+    private static TeamMemberUserResponse toResponse(TeamMemberUserResult result) {
+        if (result == null) {
+            return null;
+        }
+        return new TeamMemberUserResponse(result.id(), result.fullName(), result.institutionalEmail(), result.userType(), result.campusCode(), result.photoUrl());
     }
 
     public static TeamInvitationResponse toResponse(TeamInvitationResult result) {

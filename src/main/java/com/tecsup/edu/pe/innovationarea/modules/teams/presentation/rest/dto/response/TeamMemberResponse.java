@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public record TeamMemberResponse(
         UUID id,
-        UUID userId,
+        TeamMemberUserResponse user,
         String role,
         boolean active,
         Instant joinedAt,
