@@ -1,6 +1,8 @@
 package com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.mapper;
 
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.CancelTeamInvitationCommand;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.BulkInviteTeamMemberItemCommand;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.BulkInviteTeamMembersCommand;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.ChangeTeamMemberRoleCommand;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.CreateTeamCommand;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.DeleteTeamCommand;
@@ -11,6 +13,9 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.Re
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.RespondTeamInvitationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.command.UpdateTeamCommand;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.query.SearchTeamsQuery;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.BulkTeamInvitationCreatedResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.BulkTeamInvitationResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.BulkTeamInvitationSkippedResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamMemberResult;
@@ -18,11 +23,16 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.Tea
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamProjectResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamSummaryResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.BulkInviteTeamMemberItemRequest;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.BulkInviteTeamMembersRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.ChangeTeamMemberRoleRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.CreateTeamRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.InviteTeamMemberRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.LinkTeamProjectRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.UpdateTeamRequest;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationCreatedResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationSkippedResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamMemberResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamParticipationResponse;
@@ -53,6 +63,21 @@ public final class TeamRestMapper {
     public static InviteTeamMemberCommand toCommand(UUID teamId, InviteTeamMemberRequest request, UUID actorId) {
         int expiresInDays = request.expiresInDays() == null ? 7 : request.expiresInDays();
         return new InviteTeamMemberCommand(teamId, request.invitedUserId(), request.role(), request.message(), expiresInDays, actorId);
+    }
+
+    public static BulkInviteTeamMembersCommand toCommand(UUID teamId, BulkInviteTeamMembersRequest request, UUID actorId) {
+        int expiresInDays = request.expiresInDays() == null ? 7 : request.expiresInDays();
+        return new BulkInviteTeamMembersCommand(
+                teamId,
+                request.members().stream().map(TeamRestMapper::toCommand).toList(),
+                request.message(),
+                expiresInDays,
+                actorId
+        );
+    }
+
+    private static BulkInviteTeamMemberItemCommand toCommand(BulkInviteTeamMemberItemRequest request) {
+        return new BulkInviteTeamMemberItemCommand(request.userId(), request.role());
     }
 
     public static RespondTeamInvitationCommand toRespondCommand(UUID invitationId, UUID actorId) {
@@ -118,6 +143,22 @@ public final class TeamRestMapper {
                 result.first(),
                 result.last()
         );
+    }
+
+    public static BulkTeamInvitationResponse toResponse(BulkTeamInvitationResult result) {
+        return new BulkTeamInvitationResponse(
+                result.teamId(),
+                result.created().stream().map(TeamRestMapper::toResponse).toList(),
+                result.skipped().stream().map(TeamRestMapper::toResponse).toList()
+        );
+    }
+
+    private static BulkTeamInvitationCreatedResponse toResponse(BulkTeamInvitationCreatedResult result) {
+        return new BulkTeamInvitationCreatedResponse(result.userId(), result.invitationId(), result.role(), result.status());
+    }
+
+    private static BulkTeamInvitationSkippedResponse toResponse(BulkTeamInvitationSkippedResult result) {
+        return new BulkTeamInvitationSkippedResponse(result.userId(), result.reason());
     }
 
     public static TeamSummaryResponse toResponse(TeamSummaryResult result) {

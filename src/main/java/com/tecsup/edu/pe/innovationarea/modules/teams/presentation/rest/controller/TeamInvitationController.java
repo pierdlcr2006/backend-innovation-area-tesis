@@ -2,11 +2,14 @@ package com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.control
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.AcceptTeamInvitationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.BulkInviteTeamMembersUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.CancelTeamInvitationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.GetTeamUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.InviteTeamMemberUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.RejectTeamInvitationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.BulkInviteTeamMembersRequest;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.request.InviteTeamMemberRequest;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.mapper.TeamRestMapper;
@@ -34,13 +37,15 @@ public class TeamInvitationController {
 
     private final GetTeamUseCase getTeamUseCase;
     private final InviteTeamMemberUseCase inviteTeamMemberUseCase;
+    private final BulkInviteTeamMembersUseCase bulkInviteTeamMembersUseCase;
     private final AcceptTeamInvitationUseCase acceptTeamInvitationUseCase;
     private final RejectTeamInvitationUseCase rejectTeamInvitationUseCase;
     private final CancelTeamInvitationUseCase cancelTeamInvitationUseCase;
 
-    public TeamInvitationController(GetTeamUseCase getTeamUseCase, InviteTeamMemberUseCase inviteTeamMemberUseCase, AcceptTeamInvitationUseCase acceptTeamInvitationUseCase, RejectTeamInvitationUseCase rejectTeamInvitationUseCase, CancelTeamInvitationUseCase cancelTeamInvitationUseCase) {
+    public TeamInvitationController(GetTeamUseCase getTeamUseCase, InviteTeamMemberUseCase inviteTeamMemberUseCase, BulkInviteTeamMembersUseCase bulkInviteTeamMembersUseCase, AcceptTeamInvitationUseCase acceptTeamInvitationUseCase, RejectTeamInvitationUseCase rejectTeamInvitationUseCase, CancelTeamInvitationUseCase cancelTeamInvitationUseCase) {
         this.getTeamUseCase = getTeamUseCase;
         this.inviteTeamMemberUseCase = inviteTeamMemberUseCase;
+        this.bulkInviteTeamMembersUseCase = bulkInviteTeamMembersUseCase;
         this.acceptTeamInvitationUseCase = acceptTeamInvitationUseCase;
         this.rejectTeamInvitationUseCase = rejectTeamInvitationUseCase;
         this.cancelTeamInvitationUseCase = cancelTeamInvitationUseCase;
@@ -59,6 +64,14 @@ public class TeamInvitationController {
     @Operation(summary = "Invite user to team")
     public ResponseEntity<ApiResponse<TeamResponse>> invite(@PathVariable UUID teamId, @Valid @RequestBody InviteTeamMemberRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = inviteTeamMemberUseCase.invite(TeamRestMapper.toCommand(teamId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+    }
+
+    @PostMapping("/{teamId:[0-9a-fA-F\\-]{36}}/invitations/bulk")
+    @PreAuthorize("hasAuthority('TEAM_INVITE')")
+    @Operation(summary = "Invite multiple users to team")
+    public ResponseEntity<ApiResponse<BulkTeamInvitationResponse>> bulkInvite(@PathVariable UUID teamId, @Valid @RequestBody BulkInviteTeamMembersRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = bulkInviteTeamMembersUseCase.invite(TeamRestMapper.toCommand(teamId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
     }
 

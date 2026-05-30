@@ -304,6 +304,34 @@ GET    /api/v1/projects/{projectId}/timeline
 GET    /api/v1/projects/innovation-lines
 ```
 
+Endpoints Teams & Collaboration:
+
+```text
+GET    /api/v1/teams
+POST   /api/v1/teams
+GET    /api/v1/teams/{teamId}
+PUT    /api/v1/teams/{teamId}
+DELETE /api/v1/teams/{teamId}
+
+GET    /api/v1/teams/{teamId}/members
+DELETE /api/v1/teams/{teamId}/members/{userId}
+POST   /api/v1/teams/{teamId}/leave
+PATCH  /api/v1/teams/{teamId}/members/{userId}/role
+
+GET    /api/v1/teams/{teamId}/invitations
+POST   /api/v1/teams/{teamId}/invitations
+POST   /api/v1/teams/{teamId}/invitations/bulk
+POST   /api/v1/teams/{teamId}/invitations/{invitationId}/cancel
+POST   /api/v1/teams/invitations/{invitationId}/accept
+POST   /api/v1/teams/invitations/{invitationId}/reject
+
+GET    /api/v1/teams/{teamId}/projects
+POST   /api/v1/teams/{teamId}/projects
+DELETE /api/v1/teams/{teamId}/projects/{projectId}
+
+GET    /api/v1/teams/{teamId}/activity
+```
+
 Endpoints internos de Spring Security OAuth2:
 
 ```text
@@ -1763,6 +1791,89 @@ infrastructure:
 presentation:
 - permisos RBAC por endpoint
 - validaciones Bean Validation
+```
+
+## Teams & Collaboration
+
+El modulo **Teams & Collaboration** administra equipos, miembros, invitaciones y vinculacion de equipos con proyectos. No reemplaza a Projects: complementa la colaboracion grupal.
+
+### Invitacion Masiva
+
+Endpoint:
+
+```text
+POST /api/v1/teams/{teamId}/invitations/bulk
+```
+
+Permiso requerido:
+
+```text
+TEAM_INVITE
+```
+
+Request:
+
+```json
+{
+  "members": [
+    {
+      "userId": "11111111-1111-1111-1111-111111111111",
+      "role": "MEMBER"
+    },
+    {
+      "userId": "22222222-2222-2222-2222-222222222222",
+      "role": "OBSERVER"
+    }
+  ],
+  "message": "Los invito a participar en el equipo.",
+  "expiresInDays": 7
+}
+```
+
+Reglas:
+
+```text
+- Si role viene vacio, se usa MEMBER.
+- No agrega miembros directamente; crea invitaciones PENDING.
+- El usuario se vuelve TeamMember solo cuando acepta la invitacion.
+- Usuarios ya miembros activos se reportan como skipped.
+- Usuarios con invitacion pendiente se reportan como skipped.
+- Usuarios duplicados dentro del request se reportan como skipped.
+- El maximo por request es 50 usuarios.
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "teamId": "uuid-team",
+    "created": [
+      {
+        "userId": "11111111-1111-1111-1111-111111111111",
+        "invitationId": "uuid-invitation",
+        "role": "MEMBER",
+        "status": "PENDING"
+      }
+    ],
+    "skipped": [
+      {
+        "userId": "22222222-2222-2222-2222-222222222222",
+        "reason": "INVITATION_ALREADY_PENDING"
+      }
+    ]
+  }
+}
+```
+
+Motivos posibles en `skipped`:
+
+```text
+USER_NOT_FOUND
+USER_ALREADY_MEMBER
+INVITATION_ALREADY_PENDING
+DUPLICATED_IN_REQUEST
 ```
 
 ## OAuth2 Google
