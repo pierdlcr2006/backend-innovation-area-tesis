@@ -17,6 +17,8 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.Bul
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.BulkTeamInvitationResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.BulkTeamInvitationSkippedResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.PagedResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamActivityActorResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamActivityResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationCandidateResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationDetailsResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamInvitationResult;
@@ -38,6 +40,8 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.requ
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationCreatedResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.BulkTeamInvitationSkippedResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamActivityActorResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamActivityResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationCandidateResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamInvitationUserResponse;
@@ -225,5 +229,16 @@ public final class TeamRestMapper {
 
     public static TeamParticipationResponse toResponse(TeamParticipationResult result) {
         return new TeamParticipationResponse(result.id(), result.actorId(), result.type(), result.description(), result.occurredAt());
+    }
+
+    public static TeamActivityResponse toResponse(TeamActivityResult result) {
+        return new TeamActivityResponse(result.id(), toResponse(result.actor()), result.type(), result.description(), result.occurredAt());
+    }
+
+    private static TeamActivityActorResponse toResponse(TeamActivityActorResult result) {
+        if (result == null) {
+            return null;
+        }
+        return new TeamActivityActorResponse(result.id(), result.fullName(), result.institutionalEmail(), result.userType(), result.campusCode(), result.photoUrl());
     }
 }

@@ -1958,6 +1958,56 @@ TeamInvitationController
 -> teams.team_invitations + auth.users
 ```
 
+### Actividad del equipo
+
+Endpoint:
+
+```text
+GET /api/v1/teams/{teamId}/activity
+```
+
+Permisos requeridos:
+
+```text
+TEAM_READ o TEAM_ACTIVITY_READ
+```
+
+Devuelve el historial funcional del equipo con el actor enriquecido. El dominio mantiene `actorId`; la respuesta para frontend se resuelve mediante un read model SQL.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid-activity",
+      "actor": {
+        "id": "uuid-user",
+        "fullName": "Grace Hopper",
+        "institutionalEmail": "grace@tecsup.edu.pe",
+        "userType": "TEACHER",
+        "campusCode": "LIMA",
+        "photoUrl": null
+      },
+      "type": "MEMBER_INVITED",
+      "description": "Team member invited as MEMBER",
+      "occurredAt": "2026-05-30T15:00:00Z"
+    }
+  ]
+}
+```
+
+Arquitectura:
+
+```text
+TeamActivityController
+-> ListTeamActivityUseCase
+-> TeamActivityQueryPort
+-> JdbcTeamActivityQueryAdapter
+-> teams.team_participations + auth.users
+```
+
 ### Candidatos para invitacion
 
 Endpoint:

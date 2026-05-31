@@ -1,7 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.controller;
 
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.ListTeamActivityUseCase;
-import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamParticipationResponse;
+import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.dto.response.TeamActivityResponse;
 import com.tecsup.edu.pe.innovationarea.modules.teams.presentation.rest.mapper.TeamRestMapper;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,7 +30,7 @@ public class TeamActivityController {
     @GetMapping
     @PreAuthorize("hasAnyAuthority('TEAM_READ','TEAM_ACTIVITY_READ')")
     @Operation(summary = "List team activity")
-    public ResponseEntity<ApiResponse<List<TeamParticipationResponse>>> activity(@PathVariable UUID teamId) {
+    public ResponseEntity<ApiResponse<List<TeamActivityResponse>>> activity(@PathVariable UUID teamId) {
         var result = listTeamActivityUseCase.listActivity(teamId).stream()
                 .map(TeamRestMapper::toResponse)
                 .toList();
