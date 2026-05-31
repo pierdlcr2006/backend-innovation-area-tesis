@@ -27,6 +27,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectStageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectSummaryResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectTeamCandidateResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectTimelineEventResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.AddProjectCommentRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.AddProjectDocumentRequest;
@@ -48,6 +49,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.r
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectStageResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectSummaryResponse;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectTeamCandidateResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectTimelineEventResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
@@ -176,12 +178,28 @@ public final class ProjectRestMapper {
         );
     }
 
+    public static PageResponse<ProjectTeamCandidateResponse> toTeamCandidateResponse(PagedResult<ProjectTeamCandidateResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(ProjectRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
     public static InnovationLineResponse toResponse(InnovationLineResult result) {
         return new InnovationLineResponse(result.id(), result.code(), result.name(), result.description(), result.active());
     }
 
     public static ProjectSummaryResponse toResponse(ProjectSummaryResult result) {
         return new ProjectSummaryResponse(result.id(), result.name(), result.executiveSummary(), result.innovationLineId(), result.status(), result.visibility(), result.campusCode(), result.careerCode(), result.startDate(), result.endDate(), result.version(), result.tags(), result.createdBy(), result.createdAt(), result.updatedAt());
+    }
+
+    public static ProjectTeamCandidateResponse toResponse(ProjectTeamCandidateResult result) {
+        return new ProjectTeamCandidateResponse(result.id(), result.name(), result.description(), result.campusCode(), result.status(), result.memberCount(), result.tags(), result.createdAt(), result.updatedAt());
     }
 
     public static ProjectMemberResponse toResponse(ProjectMemberResult result) {

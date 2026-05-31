@@ -301,6 +301,7 @@ GET    /api/v1/projects/{projectId}/kpis
 POST   /api/v1/projects/{projectId}/kpis
 
 GET    /api/v1/projects/{projectId}/timeline
+GET    /api/v1/projects/{projectId}/team-candidates
 GET    /api/v1/projects/innovation-lines
 ```
 
@@ -1066,6 +1067,7 @@ modules/projects
 ├── infrastructure
 │   ├── persistence
 │   ├── storage
+│   ├── team
 │   ├── user
 │   ├── campus
 │   ├── audit
@@ -1098,6 +1100,7 @@ application/port/out/CampusLookupPort.java
 
 infrastructure/persistence/adapter/ProjectPersistenceAdapter.java
 infrastructure/storage/adapter/LocalProjectDocumentStorageAdapter.java
+infrastructure/team/JdbcProjectTeamCandidateQueryAdapter.java
 presentation/rest/controller/ProjectController.java
 ```
 
@@ -1189,6 +1192,74 @@ Las transiciones se validan en:
 ```text
 ProjectLifecyclePolicy
 ```
+
+### Teams Candidatos Para Proyecto
+
+Endpoint:
+
+```text
+GET /api/v1/projects/{projectId}/team-candidates
+```
+
+Permiso requerido:
+
+```text
+PROJECT_READ
+```
+
+Lista equipos activos disponibles para asociar a un proyecto. Excluye equipos que ya tienen una asociacion activa con ese proyecto. Es un read model del modulo Projects para soportar pantallas donde el usuario esta en el detalle del proyecto y necesita escoger grupos disponibles.
+
+Query params:
+
+```text
+search     -> busca por nombre o descripcion del equipo
+campusCode -> filtra por sede, por ejemplo LIMA
+tag        -> filtra por tag textual del equipo
+page       -> default 0
+size       -> default 20, maximo 100
+sort       -> updatedAt,desc | name,asc | campusCode,asc | createdAt,desc | memberCount,desc
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [
+      {
+        "id": "uuid-team",
+        "name": "Equipo Innovadores Lima",
+        "description": "Equipo multidisciplinario",
+        "campusCode": "LIMA",
+        "status": "ACTIVE",
+        "memberCount": 4,
+        "tags": ["iot", "educacion"],
+        "createdAt": "2026-05-30T15:00:00Z",
+        "updatedAt": "2026-05-30T15:00:00Z"
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "first": true,
+    "last": true
+  }
+}
+```
+
+Arquitectura:
+
+```text
+ProjectTeamCandidateController
+-> SearchProjectTeamCandidatesUseCase
+-> ProjectTeamCandidateQueryPort
+-> JdbcProjectTeamCandidateQueryAdapter
+-> projects.projects + teams.teams + teams.team_projects + teams.team_members
+```
+
+Nota: este endpoint solo lista candidatos. La escritura de asociacion se mantiene en Teams mediante `POST /api/v1/teams/{teamId}/projects`, porque la relacion `TeamProject` pertenece actualmente al aggregate `Team`.
 
 ### Crear Proyecto
 
