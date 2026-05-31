@@ -8,6 +8,7 @@ public record ProjectTimelineEventResult(
         String type,
         String description,
         UUID actorId,
+        ProjectTimelineActorResult actor,
         Instant occurredAt
 ) {
 }

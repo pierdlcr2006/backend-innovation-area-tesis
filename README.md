@@ -1739,6 +1739,37 @@ Endpoint:
 GET /api/v1/projects/{projectId}/timeline
 ```
 
+Permisos requeridos:
+
+```text
+PROJECT_READ o PROJECT_TIMELINE_READ
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid-event",
+      "type": "STATUS_CHANGED",
+      "description": "Project status changed from SUBMITTED to IN_REVIEW",
+      "actorId": "uuid-user",
+      "actor": {
+        "id": "uuid-user",
+        "fullName": "Grace Hopper",
+        "institutionalEmail": "grace@tecsup.edu.pe",
+        "userType": "TEACHER",
+        "campusCode": "LIMA",
+        "photoUrl": null
+      },
+      "occurredAt": "2026-05-30T15:00:00Z"
+    }
+  ]
+}
+```
+
 El timeline se genera dentro del aggregate cuando ocurren eventos relevantes:
 
 ```text
@@ -1759,6 +1790,16 @@ DELETED
 ```
 
 El timeline es generado por el aggregate `Project`, no por el controller. Esto permite trazabilidad consistente y prepara una futura estrategia de auditoria/outbox.
+
+Arquitectura de lectura enriquecida:
+
+```text
+ProjectTimelineController
+-> GetProjectTimelineUseCase
+-> ProjectTimelineQueryPort
+-> JdbcProjectTimelineQueryAdapter
+-> projects.project_timeline_events + auth.users
+```
 
 ### Lineas de Innovacion
 

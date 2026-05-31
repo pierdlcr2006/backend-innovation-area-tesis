@@ -149,6 +149,7 @@ public final class ProjectApplicationMapper {
                 event.type().name(),
                 event.description(),
                 event.actorId().value(),
+                null,
                 event.occurredAt()
         );
     }

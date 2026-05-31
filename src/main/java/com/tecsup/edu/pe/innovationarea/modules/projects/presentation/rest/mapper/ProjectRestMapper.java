@@ -28,6 +28,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectStageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectTeamCandidateResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectTimelineActorResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectTimelineEventResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.AddProjectCommentRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.AddProjectDocumentRequest;
@@ -50,6 +51,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.r
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectStageResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectTeamCandidateResponse;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectTimelineActorResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectTimelineEventResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
@@ -223,7 +225,14 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectTimelineEventResponse toResponse(ProjectTimelineEventResult result) {
-        return new ProjectTimelineEventResponse(result.id(), result.type(), result.description(), result.actorId(), result.occurredAt());
+        return new ProjectTimelineEventResponse(result.id(), result.type(), result.description(), result.actorId(), toResponse(result.actor()), result.occurredAt());
+    }
+
+    private static ProjectTimelineActorResponse toResponse(ProjectTimelineActorResult result) {
+        if (result == null) {
+            return null;
+        }
+        return new ProjectTimelineActorResponse(result.id(), result.fullName(), result.institutionalEmail(), result.userType(), result.campusCode(), result.photoUrl());
     }
 
     public static ProjectKpiResponse toResponse(ProjectKpiResult result) {
