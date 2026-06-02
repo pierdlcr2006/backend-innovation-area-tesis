@@ -1,0 +1,68 @@
+package com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper;
+
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateCallForApplicationsCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateChallengeCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateEventEditionCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateInnovationEventCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.InnovationEventResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateCallForApplicationsRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateChallengeRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateEventEditionRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateInnovationEventRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.InnovationEventResponse;
+
+import java.util.UUID;
+
+public final class EventRestMapper {
+
+    private EventRestMapper() {
+    }
+
+    public static CreateInnovationEventCommand toCommand(CreateInnovationEventRequest request, UUID actorId) {
+        return new CreateInnovationEventCommand(request.type(), request.name(), request.description(), actorId);
+    }
+
+    public static CreateEventEditionCommand toCommand(UUID eventId, CreateEventEditionRequest request, UUID actorId) {
+        return new CreateEventEditionCommand(eventId, request.name(), request.year(), request.period(), request.startDate(),
+                request.endDate(), request.status(), actorId);
+    }
+
+    public static CreateCallForApplicationsCommand toCommand(UUID editionId, CreateCallForApplicationsRequest request, UUID actorId) {
+        return new CreateCallForApplicationsCommand(editionId, request.title(), request.description(), request.startDate(),
+                request.endDate(), request.status(), request.rules(), request.requirements(), request.maxTeamSize(), actorId);
+    }
+
+    public static CreateChallengeCommand toCommand(UUID editionId, CreateChallengeRequest request, UUID actorId) {
+        return new CreateChallengeCommand(editionId, request.title(), request.description(), request.problemStatement(),
+                request.expectedOutcome(), request.sponsor(), request.innovationLineCode(), request.status(), actorId);
+    }
+
+    public static InnovationEventResponse toResponse(InnovationEventResult result) {
+        return new InnovationEventResponse(result.id(), result.type(), result.name(), result.description(), result.active(),
+                result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
+    }
+
+    public static EventEditionResponse toResponse(EventEditionResult result) {
+        return new EventEditionResponse(result.id(), result.eventId(), result.name(), result.year(), result.period(),
+                result.startDate(), result.endDate(), result.status(), result.createdBy(), result.updatedBy(),
+                result.createdAt(), result.updatedAt());
+    }
+
+    public static CallForApplicationsResponse toResponse(CallForApplicationsResult result) {
+        return new CallForApplicationsResponse(result.id(), result.editionId(), result.title(), result.description(),
+                result.startDate(), result.endDate(), result.status(), result.rules(), result.requirements(),
+                result.maxTeamSize(), result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
+    }
+
+    public static ChallengeResponse toResponse(ChallengeResult result) {
+        return new ChallengeResponse(result.id(), result.editionId(), result.title(), result.description(),
+                result.problemStatement(), result.expectedOutcome(), result.sponsor(), result.innovationLineCode(),
+                result.status(), result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
+    }
+}

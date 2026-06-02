@@ -1,0 +1,32 @@
+package com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistence.adapter;
+
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.out.CallForApplicationsRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForApplications;
+import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistence.mapper.EventPersistenceMapper;
+import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistence.repository.SpringDataCallForApplicationsRepository;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+@Component
+public class CallForApplicationsPersistenceAdapter implements CallForApplicationsRepositoryPort {
+
+    private final SpringDataCallForApplicationsRepository callRepository;
+
+    public CallForApplicationsPersistenceAdapter(SpringDataCallForApplicationsRepository callRepository) {
+        this.callRepository = callRepository;
+    }
+
+    @Override
+    public List<CallForApplications> findAllByEditionId(UUID editionId) {
+        return callRepository.findAllByEditionIdOrderByStartDateDesc(editionId).stream()
+                .map(EventPersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public CallForApplications save(CallForApplications call) {
+        return EventPersistenceMapper.toDomain(callRepository.save(EventPersistenceMapper.toEntity(call)));
+    }
+}

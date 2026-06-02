@@ -7,6 +7,8 @@ Los modulos implementados actualmente son:
 - **Auth & Access Management**
 - **User Management**
 - **Innovation Projects**
+- **Teams & Collaboration**
+- **Events Management**
 
 Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
@@ -42,7 +44,17 @@ src/main/java/com/tecsup/edu/pe/innovationarea/modules
 │   ├── application
 │   ├── infrastructure
 │   └── presentation
-└── projects
+├── projects
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+├── teams
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+└── events
     ├── domain
     ├── application
     ├── infrastructure
@@ -57,6 +69,8 @@ Ubicacion:
 modules/auth/domain
 modules/users/domain
 modules/projects/domain
+modules/teams/domain
+modules/events/domain
 ```
 
 En `auth`, responsable de reglas de negocio puras:
@@ -94,6 +108,23 @@ En `projects`, responsable del ciclo de vida de proyectos de innovacion:
 - `InnovationLine`
 - politicas de lifecycle, membresia, evaluacion y versionamiento
 
+En `teams`, responsable de colaboracion institucional:
+
+- `Team` como aggregate root
+- miembros, invitaciones, proyectos asociados y actividad
+- roles internos del equipo
+- reglas de ownership y participacion
+
+En `events`, responsable del calendario institucional de innovacion:
+
+- `InnovationEvent`
+- `EventEdition`
+- `CallForApplications`
+- `Challenge`
+- tipos institucionales como `PITCH_COMPETITION` e `INNOVATION_CHALLENGE`
+- periodos semestrales `MID_YEAR` y `END_YEAR`
+- reglas de fechas, estados y convocatoria
+
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
 ### Application
@@ -104,6 +135,8 @@ Ubicacion:
 modules/auth/application
 modules/users/application
 modules/projects/application
+modules/teams/application
+modules/events/application
 ```
 
 En `auth`, responsable de orquestar casos de uso:
@@ -144,6 +177,17 @@ En `projects`, responsable de orquestar casos de uso:
 - `EvaluateProjectService`
 - `AddProjectKpiService`
 
+En `events`, responsable de orquestar casos de uso:
+
+- `CreateInnovationEventService`
+- `ListInnovationEventsService`
+- `CreateEventEditionService`
+- `ListEventEditionsService`
+- `CreateCallForApplicationsService`
+- `ListCallsForApplicationsService`
+- `CreateChallengeService`
+- `ListChallengesService`
+
 Define puertos de entrada y salida:
 
 ```text
@@ -161,6 +205,8 @@ Ubicacion:
 modules/auth/infrastructure
 modules/users/infrastructure
 modules/projects/infrastructure
+modules/teams/infrastructure
+modules/events/infrastructure
 ```
 
 Responsable de detalles tecnicos:
@@ -180,6 +226,7 @@ Responsable de detalles tecnicos:
 - storage local de documentos por puerto
 - adapters de lookup de usuarios/campus
 - event publisher y audit adapters preparados para outbox/Kafka
+- persistence adapters de eventos, ediciones, convocatorias y retos
 
 Implementa los puertos definidos por application.
 
@@ -191,6 +238,8 @@ Ubicacion:
 modules/auth/presentation
 modules/users/presentation
 modules/projects/presentation
+modules/teams/presentation
+modules/events/presentation
 ```
 
 Responsable de la API REST:
@@ -218,7 +267,17 @@ src/main/java/com/tecsup/edu/pe/innovationarea
 │   │   ├── application
 │   │   ├── infrastructure
 │   │   └── presentation
-│   └── projects
+│   ├── projects
+│   │   ├── domain
+│   │   ├── application
+│   │   ├── infrastructure
+│   │   └── presentation
+│   ├── teams
+│   │   ├── domain
+│   │   ├── application
+│   │   ├── infrastructure
+│   │   └── presentation
+│   └── events
 │       ├── domain
 │       ├── application
 │       ├── infrastructure
@@ -334,6 +393,24 @@ DELETE /api/v1/teams/{teamId}/projects/{projectId}
 GET    /api/v1/teams/{teamId}/activity
 ```
 
+Endpoints Events Management:
+
+```text
+GET    /api/v1/events
+POST   /api/v1/events
+
+GET    /api/v1/events/{eventId}/editions
+POST   /api/v1/events/{eventId}/editions
+
+GET    /api/v1/event-editions/{editionId}/calls
+POST   /api/v1/event-editions/{editionId}/calls
+
+GET    /api/v1/event-editions/{editionId}/challenges
+POST   /api/v1/event-editions/{editionId}/challenges
+```
+
+El modulo `events` cubre el calendario institucional: `Pitch Competition`, `Innovation Challenge`, sus ediciones semestrales, convocatorias y retos. Las postulaciones de alumnos/docentes quedan preparadas para un modulo posterior de applications/admissions.
+
 Endpoints internos de Spring Security OAuth2:
 
 ```text
@@ -365,6 +442,8 @@ Grupos disponibles:
 auth-access-management
 user-management
 innovation-projects
+teams-collaboration
+events-management
 ```
 
 Acceso directo al grupo User Management:
@@ -379,6 +458,12 @@ Acceso directo al grupo Innovation Projects:
 http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=innovation-projects
 ```
 
+Acceso directo al grupo Events Management:
+
+```text
+http://localhost:8080/api/swagger-ui/index.html?urls.primaryName=events-management
+```
+
 OpenAPI JSON del grupo:
 
 ```text
@@ -389,6 +474,12 @@ OpenAPI JSON del grupo Innovation Projects:
 
 ```text
 http://localhost:8080/api/v3/api-docs/innovation-projects
+```
+
+OpenAPI JSON del grupo Events Management:
+
+```text
+http://localhost:8080/api/v3/api-docs/events-management
 ```
 
 En produccion, Swagger esta deshabilitado por defecto. Para habilitarlo:
@@ -424,6 +515,9 @@ V11__seed_projects_catalog_permissions.sql
 V12__create_teams_schema_tables.sql
 V13__seed_teams_permissions.sql
 V14__seed_project_catalog_manage_permission.sql
+V15__add_project_schedule_dates.sql
+V16__create_events_schema_tables.sql
+V17__seed_events_permissions.sql
 ```
 
 Flyway registra las migraciones aplicadas en:
@@ -517,6 +611,17 @@ PROJECT_KPI_READ
 PROJECT_KPI_MANAGE
 PROJECT_TIMELINE_READ
 PROJECT_CATALOG_MANAGE
+```
+
+Permisos usados por Events Management:
+
+```text
+EVENT_READ
+EVENT_MANAGE
+CALL_READ
+CALL_MANAGE
+CHALLENGE_READ
+CHALLENGE_MANAGE
 ```
 
 ## Login Local
@@ -2274,6 +2379,158 @@ USER_NOT_FOUND
 USER_ALREADY_MEMBER
 INVITATION_ALREADY_PENDING
 DUPLICATED_IN_REQUEST
+```
+
+## Events Management
+
+El modulo **Events Management** administra los eventos institucionales del area de innovacion: `Pitch Competition` e `Innovation Challenge`. Su responsabilidad es calendario, ediciones, convocatorias y retos; no maneja login, equipos, proyectos ni postulaciones finales.
+
+Seed inicial:
+
+```text
+PITCH_COMPETITION
+INNOVATION_CHALLENGE
+```
+
+### Eventos
+
+Endpoint:
+
+```text
+GET  /api/v1/events
+POST /api/v1/events
+```
+
+Permisos:
+
+```text
+EVENT_READ
+EVENT_MANAGE
+```
+
+Request para crear evento:
+
+```json
+{
+  "type": "PITCH_COMPETITION",
+  "name": "Pitch Competition",
+  "description": "Evento institucional para propuestas de innovacion"
+}
+```
+
+### Ediciones
+
+Endpoint:
+
+```text
+GET  /api/v1/events/{eventId}/editions
+POST /api/v1/events/{eventId}/editions
+```
+
+Una edicion representa una ejecucion concreta del evento, por ejemplo mitad de ano o fin de ano.
+
+Request:
+
+```json
+{
+  "name": "Pitch Competition 2026-I",
+  "year": 2026,
+  "period": "MID_YEAR",
+  "startDate": "2026-06-01",
+  "endDate": "2026-07-15",
+  "status": "DRAFT"
+}
+```
+
+Valores soportados:
+
+```text
+period: MID_YEAR, END_YEAR
+status: DRAFT, OPEN, CLOSED, ARCHIVED
+```
+
+### Convocatorias
+
+Endpoint:
+
+```text
+GET  /api/v1/event-editions/{editionId}/calls
+POST /api/v1/event-editions/{editionId}/calls
+```
+
+Permisos:
+
+```text
+CALL_READ
+CALL_MANAGE
+```
+
+Sirve para reemplazar el flujo informal de Google Forms con una convocatoria institucional modelada en backend.
+
+Request:
+
+```json
+{
+  "title": "Convocatoria abierta Pitch Competition 2026-I",
+  "description": "Postulacion abierta para equipos estudiantiles",
+  "startDate": "2026-06-01",
+  "endDate": "2026-06-30",
+  "status": "OPEN",
+  "rules": "Enviar propuesta, integrantes y mentor.",
+  "requirements": "Correo institucional activo.",
+  "maxTeamSize": 5
+}
+```
+
+### Retos
+
+Endpoint:
+
+```text
+GET  /api/v1/event-editions/{editionId}/challenges
+POST /api/v1/event-editions/{editionId}/challenges
+```
+
+Permisos:
+
+```text
+CHALLENGE_READ
+CHALLENGE_MANAGE
+```
+
+Se usa principalmente para `Innovation Challenge`, donde los participantes presentan ideas para resolver un reto especifico.
+
+Request:
+
+```json
+{
+  "title": "Reto de eficiencia energetica",
+  "description": "Soluciones para optimizar consumo energetico en campus",
+  "problemStatement": "Reducir el consumo energetico sin afectar la operacion academica.",
+  "expectedOutcome": "Prototipo funcional o propuesta validada.",
+  "sponsor": "Area de Innovacion TECSUP",
+  "innovationLineCode": "SUSTAINABILITY",
+  "status": "OPEN"
+}
+```
+
+Arquitectura:
+
+```text
+Event REST Controller
+-> Event Use Case
+-> Event Repository Port
+-> JPA Persistence Adapter
+-> events.* tables
+```
+
+Limite de alcance actual:
+
+```text
+- Events no crea proyectos automaticamente.
+- Events no crea equipos automaticamente.
+- Events no recibe postulaciones todavia.
+- El siguiente paso natural es un modulo Applications/Postulations que conecte convocatorias con usuarios, equipos y proyectos.
 ```
 
 ## OAuth2 Google
