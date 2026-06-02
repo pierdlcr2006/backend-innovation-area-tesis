@@ -45,6 +45,10 @@ public class EventEdition {
         return new EventEdition(UUID.randomUUID(), eventId, name, year, period, startDate, endDate, status, actorId, actorId, now, now);
     }
 
+    public EventEdition changeStatus(EventEditionStatus nextStatus, UUID actorId, Instant now) {
+        return new EventEdition(id, eventId, name, year, period, startDate, endDate, nextStatus, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }

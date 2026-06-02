@@ -9,10 +9,13 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.port.out.Even
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.exception.EventEditionNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForApplications;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallStatus;
+import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.EventEdition;
+import com.tecsup.edu.pe.innovationarea.modules.events.domain.service.CallLifecyclePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 
 @Service
 public class CreateCallForApplicationsService implements CreateCallForApplicationsUseCase {
@@ -30,11 +33,13 @@ public class CreateCallForApplicationsService implements CreateCallForApplicatio
     @Override
     @Transactional
     public CallForApplicationsResult create(CreateCallForApplicationsCommand command) {
-        editionRepository.findById(command.editionId()).orElseThrow(() -> new EventEditionNotFoundException(command.editionId()));
-        CallStatus status = EventUseCaseSupport.parseEnumOrDefault(command.status(), CallStatus.class, CallStatus.DRAFT);
+        EventEdition edition = editionRepository.findById(command.editionId())
+                .orElseThrow(() -> new EventEditionNotFoundException(command.editionId()));
+        CallStatus status = EventUseCaseSupport.parseInitialStatus(command.status(), CallStatus.class, CallStatus.DRAFT);
         CallForApplications call = CallForApplications.create(command.editionId(), command.title(), command.description(),
                 command.startDate(), command.endDate(), status, command.rules(), command.requirements(),
                 command.maxTeamSize(), command.actorId(), clock.instant());
+        CallLifecyclePolicy.validateCreation(call, edition, LocalDate.now(clock));
         return EventApplicationMapper.toResult(callRepository.save(call));
     }
 }

@@ -84,7 +84,7 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("events-management")
                 .displayName("Events Management")
-                .pathsToMatch("/v1/events", "/v1/events/**", "/v1/event-editions/**")
+                .pathsToMatch("/v1/events", "/v1/events/**", "/v1/event-editions", "/v1/event-editions/**")
                 .build();
     }
 }

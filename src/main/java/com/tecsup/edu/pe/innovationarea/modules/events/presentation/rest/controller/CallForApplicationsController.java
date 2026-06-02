@@ -1,8 +1,10 @@
 package com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.controller;
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ChangeCallStatusUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.CreateCallForApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ListCallsForApplicationsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeCallStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateCallForApplicationsRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper.EventRestMapper;
@@ -15,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,11 +34,14 @@ public class CallForApplicationsController {
 
     private final ListCallsForApplicationsUseCase listCallsForApplicationsUseCase;
     private final CreateCallForApplicationsUseCase createCallForApplicationsUseCase;
+    private final ChangeCallStatusUseCase changeCallStatusUseCase;
 
     public CallForApplicationsController(ListCallsForApplicationsUseCase listCallsForApplicationsUseCase,
-                                         CreateCallForApplicationsUseCase createCallForApplicationsUseCase) {
+                                         CreateCallForApplicationsUseCase createCallForApplicationsUseCase,
+                                         ChangeCallStatusUseCase changeCallStatusUseCase) {
         this.listCallsForApplicationsUseCase = listCallsForApplicationsUseCase;
         this.createCallForApplicationsUseCase = createCallForApplicationsUseCase;
+        this.changeCallStatusUseCase = changeCallStatusUseCase;
     }
 
     @GetMapping
@@ -56,5 +62,16 @@ public class CallForApplicationsController {
                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createCallForApplicationsUseCase.create(EventRestMapper.toCommand(editionId, request, actor.id()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
+    @PatchMapping("/{callId}/status")
+    @PreAuthorize("hasAuthority('CALL_MANAGE')")
+    @Operation(summary = "Change call lifecycle status")
+    public ResponseEntity<ApiResponse<CallForApplicationsResponse>> changeStatus(@PathVariable UUID editionId,
+                                                                                 @PathVariable UUID callId,
+                                                                                 @Valid @RequestBody ChangeCallStatusRequest request,
+                                                                                 @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = changeCallStatusUseCase.change(EventRestMapper.toCommand(editionId, callId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 }

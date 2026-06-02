@@ -399,14 +399,19 @@ Endpoints Events Management:
 GET    /api/v1/events
 POST   /api/v1/events
 
+GET    /api/v1/event-editions
+
 GET    /api/v1/events/{eventId}/editions
 POST   /api/v1/events/{eventId}/editions
+PATCH  /api/v1/events/{eventId}/editions/{editionId}/status
 
 GET    /api/v1/event-editions/{editionId}/calls
 POST   /api/v1/event-editions/{editionId}/calls
+PATCH  /api/v1/event-editions/{editionId}/calls/{callId}/status
 
 GET    /api/v1/event-editions/{editionId}/challenges
 POST   /api/v1/event-editions/{editionId}/challenges
+PATCH  /api/v1/event-editions/{editionId}/challenges/{challengeId}/status
 ```
 
 El modulo `events` cubre el calendario institucional: `Pitch Competition`, `Innovation Challenge`, sus ediciones semestrales, convocatorias y retos. Las postulaciones de alumnos/docentes quedan preparadas para un modulo posterior de applications/admissions.
@@ -2423,11 +2428,66 @@ Request para crear evento:
 Endpoint:
 
 ```text
+GET  /api/v1/event-editions
 GET  /api/v1/events/{eventId}/editions
 POST /api/v1/events/{eventId}/editions
+PATCH /api/v1/events/{eventId}/editions/{editionId}/status
 ```
 
 Una edicion representa una ejecucion concreta del evento, por ejemplo mitad de ano o fin de ano.
+
+`GET /api/v1/event-editions` es un read endpoint global para frontend. Devuelve ediciones paginadas con el evento padre incluido.
+
+Filtros:
+
+```text
+eventId      -> filtra por evento padre
+eventType    -> PITCH_COMPETITION, INNOVATION_CHALLENGE
+status       -> DRAFT, OPEN, CLOSED, ARCHIVED
+period       -> MID_YEAR, END_YEAR
+year         -> 2026
+activeOnly   -> default true; si no se envia status, muestra solo OPEN y eventos activos
+includePast  -> default false; excluye ediciones cuyo endDate ya paso
+fromDate     -> rango desde; busca ediciones que se crucen con la fecha
+toDate       -> rango hasta; busca ediciones que se crucen con la fecha
+search       -> busca por nombre de edicion, nombre de evento o tipo de evento
+page         -> default 0
+size         -> default 20, maximo 100
+sort         -> startDate,desc | startDate,asc | endDate,asc | year,desc | status,asc | eventName,asc | eventType,asc | createdAt,desc
+```
+
+Respuesta:
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [
+      {
+        "id": "uuid-edition",
+        "name": "Innovation Challenge 2026-I",
+        "year": 2026,
+        "period": "MID_YEAR",
+        "startDate": "2026-06-01",
+        "endDate": "2026-07-15",
+        "status": "OPEN",
+        "event": {
+          "id": "uuid-event",
+          "type": "INNOVATION_CHALLENGE",
+          "name": "Innovation Challenge",
+          "active": true
+        }
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "first": true,
+    "last": true
+  }
+}
+```
 
 Request:
 
@@ -2446,7 +2506,13 @@ Valores soportados:
 
 ```text
 period: MID_YEAR, END_YEAR
-status: DRAFT, OPEN, CLOSED, ARCHIVED
+status en creacion: DRAFT
+```
+
+Transiciones permitidas:
+
+```text
+DRAFT -> OPEN -> CLOSED -> ARCHIVED
 ```
 
 ### Convocatorias
@@ -2456,6 +2522,7 @@ Endpoint:
 ```text
 GET  /api/v1/event-editions/{editionId}/calls
 POST /api/v1/event-editions/{editionId}/calls
+PATCH /api/v1/event-editions/{editionId}/calls/{callId}/status
 ```
 
 Permisos:
@@ -2482,6 +2549,16 @@ Request:
 }
 ```
 
+Reglas de lifecycle:
+
+```text
+- Una convocatoria nueva debe iniciar en DRAFT.
+- Transicion permitida: DRAFT -> OPEN -> CLOSED -> ARCHIVED.
+- Una convocatoria solo puede abrirse si su edicion esta OPEN.
+- Las fechas de la convocatoria deben estar dentro del rango de la edicion.
+- Una convocatoria no puede abrirse si su endDate ya paso.
+```
+
 ### Retos
 
 Endpoint:
@@ -2489,6 +2566,7 @@ Endpoint:
 ```text
 GET  /api/v1/event-editions/{editionId}/challenges
 POST /api/v1/event-editions/{editionId}/challenges
+PATCH /api/v1/event-editions/{editionId}/challenges/{challengeId}/status
 ```
 
 Permisos:
@@ -2498,7 +2576,7 @@ CHALLENGE_READ
 CHALLENGE_MANAGE
 ```
 
-Se usa principalmente para `Innovation Challenge`, donde los participantes presentan ideas para resolver un reto especifico.
+Se usa solo para ediciones cuyo evento padre sea `INNOVATION_CHALLENGE`, donde los participantes presentan ideas para resolver un reto especifico. Si se intenta crear o gestionar un reto sobre una edicion de `PITCH_COMPETITION`, el backend responde un error de negocio `EVENT_CHALLENGE_NOT_ALLOWED`.
 
 Request:
 
@@ -2512,6 +2590,26 @@ Request:
   "innovationLineCode": "SUSTAINABILITY",
   "status": "OPEN"
 }
+```
+
+Reglas de lifecycle:
+
+```text
+- Un reto nuevo debe iniciar en DRAFT.
+- Transicion permitida: DRAFT -> OPEN -> CLOSED -> ARCHIVED.
+- Un reto solo puede abrirse si su edicion esta OPEN.
+- Un reto solo puede crearse o gestionarse en ediciones de INNOVATION_CHALLENGE.
+```
+
+### Enums en Swagger y Postman
+
+Los request DTO documentan los valores permitidos con OpenAPI `allowableValues`. Al abrir Swagger o importar `/api/v3/api-docs/events-management` en Postman, los campos enum aparecen con el contrato esperado.
+
+```text
+event.type: PITCH_COMPETITION, INNOVATION_CHALLENGE
+edition.period: MID_YEAR, END_YEAR
+creation status: DRAFT
+transition status: DRAFT, OPEN, CLOSED, ARCHIVED
 ```
 
 Arquitectura:

@@ -26,4 +26,12 @@ final class EventUseCaseSupport {
         }
         return parseEnum(value, type);
     }
+
+    static <E extends Enum<E>> E parseInitialStatus(String value, Class<E> type, E initialStatus) {
+        E status = parseEnumOrDefault(value, type, initialStatus);
+        if (status != initialStatus) {
+            throw new BusinessException("EVENT_INITIAL_STATUS_NOT_ALLOWED", "New event records must start as " + initialStatus);
+        }
+        return status;
+    }
 }

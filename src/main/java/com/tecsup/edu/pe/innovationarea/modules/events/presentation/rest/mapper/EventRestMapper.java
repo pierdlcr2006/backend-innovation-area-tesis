@@ -1,5 +1,8 @@
 package com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper;
 
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.ChangeCallStatusCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.ChangeChallengeStatusCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.ChangeEventEditionStatusCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateCallForApplicationsCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateChallengeCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateEventEditionCommand;
@@ -7,15 +10,23 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.C
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.InnovationEventResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.PagedResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeCallStatusRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeChallengeStatusRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeEventEditionStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateCallForApplicationsRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateChallengeRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateEventEditionRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateInnovationEventRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionEventResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.InnovationEventResponse;
+import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 
 import java.util.UUID;
 
@@ -43,6 +54,18 @@ public final class EventRestMapper {
                 request.expectedOutcome(), request.sponsor(), request.innovationLineCode(), request.status(), actorId);
     }
 
+    public static ChangeEventEditionStatusCommand toCommand(UUID eventId, UUID editionId, ChangeEventEditionStatusRequest request, UUID actorId) {
+        return new ChangeEventEditionStatusCommand(eventId, editionId, request.status(), actorId);
+    }
+
+    public static ChangeCallStatusCommand toCommand(UUID editionId, UUID callId, ChangeCallStatusRequest request, UUID actorId) {
+        return new ChangeCallStatusCommand(editionId, callId, request.status(), actorId);
+    }
+
+    public static ChangeChallengeStatusCommand toCommand(UUID editionId, UUID challengeId, ChangeChallengeStatusRequest request, UUID actorId) {
+        return new ChangeChallengeStatusCommand(editionId, challengeId, request.status(), actorId);
+    }
+
     public static InnovationEventResponse toResponse(InnovationEventResult result) {
         return new InnovationEventResponse(result.id(), result.type(), result.name(), result.description(), result.active(),
                 result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
@@ -52,6 +75,35 @@ public final class EventRestMapper {
         return new EventEditionResponse(result.id(), result.eventId(), result.name(), result.year(), result.period(),
                 result.startDate(), result.endDate(), result.status(), result.createdBy(), result.updatedBy(),
                 result.createdAt(), result.updatedAt());
+    }
+
+    public static PageResponse<EventEditionSummaryResponse> toEditionSummaryResponse(PagedResult<EventEditionSummaryResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(EventRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
+    public static EventEditionSummaryResponse toResponse(EventEditionSummaryResult result) {
+        return new EventEditionSummaryResponse(
+                result.id(),
+                result.name(),
+                result.year(),
+                result.period(),
+                result.startDate(),
+                result.endDate(),
+                result.status(),
+                new EventEditionEventResponse(result.event().id(), result.event().type(), result.event().name(), result.event().active()),
+                result.createdBy(),
+                result.updatedBy(),
+                result.createdAt(),
+                result.updatedAt()
+        );
     }
 
     public static CallForApplicationsResponse toResponse(CallForApplicationsResult result) {

@@ -45,6 +45,11 @@ public class Challenge {
                 sponsor, innovationLineCode, status, actorId, actorId, now, now);
     }
 
+    public Challenge changeStatus(ChallengeStatus nextStatus, UUID actorId, Instant now) {
+        return new Challenge(id, editionId, title, description, problemStatement, expectedOutcome, sponsor,
+                innovationLineCode, nextStatus, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }

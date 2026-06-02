@@ -51,6 +51,11 @@ public class CallForApplications {
                 rules, requirements, maxTeamSize, actorId, actorId, now, now);
     }
 
+    public CallForApplications changeStatus(CallStatus nextStatus, UUID actorId, Instant now) {
+        return new CallForApplications(id, editionId, title, description, startDate, endDate, nextStatus, rules,
+                requirements, maxTeamSize, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }

@@ -7,6 +7,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistenc
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -16,6 +17,11 @@ public class ChallengePersistenceAdapter implements ChallengeRepositoryPort {
 
     public ChallengePersistenceAdapter(SpringDataChallengeRepository challengeRepository) {
         this.challengeRepository = challengeRepository;
+    }
+
+    @Override
+    public Optional<Challenge> findById(UUID id) {
+        return challengeRepository.findById(id).map(EventPersistenceMapper::toDomain);
     }
 
     @Override

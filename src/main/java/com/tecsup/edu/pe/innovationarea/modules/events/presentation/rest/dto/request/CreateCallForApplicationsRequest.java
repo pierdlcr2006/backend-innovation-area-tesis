@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -12,6 +13,11 @@ public record CreateCallForApplicationsRequest(
         @Size(max = 1200) String description,
         @NotNull LocalDate startDate,
         @NotNull LocalDate endDate,
+        @Schema(
+                description = "Initial call lifecycle status. Only DRAFT is allowed on creation; use PATCH /status for transitions.",
+                example = "DRAFT",
+                allowableValues = {"DRAFT"}
+        )
         @Size(max = 30) String status,
         String rules,
         String requirements,

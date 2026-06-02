@@ -7,6 +7,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistenc
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -16,6 +17,11 @@ public class CallForApplicationsPersistenceAdapter implements CallForApplication
 
     public CallForApplicationsPersistenceAdapter(SpringDataCallForApplicationsRepository callRepository) {
         this.callRepository = callRepository;
+    }
+
+    @Override
+    public Optional<CallForApplications> findById(UUID id) {
+        return callRepository.findById(id).map(EventPersistenceMapper::toDomain);
     }
 
     @Override

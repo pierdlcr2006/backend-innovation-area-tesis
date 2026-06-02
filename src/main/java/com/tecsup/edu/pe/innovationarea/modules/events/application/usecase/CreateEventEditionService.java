@@ -37,7 +37,7 @@ public class CreateEventEditionService implements CreateEventEditionUseCase {
         if (editionRepository.existsByEventIdAndYearAndPeriod(command.eventId(), command.year(), period)) {
             throw new EventEditionAlreadyExistsException(command.year(), period);
         }
-        EventEditionStatus status = EventUseCaseSupport.parseEnumOrDefault(command.status(), EventEditionStatus.class, EventEditionStatus.DRAFT);
+        EventEditionStatus status = EventUseCaseSupport.parseInitialStatus(command.status(), EventEditionStatus.class, EventEditionStatus.DRAFT);
         EventEdition edition = EventEdition.create(command.eventId(), command.name(), command.year(), period, command.startDate(),
                 command.endDate(), status, command.actorId(), clock.instant());
         return EventApplicationMapper.toResult(editionRepository.save(edition));

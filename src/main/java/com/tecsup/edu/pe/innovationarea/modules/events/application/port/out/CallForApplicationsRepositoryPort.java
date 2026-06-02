@@ -3,9 +3,12 @@ package com.tecsup.edu.pe.innovationarea.modules.events.application.port.out;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForApplications;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface CallForApplicationsRepositoryPort {
+
+    Optional<CallForApplications> findById(UUID id);
 
     List<CallForApplications> findAllByEditionId(UUID editionId);
 
