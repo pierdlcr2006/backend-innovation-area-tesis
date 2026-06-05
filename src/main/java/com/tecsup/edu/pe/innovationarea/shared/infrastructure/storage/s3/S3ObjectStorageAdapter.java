@@ -1,12 +1,17 @@
 package com.tecsup.edu.pe.innovationarea.shared.infrastructure.storage.s3;
 
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import com.tecsup.edu.pe.innovationarea.shared.storage.DeleteObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
+import com.tecsup.edu.pe.innovationarea.shared.storage.ReadObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoredObject;
+import com.tecsup.edu.pe.innovationarea.shared.storage.StoredObjectContent;
 import org.springframework.stereotype.Component;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
@@ -38,6 +43,47 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
             throw new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3");
         } catch (RuntimeException exception) {
             throw new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3");
+        }
+    }
+
+    @Override
+    public StoredObjectContent read(ReadObjectRequest request) {
+        String bucket = bucket(request.bucket());
+        String objectKey = normalizeObjectKey(request.objectKey());
+        try {
+            var getObjectRequest = software.amazon.awssdk.services.s3.model.GetObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(objectKey)
+                    .build();
+            ResponseBytes<GetObjectResponse> response = s3Client.getObjectAsBytes(getObjectRequest);
+            return new StoredObjectContent(
+                    bucket,
+                    objectKey,
+                    response.response().contentType(),
+                    response.response().contentLength(),
+                    response.asByteArray()
+            );
+        } catch (S3Exception exception) {
+            throw new BusinessException("OBJECT_STORAGE_READ_ERROR", "Object could not be read from S3");
+        } catch (RuntimeException exception) {
+            throw new BusinessException("OBJECT_STORAGE_READ_ERROR", "Object could not be read from S3");
+        }
+    }
+
+    @Override
+    public void delete(DeleteObjectRequest request) {
+        String bucket = bucket(request.bucket());
+        String objectKey = normalizeObjectKey(request.objectKey());
+        try {
+            var deleteObjectRequest = software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(objectKey)
+                    .build();
+            s3Client.deleteObject(deleteObjectRequest);
+        } catch (S3Exception exception) {
+            throw new BusinessException("OBJECT_STORAGE_DELETE_ERROR", "Object could not be deleted from S3");
+        } catch (RuntimeException exception) {
+            throw new BusinessException("OBJECT_STORAGE_DELETE_ERROR", "Object could not be deleted from S3");
         }
     }
 

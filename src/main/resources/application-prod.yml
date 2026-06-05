@@ -31,6 +31,17 @@ spring:
       port: ${REDIS_PORT}
       timeout: 6000
 
+  ai:
+    model:
+      chat: ${SPRING_AI_CHAT_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${GOOGLE_GENAI_API_KEY}
+        chat:
+          options:
+            model: ${GOOGLE_GENAI_CHAT_MODEL}
+            temperature: ${GOOGLE_GENAI_CHAT_TEMPERATURE:0.2}
+
   security:
     oauth2:
       client:
@@ -63,6 +74,21 @@ projects:
     storage:
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:/app/data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
+
+intelligence:
+  embeddings:
+    google:
+      api-key: ${GOOGLE_GENAI_API_KEY}
+      base-url: ${GOOGLE_GENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+      model: ${GOOGLE_GENAI_EMBEDDING_MODEL:gemini-embedding-2}
+      dimensions: ${GOOGLE_GENAI_EMBEDDING_DIMENSIONS:1536}
+  chat:
+    memory-window: ${AI_CHAT_MEMORY_WINDOW:8}
+    max-context-chunks: ${AI_MAX_CONTEXT_CHUNKS:8}
+    similarity-threshold: ${AI_SIMILARITY_THRESHOLD:0.7}
+    prompt:
+      system-template: ${AI_CHAT_SYSTEM_PROMPT:Eres el asistente institucional del area de innovacion de TECSUP. Responde solo con fuentes recuperadas y no inventes informacion.}
+      user-template: ${AI_CHAT_USER_PROMPT:Pregunta del usuario. {question}. Memoria reciente. {history}. Contexto recuperado. {context}. Responde en espanol y muestra criterio institucional.}
 
 cors:
   allowed-origins:

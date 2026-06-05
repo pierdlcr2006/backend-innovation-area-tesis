@@ -1,14 +1,17 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.adapter;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStoragePort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageDeleteRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.config.ProjectDocumentStorageProperties;
+import com.tecsup.edu.pe.innovationarea.shared.storage.DeleteObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.UUID;
 
@@ -38,6 +41,23 @@ public class S3ProjectDocumentStorageAdapter implements ProjectDocumentStoragePo
         return new ProjectDocumentStorageResult(storedFileName, stored.url(), stored.contentType(), stored.contentLength());
     }
 
+    @Override
+    public void delete(ProjectDocumentStorageDeleteRequest request) {
+        var location = location(request);
+        objectStorage.delete(new DeleteObjectRequest(location.bucket(), location.objectKey()));
+    }
+
+    private S3Location location(ProjectDocumentStorageDeleteRequest request) {
+        if (request.fileUrl() != null && request.fileUrl().startsWith("s3://")) {
+            URI uri = URI.create(request.fileUrl());
+            String key = uri.getPath() == null ? "" : uri.getPath().replaceFirst("^/+", "");
+            if (uri.getHost() != null && !uri.getHost().isBlank() && !key.isBlank()) {
+                return new S3Location(uri.getHost(), key);
+            }
+        }
+        return new S3Location(properties.bucket(), objectKey(request.projectId().toString(), request.fileName()));
+    }
+
     private String objectKey(String projectId, String storedFileName) {
         return trimSlashes(properties.keyPrefix()) + "/projects/" + projectId + "/documents/" + storedFileName;
     }
@@ -63,5 +83,8 @@ public class S3ProjectDocumentStorageAdapter implements ProjectDocumentStoragePo
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed.isBlank() ? "innovation-area" : trimmed;
+    }
+
+    private record S3Location(String bucket, String objectKey) {
     }
 }

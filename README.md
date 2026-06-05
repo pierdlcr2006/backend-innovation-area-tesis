@@ -9,6 +9,7 @@ Los modulos implementados actualmente son:
 - **Innovation Projects**
 - **Teams & Collaboration**
 - **Events Management**
+- **Project Intelligence**
 
 Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
@@ -25,6 +26,9 @@ Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura h
 - Maven
 - Springdoc OpenAPI / Swagger
 - Docker y Docker Compose
+- Spring AI Google GenAI
+- Gemini Embedding 2
+- PostgreSQL pgvector
 
 ## Arquitectura
 
@@ -54,7 +58,12 @@ src/main/java/com/tecsup/edu/pe/innovationarea/modules
 │   ├── application
 │   ├── infrastructure
 │   └── presentation
-└── events
+├── events
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
+└── intelligence
     ├── domain
     ├── application
     ├── infrastructure
@@ -125,6 +134,15 @@ En `events`, responsable del calendario institucional de innovacion:
 - periodos semestrales `MID_YEAR` y `END_YEAR`
 - reglas de fechas, estados y convocatoria
 
+En `intelligence`, responsable de asistencia IA sobre proyectos:
+
+- sesiones de chat
+- memoria conversacional
+- fuentes de conocimiento vectorizadas
+- chunks de proyectos
+- fuentes trazables usadas por cada respuesta
+- tipos de fuente como `PROJECT_CORE`, `PROJECT_DOCUMENT`, `PROJECT_STAGE`, `PROJECT_KPI`, `PROJECT_EVALUATION` y `PROJECT_COMMENT`
+
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
 ### Application
@@ -188,6 +206,15 @@ En `events`, responsable de orquestar casos de uso:
 - `CreateChallengeService`
 - `ListChallengesService`
 
+En `intelligence`, responsable de orquestar casos de uso RAG:
+
+- `StartProjectIntelligenceChatService`
+- `ListProjectIntelligenceChatSessionsService`
+- `ListProjectIntelligenceChatMessagesService`
+- `StreamProjectIntelligenceChatService`
+- `ReindexProjectKnowledgeService`
+- `ListProjectKnowledgeChunksService`
+
 Define puertos de entrada y salida:
 
 ```text
@@ -227,6 +254,11 @@ Responsable de detalles tecnicos:
 - adapters de lookup de usuarios/campus
 - event publisher y audit adapters preparados para outbox/Kafka
 - persistence adapters de eventos, ediciones, convocatorias y retos
+- Spring AI `ChatClient` para streaming
+- adapter de embeddings Google GenAI / Gemini Embedding 2
+- adapter JDBC sobre pgvector para retrieval semantico
+- memoria de chat en PostgreSQL
+- prompt provider desde YAML
 
 Implementa los puertos definidos por application.
 
@@ -240,6 +272,7 @@ modules/users/presentation
 modules/projects/presentation
 modules/teams/presentation
 modules/events/presentation
+modules/intelligence/presentation
 ```
 
 Responsable de la API REST:
@@ -1774,6 +1807,22 @@ uploadedAt
 
 No guarda binarios en base de datos.
 
+Cuando se elimina un documento desde:
+
+```text
+DELETE /api/v1/projects/{projectId}/documents/{documentId}
+```
+
+el backend realiza tres acciones coordinadas:
+
+```text
+1. Elimina la fila de projects.project_documents mediante el agregado Project.
+2. Desactiva los chunks activos del documento en intelligence.project_knowledge_chunks.
+3. Borra el objeto fisico del storage configurado, local o S3, despues del commit de base de datos.
+```
+
+Los chunks historicos quedan con `active = false` para que el chat ya no los recupere, pero se conserva trazabilidad para auditoria y conversaciones pasadas. Si el borrado fisico del storage falla despues del commit, el backend registra un warning para futuro retry/outbox sin revertir la eliminacion ya confirmada en PostgreSQL.
+
 ### Evaluaciones
 
 Endpoint:
@@ -2758,6 +2807,115 @@ postgres: localhost:5432
 redis: localhost:6379
 backend: localhost:8080
 ```
+
+## Project Intelligence
+
+Modulo enterprise para asistencia IA sobre proyectos de innovacion. Sigue la misma arquitectura hexagonal que los demas modulos:
+
+```text
+modules/intelligence
+├── domain
+├── application
+│   ├── port/in
+│   ├── port/out
+│   └── usecase
+├── infrastructure
+│   ├── chat
+│   ├── embedding
+│   ├── persistence
+│   ├── project
+│   └── prompt
+└── presentation
+    └── rest
+```
+
+### Que Hace
+
+- Crea sesiones de chat por usuario autenticado.
+- Guarda memoria conversacional en PostgreSQL.
+- Reindexa conocimiento de proyectos en pgvector.
+- Usa Gemini Embedding 2 para generar embeddings.
+- Vectoriza PDFs registrados en proyectos como entrada multimodal, sin Apache Tika.
+- Adjunta PDFs recuperados al `ChatClient` para que la respuesta use el documento como evidencia.
+- Usa Spring AI `ChatClient` para responder en streaming.
+- Devuelve fuentes usadas por cada respuesta.
+- Protege endpoints con JWT y permisos RBAC.
+
+### Endpoints
+
+```http
+POST /api/v1/intelligence/chat/sessions
+GET  /api/v1/intelligence/chat/sessions
+GET  /api/v1/intelligence/chat/sessions/{sessionId}/messages
+POST /api/v1/intelligence/chat/sessions/{sessionId}/messages/stream
+
+POST /api/v1/intelligence/projects/{projectId}/knowledge/reindex
+GET  /api/v1/intelligence/projects/{projectId}/knowledge/chunks
+```
+
+El endpoint streaming devuelve Server-Sent Events:
+
+```text
+event: token
+event: sources
+event: done
+event: error
+```
+
+### Permisos
+
+```text
+AI_PROJECT_CHAT
+AI_KNOWLEDGE_READ
+AI_KNOWLEDGE_INDEX
+```
+
+Flyway los asigna a:
+
+```text
+SUPER_ADMIN
+ADMIN
+INNOVATION_ADMIN
+INNOVATION_COORDINATOR
+```
+
+### Variables
+
+```env
+GOOGLE_GENAI_API_KEY=...
+GOOGLE_GENAI_CHAT_MODEL=gemini-2.0-flash
+GOOGLE_GENAI_EMBEDDING_MODEL=gemini-embedding-2
+GOOGLE_GENAI_EMBEDDING_DIMENSIONS=1536
+AI_CHAT_MEMORY_WINDOW=8
+AI_MAX_CONTEXT_CHUNKS=8
+AI_SIMILARITY_THRESHOLD=0.7
+```
+
+Los prompts no estan hardcodeados en services. Se leen desde YAML:
+
+```yaml
+intelligence:
+  chat:
+    prompt:
+      system-template: ...
+      user-template: ...
+```
+
+### Flujo RAG
+
+1. Un usuario con `AI_KNOWLEDGE_INDEX` ejecuta reindex sobre un proyecto.
+2. El backend toma metadata core del proyecto, documentos registrados, etapas, KPIs, evaluaciones y comentarios.
+3. Las fuentes textuales se dividen en chunks.
+4. Los PDFs del proyecto se leen desde storage local o S3 y se vectorizan directamente con Gemini Embedding 2 usando `application/pdf`.
+5. Cada chunk textual y cada PDF multimodal se guarda en pgvector.
+6. Los chunks se guardan en `intelligence.project_knowledge_chunks` con metadata institucional: proyecto, fuente, usuario, fechas, sede y linea de innovacion.
+7. El usuario crea una sesion de chat y pregunta por SSE.
+8. El backend vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y contexto recuperado.
+9. Si el retrieval encuentra PDFs, el backend adjunta esos PDFs al `ChatClient` como media del mensaje de usuario.
+10. Spring AI transmite la respuesta token por token.
+11. Al final se emiten las fuentes y se guarda la respuesta con trazabilidad en PostgreSQL.
+
+Nota MVP: por ahora solo se vectorizan archivos PDF como contenido documental binario. DOCX/PPTX quedan fuera hasta agregar conversion a PDF o un adapter documental especifico. Gemini Embedding 2 acepta PDF multimodal, pero la documentacion del proveedor limita cada solicitud a 1 PDF y hasta 6 paginas; para documentos mas grandes conviene dividir previamente o subir versiones resumidas por pagina/seccion.
 
 ## Probar Login con cURL
 

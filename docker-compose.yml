@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: innovation-area-postgres
     environment:
       POSTGRES_DB: innovation_dev
@@ -48,6 +48,13 @@ services:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      GOOGLE_GENAI_API_KEY: ${GOOGLE_GENAI_API_KEY:-}
+      GOOGLE_GENAI_CHAT_MODEL: ${GOOGLE_GENAI_CHAT_MODEL:-gemini-2.0-flash}
+      GOOGLE_GENAI_EMBEDDING_MODEL: ${GOOGLE_GENAI_EMBEDDING_MODEL:-gemini-embedding-2}
+      GOOGLE_GENAI_EMBEDDING_DIMENSIONS: ${GOOGLE_GENAI_EMBEDDING_DIMENSIONS:-1536}
+      AI_CHAT_MEMORY_WINDOW: ${AI_CHAT_MEMORY_WINDOW:-8}
+      AI_MAX_CONTEXT_CHUNKS: ${AI_MAX_CONTEXT_CHUNKS:-8}
+      AI_SIMILARITY_THRESHOLD: ${AI_SIMILARITY_THRESHOLD:-0.6}
     ports:
       - "8080:8080"
     volumes:

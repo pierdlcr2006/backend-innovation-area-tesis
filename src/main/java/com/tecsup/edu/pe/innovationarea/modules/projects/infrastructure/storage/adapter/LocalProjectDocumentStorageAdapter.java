@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.adapter;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStoragePort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageDeleteRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.config.ProjectDocumentStorageProperties;
@@ -44,6 +45,22 @@ public class LocalProjectDocumentStorageAdapter implements ProjectDocumentStorag
             return new ProjectDocumentStorageResult(safeFileName, fileUrl, request.contentType(), request.size());
         } catch (IOException exception) {
             throw new BusinessException("PROJECT_DOCUMENT_STORAGE_ERROR", "Project document could not be stored");
+        }
+    }
+
+    @Override
+    public void delete(ProjectDocumentStorageDeleteRequest request) {
+        try {
+            Path projectDirectory = Path.of(properties.rootPath()).toAbsolutePath().normalize()
+                    .resolve(request.projectId().toString())
+                    .normalize();
+            Path target = projectDirectory.resolve(sanitize(request.fileName())).normalize();
+            if (!target.startsWith(projectDirectory)) {
+                throw new BusinessException("PROJECT_DOCUMENT_INVALID_PATH", "Project document path is not valid");
+            }
+            Files.deleteIfExists(target);
+        } catch (IOException exception) {
+            throw new BusinessException("PROJECT_DOCUMENT_DELETE_ERROR", "Project document could not be deleted from local storage");
         }
     }
 

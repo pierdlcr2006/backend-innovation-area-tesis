@@ -275,14 +275,19 @@ public class Project {
         addTimeline(ProjectTimelineEventType.DOCUMENT_UPLOADED, "Project document uploaded: " + fileName, actorId, now);
     }
 
-    public void removeDocument(DocumentId documentId, UserId actorId, Instant now) {
+    public ProjectDocument removeDocument(DocumentId documentId, UserId actorId, Instant now) {
         ensureNotDeleted();
-        boolean removed = documents.removeIf(document -> document.id().equals(documentId));
-        if (!removed) {
+        ProjectDocument removed = documents.stream()
+                .filter(document -> document.id().equals(documentId))
+                .findFirst()
+                .orElse(null);
+        if (removed == null) {
             throw new ProjectDocumentNotFoundException(documentId.value());
         }
+        documents.remove(removed);
         touch(actorId, now);
         addTimeline(ProjectTimelineEventType.DOCUMENT_REMOVED, "Project document removed", actorId, now);
+        return removed;
     }
 
     public void addComment(String content, UserId actorId, Instant now) {

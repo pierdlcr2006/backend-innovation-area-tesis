@@ -36,6 +36,17 @@ spring:
       port: 6379
       timeout: 6000
 
+  ai:
+    model:
+      chat: ${SPRING_AI_CHAT_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${GOOGLE_GENAI_API_KEY:${GEMINI_API_KEY:dev-google-genai-key}}
+        chat:
+          options:
+            model: ${GOOGLE_GENAI_CHAT_MODEL:gemini-2.0-flash}
+            temperature: ${GOOGLE_GENAI_CHAT_TEMPERATURE:0.2}
+
   security:
     oauth2:
       client:
@@ -66,7 +77,7 @@ auth:
 projects:
   documents:
     storage:
-      provider: ${PROJECT_DOCUMENT_STORAGE_PROVIDER:local}
+      provider: ${PROJECT_DOCUMENT_STORAGE_PROVIDER:s3}
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:./data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
       bucket: ${PROJECT_DOCUMENT_S3_BUCKET:}
@@ -78,6 +89,36 @@ shared:
       bucket: ${AWS_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
       region: ${AWS_REGION:us-east-1}
       public-base-url: ${AWS_S3_PUBLIC_BASE_URL:}
+
+intelligence:
+  embeddings:
+    google:
+      api-key: ${GOOGLE_GENAI_API_KEY:${GEMINI_API_KEY:}}
+      base-url: ${GOOGLE_GENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+      model: ${GOOGLE_GENAI_EMBEDDING_MODEL:gemini-embedding-2}
+      dimensions: ${GOOGLE_GENAI_EMBEDDING_DIMENSIONS:1536}
+  chat:
+    memory-window: ${AI_CHAT_MEMORY_WINDOW:8}
+    max-context-chunks: ${AI_MAX_CONTEXT_CHUNKS:8}
+    similarity-threshold: ${AI_SIMILARITY_THRESHOLD:0.6}
+    prompt:
+      system-template: |
+        Eres el asistente institucional del area de innovacion de TECSUP.
+        Responde solo con la informacion entregada en el contexto recuperado.
+        Si el contexto no contiene evidencia suficiente, dilo claramente.
+        Siempre explica tu razonamiento de forma breve y menciona que fuentes respaldan la respuesta.
+        No inventes datos de proyectos, usuarios, fechas, evaluaciones ni KPIs.
+      user-template: |
+        Pregunta del usuario:
+        {question}
+
+        Memoria reciente:
+        {history}
+
+        Contexto recuperado:
+        {context}
+
+        Responde en espanol, con criterio institucional y orientado a toma de decisiones.
 
 cors:
   allowed-origins:
