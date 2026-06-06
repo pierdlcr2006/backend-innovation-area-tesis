@@ -24,7 +24,11 @@ public final class ProjectIntelligenceRestMapper {
     }
 
     public static StartChatSessionCommand toCommand(StartProjectChatSessionRequest request, UUID actorId) {
-        return new StartChatSessionCommand(actorId, request == null ? null : request.title());
+        return toCommand(request, actorId, null);
+    }
+
+    public static StartChatSessionCommand toCommand(StartProjectChatSessionRequest request, UUID actorId, UUID projectId) {
+        return new StartChatSessionCommand(actorId, projectId, request == null ? null : request.title());
     }
 
     public static StreamProjectChatCommand toCommand(UUID sessionId, StreamProjectChatRequest request, UUID actorId) {
@@ -36,7 +40,7 @@ public final class ProjectIntelligenceRestMapper {
     }
 
     public static ChatSessionResponse toResponse(ChatSessionResult result) {
-        return new ChatSessionResponse(result.id(), result.userId(), result.title(), result.status(), result.createdAt(), result.updatedAt());
+        return new ChatSessionResponse(result.id(), result.userId(), result.projectId(), result.title(), result.status(), result.createdAt(), result.updatedAt());
     }
 
     public static ChatMessageResponse toResponse(ChatMessageResult result) {

@@ -40,9 +40,10 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public ChatSession saveSession(ChatSession session) {
         jdbcTemplate.update("""
-                        INSERT INTO intelligence.chat_sessions (id, user_id, title, status, created_at, updated_at)
-                        VALUES (:id, :userId, :title, :status, :createdAt, :updatedAt)
+                        INSERT INTO intelligence.chat_sessions (id, user_id, project_id, title, status, created_at, updated_at)
+                        VALUES (:id, :userId, :projectId, :title, :status, :createdAt, :updatedAt)
                         ON CONFLICT (id) DO UPDATE SET
+                            project_id = EXCLUDED.project_id,
                             title = EXCLUDED.title,
                             status = EXCLUDED.status,
                             updated_at = EXCLUDED.updated_at
@@ -50,6 +51,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
                 new MapSqlParameterSource()
                         .addValue("id", session.id())
                         .addValue("userId", session.userId())
+                        .addValue("projectId", session.projectId())
                         .addValue("title", session.title())
                         .addValue("status", session.status().name())
                         .addValue("createdAt", JdbcTimeParameter.timestamptz(session.createdAt()), JdbcTimeParameter.TIMESTAMPTZ)
@@ -61,7 +63,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public Optional<ChatSession> findSession(UUID sessionId) {
         var result = jdbcTemplate.query("""
-                        SELECT id, user_id, title, status, created_at, updated_at
+                        SELECT id, user_id, project_id, title, status, created_at, updated_at
                           FROM intelligence.chat_sessions
                          WHERE id = :id
                         """,
@@ -74,12 +76,28 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public List<ChatSession> listSessions(UUID userId) {
         return jdbcTemplate.query("""
-                        SELECT id, user_id, title, status, created_at, updated_at
+                        SELECT id, user_id, project_id, title, status, created_at, updated_at
                           FROM intelligence.chat_sessions
                          WHERE user_id = :userId
                          ORDER BY updated_at DESC
                         """,
                 new MapSqlParameterSource("userId", userId),
+                (rs, rowNum) -> mapSession(rs)
+        );
+    }
+
+    @Override
+    public List<ChatSession> listSessionsByProjectId(UUID userId, UUID projectId) {
+        return jdbcTemplate.query("""
+                        SELECT id, user_id, project_id, title, status, created_at, updated_at
+                          FROM intelligence.chat_sessions
+                         WHERE user_id = :userId
+                           AND project_id = :projectId
+                         ORDER BY updated_at DESC
+                        """,
+                new MapSqlParameterSource()
+                        .addValue("userId", userId)
+                        .addValue("projectId", projectId),
                 (rs, rowNum) -> mapSession(rs)
         );
     }
@@ -180,6 +198,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
         return new ChatSession(
                 rs.getObject("id", UUID.class),
                 rs.getObject("user_id", UUID.class),
+                rs.getObject("project_id", UUID.class),
                 rs.getString("title"),
                 ChatSessionStatus.valueOf(rs.getString("status")),
                 instant(rs, "created_at"),

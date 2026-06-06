@@ -19,6 +19,7 @@ import com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundExcepti
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.util.UUID;
 
 @Service
 public class StreamProjectIntelligenceChatService implements StreamProjectIntelligenceChatUseCase {
@@ -55,10 +56,11 @@ public class StreamProjectIntelligenceChatService implements StreamProjectIntell
 
         chatMemory.saveMessage(ChatMessage.user(session.id(), command.question(), clock.instant()));
 
+        UUID projectScope = resolveProjectScope(session.projectId(), command.projectId());
         var queryEmbedding = embeddingGeneration.embedQuery(command.question());
         var contextChunks = knowledgeVector.search(new ProjectKnowledgeSearchRequest(
                 queryEmbedding,
-                command.projectId(),
+                projectScope,
                 normalize(command.campusCode()),
                 chatProperties.maxContextChunks(),
                 chatProperties.similarityThreshold()
@@ -102,5 +104,12 @@ public class StreamProjectIntelligenceChatService implements StreamProjectIntell
 
     private static String normalize(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static UUID resolveProjectScope(UUID sessionProjectId, UUID requestProjectId) {
+        if (sessionProjectId != null && requestProjectId != null && !sessionProjectId.equals(requestProjectId)) {
+            throw new BusinessException("AI_CHAT_PROJECT_SCOPE_MISMATCH", "Chat session is scoped to a different project");
+        }
+        return sessionProjectId != null ? sessionProjectId : requestProjectId;
     }
 }

@@ -64,26 +64,39 @@ public class JdbcProjectKnowledgeVectorAdapter implements ProjectKnowledgeVector
 
     @Override
     public List<RetrievedKnowledgeChunk> search(ProjectKnowledgeSearchRequest request) {
-        return jdbcTemplate.query("""
-                        SELECT id, project_id, project_name, source_type, source_id, source_name, content, metadata::text AS metadata,
-                               submitted_by, submitted_by_name, submitted_at, page_number, chunk_index,
-                               (1 - (embedding <=> CAST(:embedding AS vector))) AS score
-                          FROM intelligence.project_knowledge_chunks
-                         WHERE active = TRUE
-                           AND (:projectId IS NULL OR project_id = :projectId)
-                           AND (:campusCode IS NULL OR campus_code = :campusCode)
-                           AND (1 - (embedding <=> CAST(:embedding AS vector))) >= :minimumScore
-                         ORDER BY embedding <=> CAST(:embedding AS vector)
-                         LIMIT :limit
-                        """,
-                new MapSqlParameterSource()
-                        .addValue("embedding", vector(request.embedding()))
-                        .addValue("projectId", request.projectId())
-                        .addValue("campusCode", request.campusCode())
-                        .addValue("minimumScore", request.minimumScore())
-                        .addValue("limit", Math.max(request.limit(), 1)),
+        var params = new MapSqlParameterSource()
+                .addValue("embedding", vector(request.embedding()))
+                .addValue("minimumScore", request.minimumScore())
+                .addValue("limit", Math.max(request.limit(), 1));
+        String sql = searchSql(request, params);
+        return jdbcTemplate.query(sql,
+                params,
                 (rs, rowNum) -> mapRetrieved(rs)
         );
+    }
+
+    private String searchSql(ProjectKnowledgeSearchRequest request, MapSqlParameterSource params) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, project_id, project_name, source_type, source_id, source_name, content, metadata::text AS metadata,
+                       submitted_by, submitted_by_name, submitted_at, page_number, chunk_index,
+                       (1 - (embedding <=> CAST(:embedding AS vector))) AS score
+                  FROM intelligence.project_knowledge_chunks
+                 WHERE active = TRUE
+                   AND (1 - (embedding <=> CAST(:embedding AS vector))) >= :minimumScore
+                """);
+        if (request.projectId() != null) {
+            sql.append(" AND project_id = :projectId\n");
+            params.addValue("projectId", request.projectId());
+        }
+        if (request.campusCode() != null && !request.campusCode().isBlank()) {
+            sql.append(" AND campus_code = :campusCode\n");
+            params.addValue("campusCode", request.campusCode().trim());
+        }
+        sql.append("""
+                 ORDER BY embedding <=> CAST(:embedding AS vector)
+                 LIMIT :limit
+                """);
+        return sql.toString();
     }
 
     @Override

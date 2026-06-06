@@ -7,6 +7,7 @@ import java.util.UUID;
 public record ChatSession(
         UUID id,
         UUID userId,
+        UUID projectId,
         String title,
         ChatSessionStatus status,
         Instant createdAt,
@@ -22,7 +23,11 @@ public record ChatSession(
     }
 
     public static ChatSession create(UUID userId, String title, Instant now) {
-        return new ChatSession(UUID.randomUUID(), userId, title, ChatSessionStatus.ACTIVE, now, now);
+        return create(userId, null, title, now);
+    }
+
+    public static ChatSession create(UUID userId, UUID projectId, String title, Instant now) {
+        return new ChatSession(UUID.randomUUID(), userId, projectId, title, ChatSessionStatus.ACTIVE, now, now);
     }
 
     private static String normalizeTitle(String value) {

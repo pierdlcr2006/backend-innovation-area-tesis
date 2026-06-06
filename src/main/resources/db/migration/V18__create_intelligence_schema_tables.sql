@@ -5,11 +5,13 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE intelligence.chat_sessions (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL,
+    project_id UUID,
     title VARCHAR(180) NOT NULL,
     status VARCHAR(30) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
-    CONSTRAINT fk_intelligence_chat_sessions_user FOREIGN KEY (user_id) REFERENCES auth.users (id)
+    CONSTRAINT fk_intelligence_chat_sessions_user FOREIGN KEY (user_id) REFERENCES auth.users (id),
+    CONSTRAINT fk_intelligence_chat_sessions_project FOREIGN KEY (project_id) REFERENCES projects.projects (id)
 );
 
 CREATE TABLE intelligence.chat_messages (
@@ -77,6 +79,8 @@ CREATE TABLE intelligence.chat_retrieval_sources (
 );
 
 CREATE INDEX ix_intelligence_chat_sessions_user ON intelligence.chat_sessions (user_id, updated_at DESC);
+CREATE INDEX ix_intelligence_chat_sessions_user_project ON intelligence.chat_sessions (user_id, project_id, updated_at DESC);
+CREATE INDEX ix_intelligence_chat_sessions_project ON intelligence.chat_sessions (project_id, updated_at DESC);
 CREATE INDEX ix_intelligence_chat_messages_session ON intelligence.chat_messages (session_id, created_at ASC);
 CREATE INDEX ix_intelligence_chunks_project ON intelligence.project_knowledge_chunks (project_id);
 CREATE INDEX ix_intelligence_chunks_active_project ON intelligence.project_knowledge_chunks (active, project_id);

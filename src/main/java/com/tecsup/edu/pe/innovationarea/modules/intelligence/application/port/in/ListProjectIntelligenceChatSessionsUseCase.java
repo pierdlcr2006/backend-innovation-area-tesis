@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface ListProjectIntelligenceChatSessionsUseCase {
 
     List<ChatSessionResult> list(UUID actorId);
+
+    List<ChatSessionResult> listByProject(UUID actorId, UUID projectId);
 }

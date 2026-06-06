@@ -24,4 +24,11 @@ public class ListProjectIntelligenceChatSessionsService implements ListProjectIn
                 .map(ProjectIntelligenceApplicationMapper::toResult)
                 .toList();
     }
+
+    @Override
+    public List<ChatSessionResult> listByProject(UUID actorId, UUID projectId) {
+        return chatMemory.listSessionsByProjectId(actorId, projectId).stream()
+                .map(ProjectIntelligenceApplicationMapper::toResult)
+                .toList();
+    }
 }

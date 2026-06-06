@@ -2849,9 +2849,26 @@ GET  /api/v1/intelligence/chat/sessions
 GET  /api/v1/intelligence/chat/sessions/{sessionId}/messages
 POST /api/v1/intelligence/chat/sessions/{sessionId}/messages/stream
 
+POST /api/v1/intelligence/projects/{projectId}/chat/sessions
+GET  /api/v1/intelligence/projects/{projectId}/chat/sessions
+
 POST /api/v1/intelligence/projects/{projectId}/knowledge/reindex
 GET  /api/v1/intelligence/projects/{projectId}/knowledge/chunks
 ```
+
+Flujo recomendado para frontend por proyecto:
+
+```text
+1. Entrar al detalle de un proyecto.
+2. Crear o listar sesiones del usuario para ese proyecto:
+   POST /api/v1/intelligence/projects/{projectId}/chat/sessions
+   GET  /api/v1/intelligence/projects/{projectId}/chat/sessions
+3. Enviar preguntas a la sesion:
+   POST /api/v1/intelligence/chat/sessions/{sessionId}/messages/stream
+4. El backend usa el projectId guardado en intelligence.chat_sessions y consulta solo vectores de ese proyecto.
+```
+
+En sesiones contextualizadas por proyecto, el frontend ya no necesita mandar `projectId` en cada mensaje. El `projectId` del body se mantiene solo para el chat global legacy y se rechaza si intenta contradecir el scope guardado en la sesion.
 
 El endpoint streaming devuelve Server-Sent Events:
 
@@ -2909,11 +2926,12 @@ intelligence:
 4. Los PDFs del proyecto se leen desde storage local o S3 y se vectorizan directamente con Gemini Embedding 2 usando `application/pdf`.
 5. Cada chunk textual y cada PDF multimodal se guarda en pgvector.
 6. Los chunks se guardan en `intelligence.project_knowledge_chunks` con metadata institucional: proyecto, fuente, usuario, fechas, sede y linea de innovacion.
-7. El usuario crea una sesion de chat y pregunta por SSE.
-8. El backend vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y contexto recuperado.
-9. Si el retrieval encuentra PDFs, el backend adjunta esos PDFs al `ChatClient` como media del mensaje de usuario.
-10. Spring AI transmite la respuesta token por token.
-11. Al final se emiten las fuentes y se guarda la respuesta con trazabilidad en PostgreSQL.
+7. El usuario crea una sesion de chat global o una sesion contextualizada a un proyecto.
+8. Si la sesion tiene `project_id`, cada pregunta consulta pgvector filtrando estrictamente por ese proyecto.
+9. El backend vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y contexto recuperado.
+10. Si el retrieval encuentra PDFs, el backend adjunta esos PDFs al `ChatClient` como media del mensaje de usuario.
+11. Spring AI transmite la respuesta token por token.
+12. Al final se emiten las fuentes y se guarda la respuesta con trazabilidad en PostgreSQL.
 
 Nota MVP: por ahora solo se vectorizan archivos PDF como contenido documental binario. DOCX/PPTX quedan fuera hasta agregar conversion a PDF o un adapter documental especifico. Gemini Embedding 2 acepta PDF multimodal, pero la documentacion del proveedor limita cada solicitud a 1 PDF y hasta 6 paginas; para documentos mas grandes conviene dividir previamente o subir versiones resumidas por pagina/seccion.
 

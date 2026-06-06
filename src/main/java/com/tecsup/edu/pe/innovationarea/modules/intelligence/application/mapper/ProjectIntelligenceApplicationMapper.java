@@ -15,7 +15,7 @@ public final class ProjectIntelligenceApplicationMapper {
     }
 
     public static ChatSessionResult toResult(ChatSession session) {
-        return new ChatSessionResult(session.id(), session.userId(), session.title(), session.status().name(), session.createdAt(), session.updatedAt());
+        return new ChatSessionResult(session.id(), session.userId(), session.projectId(), session.title(), session.status().name(), session.createdAt(), session.updatedAt());
     }
 
     public static ChatMessageResult toResult(ChatMessage message) {
