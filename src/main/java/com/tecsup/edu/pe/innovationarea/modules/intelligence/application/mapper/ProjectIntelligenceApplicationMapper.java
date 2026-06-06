@@ -9,6 +9,8 @@ import com.tecsup.edu.pe.innovationarea.modules.intelligence.domain.model.ChatSe
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.domain.model.ProjectKnowledgeChunk;
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.domain.model.RetrievedKnowledgeChunk;
 
+import java.time.Instant;
+
 public final class ProjectIntelligenceApplicationMapper {
 
     private ProjectIntelligenceApplicationMapper() {
@@ -23,6 +25,10 @@ public final class ProjectIntelligenceApplicationMapper {
     }
 
     public static ChatSourceResult toSourceResult(RetrievedKnowledgeChunk chunk) {
+        return toSourceResult(chunk, null, null);
+    }
+
+    public static ChatSourceResult toSourceResult(RetrievedKnowledgeChunk chunk, String signedFileUrl, Instant signedFileUrlExpiresAt) {
         return new ChatSourceResult(
                 chunk.id(),
                 chunk.projectId(),
@@ -34,6 +40,10 @@ public final class ProjectIntelligenceApplicationMapper {
                 chunk.submittedByName(),
                 chunk.submittedAt(),
                 chunk.pageNumber(),
+                metadataText(chunk.metadata(), "fileUrl"),
+                signedFileUrl,
+                signedFileUrlExpiresAt,
+                citationLabel(chunk.sourceName(), chunk.pageNumber()),
                 chunk.chunkIndex(),
                 chunk.score(),
                 snippet(chunk.content(), 320)
@@ -65,5 +75,18 @@ public final class ProjectIntelligenceApplicationMapper {
         }
         String normalized = value.replaceAll("\\s+", " ").trim();
         return normalized.length() <= maxLength ? normalized : normalized.substring(0, maxLength) + "...";
+    }
+
+    private static String metadataText(java.util.Map<String, Object> metadata, String key) {
+        if (metadata == null || metadata.isEmpty()) {
+            return null;
+        }
+        Object value = metadata.get(key);
+        return value == null ? null : value.toString();
+    }
+
+    private static String citationLabel(String sourceName, Integer pageNumber) {
+        String name = sourceName == null || sourceName.isBlank() ? "Source" : sourceName;
+        return pageNumber == null ? name : name + " - page " + pageNumber;
     }
 }

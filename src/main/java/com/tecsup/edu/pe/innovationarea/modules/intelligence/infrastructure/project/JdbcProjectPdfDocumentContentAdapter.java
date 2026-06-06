@@ -1,8 +1,9 @@
 package com.tecsup.edu.pe.innovationarea.modules.intelligence.infrastructure.project;
 
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectChatMedia;
-import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectPdfDocument;
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectPdfDocumentContentPort;
+import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectPdfPageDocument;
+import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectPdfPageReference;
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.domain.model.KnowledgeSourceType;
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.domain.model.ProjectKnowledgeSource;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.config.ProjectDocumentStorageProperties;
@@ -20,9 +21,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentContentPort {
@@ -32,15 +36,17 @@ public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentC
     private final NamedParameterJdbcTemplate jdbcTemplate;
     private final ProjectDocumentStorageProperties storageProperties;
     private final ObjectStoragePort objectStorage;
+    private final PdfPageExtractor pageExtractor;
 
-    public JdbcProjectPdfDocumentContentAdapter(NamedParameterJdbcTemplate jdbcTemplate, ProjectDocumentStorageProperties storageProperties, ObjectStoragePort objectStorage) {
+    public JdbcProjectPdfDocumentContentAdapter(NamedParameterJdbcTemplate jdbcTemplate, ProjectDocumentStorageProperties storageProperties, ObjectStoragePort objectStorage, PdfPageExtractor pageExtractor) {
         this.jdbcTemplate = jdbcTemplate;
         this.storageProperties = storageProperties;
         this.objectStorage = objectStorage;
+        this.pageExtractor = pageExtractor;
     }
 
     @Override
-    public List<ProjectPdfDocument> findProjectPdfs(UUID projectId) {
+    public List<ProjectPdfPageDocument> findProjectPdfPages(UUID projectId) {
         return pdfRows("""
                         WHERE d.project_id = :projectId
                           AND p.deleted = FALSE
@@ -48,24 +54,48 @@ public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentC
                         ORDER BY d.uploaded_at DESC
                         """,
                 new MapSqlParameterSource("projectId", projectId)
-        ).stream().map(this::toProjectPdfDocument).toList();
+        ).stream().flatMap(row -> toProjectPdfPageDocuments(row).stream()).toList();
     }
 
     @Override
-    public List<ProjectChatMedia> findChatMediaByDocumentIds(List<UUID> documentIds) {
-        if (documentIds == null || documentIds.isEmpty()) {
+    public List<ProjectChatMedia> findChatPageMediaByReferences(List<ProjectPdfPageReference> references) {
+        if (references == null || references.isEmpty()) {
             return List.of();
         }
-        return pdfRows("""
+        List<ProjectPdfPageReference> orderedReferences = references.stream()
+                .filter(reference -> reference.documentId() != null && reference.pageNumber() > 0)
+                .collect(Collectors.collectingAndThen(
+                        Collectors.toCollection(() -> new LinkedHashSet<ProjectPdfPageReference>()),
+                        List::copyOf
+                ));
+        if (orderedReferences.isEmpty()) {
+            return List.of();
+        }
+
+        var documentIds = orderedReferences.stream().map(ProjectPdfPageReference::documentId).distinct().toList();
+        Map<UUID, PdfDocumentRow> rows = pdfRows("""
                         WHERE d.id IN (:documentIds)
                           AND p.deleted = FALSE
                           AND (LOWER(COALESCE(d.content_type, '')) = 'application/pdf' OR LOWER(d.file_name) LIKE '%.pdf')
-                        ORDER BY d.uploaded_at DESC
                         """,
                 new MapSqlParameterSource("documentIds", documentIds)
-        ).stream()
-                .map(row -> new ProjectChatMedia(row.fileName(), contentType(row.contentType()), readContent(row)))
-                .toList();
+        ).stream().collect(Collectors.toMap(PdfDocumentRow::documentId, Function.identity()));
+
+        Map<UUID, Map<Integer, byte[]>> pagesByDocument = new LinkedHashMap<>();
+        List<ProjectChatMedia> media = new java.util.ArrayList<>();
+        for (ProjectPdfPageReference reference : orderedReferences) {
+            PdfDocumentRow row = rows.get(reference.documentId());
+            if (row == null) {
+                continue;
+            }
+            Map<Integer, byte[]> pages = pagesByDocument.computeIfAbsent(row.documentId(), key -> pageExtractor.split(readContent(row)).stream()
+                    .collect(Collectors.toMap(PdfPageExtractor.PdfPage::pageNumber, PdfPageExtractor.PdfPage::content)));
+            byte[] content = pages.get(reference.pageNumber());
+            if (content != null && content.length > 0) {
+                media.add(new ProjectChatMedia(pageMediaName(row, reference.pageNumber()), PDF_CONTENT_TYPE, content));
+            }
+        }
+        return media;
     }
 
     private List<PdfDocumentRow> pdfRows(String whereClause, MapSqlParameterSource params) {
@@ -97,27 +127,30 @@ public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentC
         );
     }
 
-    private ProjectPdfDocument toProjectPdfDocument(PdfDocumentRow row) {
-        return new ProjectPdfDocument(source(row), contentType(row.contentType()), readContent(row));
+    private List<ProjectPdfPageDocument> toProjectPdfPageDocuments(PdfDocumentRow row) {
+        return pageExtractor.split(readContent(row)).stream()
+                .map(page -> new ProjectPdfPageDocument(source(row, page.pageNumber()), page.pageNumber(), PDF_CONTENT_TYPE, page.content()))
+                .toList();
     }
 
-    private ProjectKnowledgeSource source(PdfDocumentRow row) {
+    private ProjectKnowledgeSource source(PdfDocumentRow row, int pageNumber) {
         return new ProjectKnowledgeSource(
                 row.projectId(),
                 row.projectName(),
-                KnowledgeSourceType.PROJECT_DOCUMENT_PDF,
+                KnowledgeSourceType.PROJECT_DOCUMENT_PDF_PAGE,
                 row.documentId(),
-                row.fileName(),
+                pageMediaName(row, pageNumber),
                 """
-                        PDF document embedded directly with Gemini Embedding 2.
-                        The original PDF is attached to chat generation when this source is retrieved.
+                        PDF page embedded directly with Gemini Embedding 2.
+                        The original single-page PDF can be attached to chat generation when this source is retrieved as relevant evidence.
                         File name: %s
+                        Page number: %s
                         Document type: %s
                         File URL: %s
                         Uploaded by: %s
                         Uploaded at: %s
-                        """.formatted(row.fileName(), row.documentType(), row.fileUrl(), row.uploaderName(), row.uploadedAt()),
-                metadata(row),
+                        """.formatted(row.fileName(), pageNumber, row.documentType(), row.fileUrl(), row.uploaderName(), row.uploadedAt()),
+                metadata(row, pageNumber),
                 row.uploadedBy(),
                 row.uploaderName(),
                 row.uploadedAt(),
@@ -128,7 +161,7 @@ public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentC
                 row.status(),
                 row.campusCode(),
                 row.innovationLineCode(),
-                null
+                pageNumber
         );
     }
 
@@ -186,8 +219,15 @@ public class JdbcProjectPdfDocumentContentAdapter implements ProjectPdfDocumentC
         return metadata;
     }
 
-    private static String contentType(String value) {
-        return value == null || value.isBlank() ? PDF_CONTENT_TYPE : value.trim();
+    private Map<String, Object> metadata(PdfDocumentRow row, int pageNumber) {
+        Map<String, Object> metadata = new LinkedHashMap<>(metadata(row));
+        metadata.put("pageNumber", pageNumber);
+        metadata.put("embeddedAs", "pdf-page-multimodal");
+        return metadata;
+    }
+
+    private String pageMediaName(PdfDocumentRow row, int pageNumber) {
+        return row.fileName() + " - page " + pageNumber;
     }
 
     private Instant instant(ResultSet rs, String column) throws SQLException {

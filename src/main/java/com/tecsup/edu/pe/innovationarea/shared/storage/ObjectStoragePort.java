@@ -6,5 +6,7 @@ public interface ObjectStoragePort {
 
     StoredObjectContent read(ReadObjectRequest request);
 
+    PresignedObjectUrl presignRead(PresignReadObjectRequest request);
+
     void delete(DeleteObjectRequest request);
 }

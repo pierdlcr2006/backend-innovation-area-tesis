@@ -27,20 +27,17 @@ public class JdbcProjectKnowledgeSourceAdapter implements ProjectKnowledgeSource
     @Override
     public List<ProjectKnowledgeSource> collectProjectKnowledge(UUID projectId) {
         List<ProjectKnowledgeSource> sources = new ArrayList<>();
-        sources.addAll(core(projectId));
+        sources.addAll(innovationLine(projectId));
         sources.addAll(documents(projectId));
-        sources.addAll(stages(projectId));
-        sources.addAll(kpis(projectId));
-        sources.addAll(evaluations(projectId));
-        sources.addAll(comments(projectId));
+        sources.addAll(teamMembers(projectId));
         return sources;
     }
 
-    private List<ProjectKnowledgeSource> core(UUID projectId) {
+    private List<ProjectKnowledgeSource> innovationLine(UUID projectId) {
         return jdbcTemplate.query("""
                         SELECT p.id, p.name, p.description, p.executive_summary, p.status, p.campus_code, p.career_code,
                                p.tags, p.created_by, p.created_at, il.code AS innovation_line_code, il.name AS innovation_line_name,
-                               owner.full_name AS owner_name
+                               il.description AS innovation_line_description, owner.full_name AS owner_name
                           FROM projects.projects p
                           JOIN projects.innovation_lines il ON il.id = p.innovation_line_id
                           JOIN auth.users owner ON owner.id = p.created_by
@@ -51,34 +48,26 @@ public class JdbcProjectKnowledgeSourceAdapter implements ProjectKnowledgeSource
                 (rs, rowNum) -> new ProjectKnowledgeSource(
                         rs.getObject("id", UUID.class),
                         rs.getString("name"),
-                        KnowledgeSourceType.PROJECT_CORE,
-                        rs.getObject("id", UUID.class),
-                        "Project profile",
+                        KnowledgeSourceType.INNOVATION_LINE,
+                        null,
+                        "Innovation line: " + rs.getString("innovation_line_name"),
                         """
-                                Project name: %s
-                                Description: %s
-                                Executive summary: %s
-                                Status: %s
+                                Project innovation line.
+                                Project: %s
+                                Line code: %s
+                                Line name: %s
+                                Line description: %s
                                 Campus: %s
                                 Career: %s
-                                Innovation line: %s - %s
-                                Tags: %s
-                                Submitted by: %s
-                                Submitted at: %s
                                 """.formatted(
                                 rs.getString("name"),
-                                rs.getString("description"),
-                                nullToText(rs.getString("executive_summary")),
-                                rs.getString("status"),
-                                rs.getString("campus_code"),
-                                rs.getString("career_code"),
                                 rs.getString("innovation_line_code"),
                                 rs.getString("innovation_line_name"),
-                                nullToText(rs.getString("tags")),
-                                rs.getString("owner_name"),
-                                instant(rs, "created_at")
+                                nullToText(rs.getString("innovation_line_description")),
+                                rs.getString("campus_code"),
+                                rs.getString("career_code")
                         ),
-                        Map.of("careerCode", rs.getString("career_code")),
+                        Map.of("careerCode", rs.getString("career_code"), "lineCode", rs.getString("innovation_line_code")),
                         rs.getObject("created_by", UUID.class),
                         rs.getString("owner_name"),
                         instant(rs, "created_at"),
@@ -141,151 +130,52 @@ public class JdbcProjectKnowledgeSourceAdapter implements ProjectKnowledgeSource
         );
     }
 
-    private List<ProjectKnowledgeSource> stages(UUID projectId) {
+    private List<ProjectKnowledgeSource> teamMembers(UUID projectId) {
         return jdbcTemplate.query("""
                         SELECT p.id AS project_id, p.name AS project_name, p.status, p.campus_code, il.code AS innovation_line_code,
                                p.created_by, owner.full_name AS owner_name,
-                               s.id, s.name, s.description, s.start_date, s.end_date, s.completed, s.created_by AS stage_created_by,
-                               s.created_at, creator.full_name AS creator_name
-                          FROM projects.project_stages s
-                          JOIN projects.projects p ON p.id = s.project_id
+                               pm.id, pm.user_id, pm.role, pm.joined_at, u.full_name, u.email, u.user_type, u.campus_code AS user_campus_code,
+                               u.career_code AS user_career_code, u.area_code AS user_area_code
+                          FROM projects.project_members pm
+                          JOIN projects.projects p ON p.id = pm.project_id
                           JOIN projects.innovation_lines il ON il.id = p.innovation_line_id
                           JOIN auth.users owner ON owner.id = p.created_by
-                          JOIN auth.users creator ON creator.id = s.created_by
-                         WHERE s.project_id = :projectId
+                          JOIN auth.users u ON u.id = pm.user_id
+                         WHERE pm.project_id = :projectId
+                           AND pm.active = TRUE
                            AND p.deleted = FALSE
-                         ORDER BY s.order_index ASC
+                         ORDER BY pm.joined_at ASC
                         """,
                 params(projectId),
                 (rs, rowNum) -> source(
                         rs,
-                        KnowledgeSourceType.PROJECT_STAGE,
+                        KnowledgeSourceType.PROJECT_TEAM_MEMBER,
                         rs.getObject("id", UUID.class),
-                        "Stage: " + rs.getString("name"),
+                        "Team member: " + rs.getString("full_name"),
                         """
-                                Project stage: %s
-                                Description: %s
-                                Start date: %s
-                                End date: %s
-                                Completed: %s
-                                Created by: %s
-                                Created at: %s
-                                """.formatted(
-                                rs.getString("name"),
-                                nullToText(rs.getString("description")),
-                                rs.getObject("start_date"),
-                                rs.getObject("end_date"),
-                                rs.getBoolean("completed"),
-                                rs.getString("creator_name"),
-                                instant(rs, "created_at")
-                        ),
-                        Map.of("completed", rs.getBoolean("completed")),
-                        rs.getObject("stage_created_by", UUID.class),
-                        rs.getString("creator_name"),
-                        instant(rs, "created_at")
-                )
-        );
-    }
-
-    private List<ProjectKnowledgeSource> kpis(UUID projectId) {
-        return jdbcTemplate.query("""
-                        SELECT p.id AS project_id, p.name AS project_name, p.status, p.campus_code, il.code AS innovation_line_code,
-                               p.created_by, owner.full_name AS owner_name,
-                               k.id, k.code, k.name, k.kpi_value, k.measured_at
-                          FROM projects.project_kpis k
-                          JOIN projects.projects p ON p.id = k.project_id
-                          JOIN projects.innovation_lines il ON il.id = p.innovation_line_id
-                          JOIN auth.users owner ON owner.id = p.created_by
-                         WHERE k.project_id = :projectId
-                           AND p.deleted = FALSE
-                         ORDER BY k.measured_at DESC
-                        """,
-                params(projectId),
-                (rs, rowNum) -> source(
-                        rs,
-                        KnowledgeSourceType.PROJECT_KPI,
-                        rs.getObject("id", UUID.class),
-                        "KPI: " + rs.getString("name"),
-                        """
-                                Project KPI.
-                                Code: %s
+                                Project team member.
                                 Name: %s
-                                Value: %s
-                                Measured at: %s
-                                """.formatted(rs.getString("code"), rs.getString("name"), rs.getString("kpi_value"), instant(rs, "measured_at")),
-                        Map.of("kpiCode", rs.getString("code")),
-                        rs.getObject("created_by", UUID.class),
-                        rs.getString("owner_name"),
-                        instant(rs, "measured_at")
-                )
-        );
-    }
-
-    private List<ProjectKnowledgeSource> evaluations(UUID projectId) {
-        return jdbcTemplate.query("""
-                        SELECT p.id AS project_id, p.name AS project_name, p.status, p.campus_code, il.code AS innovation_line_code,
-                               p.created_by, owner.full_name AS owner_name,
-                               e.id, e.reviewer_id, e.score, e.comments, e.evaluated_at, reviewer.full_name AS reviewer_name
-                          FROM projects.project_evaluations e
-                          JOIN projects.projects p ON p.id = e.project_id
-                          JOIN projects.innovation_lines il ON il.id = p.innovation_line_id
-                          JOIN auth.users owner ON owner.id = p.created_by
-                          JOIN auth.users reviewer ON reviewer.id = e.reviewer_id
-                         WHERE e.project_id = :projectId
-                           AND p.deleted = FALSE
-                         ORDER BY e.evaluated_at DESC
-                        """,
-                params(projectId),
-                (rs, rowNum) -> source(
-                        rs,
-                        KnowledgeSourceType.PROJECT_EVALUATION,
-                        rs.getObject("id", UUID.class),
-                        "Evaluation by " + rs.getString("reviewer_name"),
-                        """
-                                Project evaluation.
-                                Reviewer: %s
-                                Score: %s
-                                Comments: %s
-                                Evaluated at: %s
-                                """.formatted(rs.getString("reviewer_name"), rs.getBigDecimal("score"), nullToText(rs.getString("comments")), instant(rs, "evaluated_at")),
-                        Map.of("score", rs.getBigDecimal("score")),
-                        rs.getObject("reviewer_id", UUID.class),
-                        rs.getString("reviewer_name"),
-                        instant(rs, "evaluated_at")
-                )
-        );
-    }
-
-    private List<ProjectKnowledgeSource> comments(UUID projectId) {
-        return jdbcTemplate.query("""
-                        SELECT p.id AS project_id, p.name AS project_name, p.status, p.campus_code, il.code AS innovation_line_code,
-                               p.created_by, owner.full_name AS owner_name,
-                               c.id, c.author_id, c.comment_text, c.created_at, author.full_name AS author_name
-                          FROM projects.project_comments c
-                          JOIN projects.projects p ON p.id = c.project_id
-                          JOIN projects.innovation_lines il ON il.id = p.innovation_line_id
-                          JOIN auth.users owner ON owner.id = p.created_by
-                          JOIN auth.users author ON author.id = c.author_id
-                         WHERE c.project_id = :projectId
-                           AND p.deleted = FALSE
-                         ORDER BY c.created_at DESC
-                        """,
-                params(projectId),
-                (rs, rowNum) -> source(
-                        rs,
-                        KnowledgeSourceType.PROJECT_COMMENT,
-                        rs.getObject("id", UUID.class),
-                        "Comment by " + rs.getString("author_name"),
-                        """
-                                Project comment.
-                                Author: %s
-                                Comment: %s
-                                Created at: %s
-                                """.formatted(rs.getString("author_name"), rs.getString("comment_text"), instant(rs, "created_at")),
-                        Map.of(),
-                        rs.getObject("author_id", UUID.class),
-                        rs.getString("author_name"),
-                        instant(rs, "created_at")
+                                Email: %s
+                                Project role: %s
+                                User type: %s
+                                Campus: %s
+                                Career: %s
+                                Area: %s
+                                Joined at: %s
+                                """.formatted(
+                                rs.getString("full_name"),
+                                rs.getString("email"),
+                                rs.getString("role"),
+                                rs.getString("user_type"),
+                                nullToText(rs.getString("user_campus_code")),
+                                nullToText(rs.getString("user_career_code")),
+                                nullToText(rs.getString("user_area_code")),
+                                instant(rs, "joined_at")
+                        ),
+                        Map.of("projectRole", rs.getString("role"), "userType", rs.getString("user_type")),
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("full_name"),
+                        instant(rs, "joined_at")
                 )
         );
     }

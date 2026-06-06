@@ -14,6 +14,10 @@ public record ChatSourceResult(
         String submittedByName,
         Instant submittedAt,
         Integer pageNumber,
+        String fileUrl,
+        String signedFileUrl,
+        Instant signedFileUrlExpiresAt,
+        String citationLabel,
         int chunkIndex,
         double score,
         String snippet

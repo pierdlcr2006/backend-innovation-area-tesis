@@ -67,23 +67,23 @@ public class ReindexProjectKnowledgeService implements ReindexProjectKnowledgeUs
             }
         }
 
-        var pdfDocuments = pdfDocumentContentPort.findProjectPdfs(command.projectId());
-        for (var pdfDocument : pdfDocuments) {
-            var source = pdfDocument.source();
-            var embedding = embeddingGeneration.embedPdfDocument(source.sourceName(), pdfDocument.content(), pdfDocument.contentType());
+        var pdfPages = pdfDocumentContentPort.findProjectPdfPages(command.projectId());
+        for (var pdfPage : pdfPages) {
+            var source = pdfPage.source();
+            var embedding = embeddingGeneration.embedPdfDocument(source.sourceName(), pdfPage.content(), pdfPage.contentType());
             chunks.add(ProjectKnowledgeChunk.fromSource(
                     source,
                     source.content(),
                     embedding,
-                    sha256(source.sourceType().name() + ":" + source.sourceId() + ":pdf:" + sha256(pdfDocument.content())),
-                    0,
+                    sha256(source.sourceType().name() + ":" + source.sourceId() + ":page:" + pdfPage.pageNumber() + ":" + sha256(pdfPage.content())),
+                    Math.max(pdfPage.pageNumber() - 1, 0),
                     embeddingGeneration.model(),
                     indexedAt
             ));
         }
 
         vectorPort.replaceProjectChunks(command.projectId(), chunks);
-        return new ProjectKnowledgeReindexResult(command.projectId(), sources.size() + pdfDocuments.size(), chunks.size(), embeddingGeneration.model(), indexedAt);
+        return new ProjectKnowledgeReindexResult(command.projectId(), sources.size() + pdfPages.size(), chunks.size(), embeddingGeneration.model(), indexedAt);
     }
 
     private static List<String> split(String content) {

@@ -74,6 +74,7 @@ projects:
     storage:
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:/app/data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
+      presigned-url-ttl-minutes: ${PROJECT_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES:10}
 
 intelligence:
   embeddings:
@@ -85,6 +86,7 @@ intelligence:
   chat:
     memory-window: ${AI_CHAT_MEMORY_WINDOW:8}
     max-context-chunks: ${AI_MAX_CONTEXT_CHUNKS:8}
+    max-pdf-media-per-question: ${AI_MAX_PDF_MEDIA_PER_QUESTION:3}
     similarity-threshold: ${AI_SIMILARITY_THRESHOLD:0.7}
     prompt:
       system-template: ${AI_CHAT_SYSTEM_PROMPT:Eres el asistente institucional del area de innovacion de TECSUP. Responde solo con fuentes recuperadas y no inventes informacion.}

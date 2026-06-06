@@ -23,7 +23,7 @@ public class JdbcProjectKnowledgeCleanupAdapter implements ProjectKnowledgeClean
                            SET active = FALSE
                          WHERE project_id = :projectId
                            AND source_id = :documentId
-                           AND source_type IN ('PROJECT_DOCUMENT', 'PROJECT_DOCUMENT_PDF')
+                           AND source_type IN ('PROJECT_DOCUMENT', 'PROJECT_DOCUMENT_PDF', 'PROJECT_DOCUMENT_PDF_PAGE')
                         """,
                 new MapSqlParameterSource()
                         .addValue("projectId", projectId)

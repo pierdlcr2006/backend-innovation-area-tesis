@@ -3,6 +3,8 @@ package com.tecsup.edu.pe.innovationarea.shared.infrastructure.storage.s3;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import com.tecsup.edu.pe.innovationarea.shared.storage.DeleteObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
+import com.tecsup.edu.pe.innovationarea.shared.storage.PresignReadObjectRequest;
+import com.tecsup.edu.pe.innovationarea.shared.storage.PresignedObjectUrl;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ReadObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoredObject;
@@ -14,15 +16,21 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+
+import java.time.Duration;
 
 @Component
 public class S3ObjectStorageAdapter implements ObjectStoragePort {
 
     private final S3Client s3Client;
+    private final S3Presigner s3Presigner;
     private final S3StorageProperties properties;
 
-    public S3ObjectStorageAdapter(S3Client s3Client, S3StorageProperties properties) {
+    public S3ObjectStorageAdapter(S3Client s3Client, S3Presigner s3Presigner, S3StorageProperties properties) {
         this.s3Client = s3Client;
+        this.s3Presigner = s3Presigner;
         this.properties = properties;
     }
 
@@ -67,6 +75,28 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
             throw new BusinessException("OBJECT_STORAGE_READ_ERROR", "Object could not be read from S3");
         } catch (RuntimeException exception) {
             throw new BusinessException("OBJECT_STORAGE_READ_ERROR", "Object could not be read from S3");
+        }
+    }
+
+    @Override
+    public PresignedObjectUrl presignRead(PresignReadObjectRequest request) {
+        String bucket = bucket(request.bucket());
+        String objectKey = normalizeObjectKey(request.objectKey());
+        try {
+            var getObjectRequest = software.amazon.awssdk.services.s3.model.GetObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(objectKey)
+                    .build();
+            var presignRequest = GetObjectPresignRequest.builder()
+                    .signatureDuration(ttl(request.ttl()))
+                    .getObjectRequest(getObjectRequest)
+                    .build();
+            var presigned = s3Presigner.presignGetObject(presignRequest);
+            return new PresignedObjectUrl(bucket, objectKey, presigned.url().toString(), presigned.expiration());
+        } catch (S3Exception exception) {
+            throw new BusinessException("OBJECT_STORAGE_PRESIGN_ERROR", "Object URL could not be signed");
+        } catch (RuntimeException exception) {
+            throw new BusinessException("OBJECT_STORAGE_PRESIGN_ERROR", "Object URL could not be signed");
         }
     }
 
@@ -117,5 +147,12 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;
+    }
+
+    private static Duration ttl(Duration value) {
+        if (value == null || value.isZero() || value.isNegative()) {
+            return Duration.ofMinutes(10);
+        }
+        return value;
     }
 }

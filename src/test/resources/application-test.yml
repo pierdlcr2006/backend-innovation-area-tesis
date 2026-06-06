@@ -60,6 +60,7 @@ intelligence:
   chat:
     memory-window: 4
     max-context-chunks: 4
+    max-pdf-media-per-question: 2
     similarity-threshold: 0.5
     prompt:
       system-template: "Test system prompt. Use only retrieved context."

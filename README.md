@@ -141,7 +141,7 @@ En `intelligence`, responsable de asistencia IA sobre proyectos:
 - fuentes de conocimiento vectorizadas
 - chunks de proyectos
 - fuentes trazables usadas por cada respuesta
-- tipos de fuente como `PROJECT_CORE`, `PROJECT_DOCUMENT`, `PROJECT_STAGE`, `PROJECT_KPI`, `PROJECT_EVALUATION` y `PROJECT_COMMENT`
+- tipos de fuente como `INNOVATION_LINE`, `PROJECT_DOCUMENT`, `PROJECT_DOCUMENT_PDF_PAGE` y `PROJECT_TEAM_MEMBER`
 
 Esta capa no debe depender de Spring, JPA, Redis, JWT ni HTTP.
 
@@ -2833,10 +2833,11 @@ modules/intelligence
 
 - Crea sesiones de chat por usuario autenticado.
 - Guarda memoria conversacional en PostgreSQL.
+- Inyecta contexto base del proyecto en sesiones project-scoped: nombre, descripcion, resumen ejecutivo, sede, carrera, linea de innovacion e inventario de documentos registrados.
 - Reindexa conocimiento de proyectos en pgvector.
 - Usa Gemini Embedding 2 para generar embeddings.
-- Vectoriza PDFs registrados en proyectos como entrada multimodal, sin Apache Tika.
-- Adjunta PDFs recuperados al `ChatClient` para que la respuesta use el documento como evidencia.
+- Divide PDFs registrados en paginas y vectoriza cada pagina como entrada multimodal, sin Apache Tika.
+- Adjunta al `ChatClient` solo las paginas PDF recuperadas por similitud, no el PDF completo por defecto.
 - Usa Spring AI `ChatClient` para responder en streaming.
 - Devuelve fuentes usadas por cada respuesta.
 - Protege endpoints con JWT y permisos RBAC.
@@ -2879,6 +2880,8 @@ event: done
 event: error
 ```
 
+`event: sources` incluye trazabilidad para UI: `sourceName`, `sourceType`, `pageNumber`, `fileUrl`, `signedFileUrl`, `signedFileUrlExpiresAt`, `citationLabel`, `score` y `snippet`. Para PDFs, `fileUrl` es la referencia registrada y `signedFileUrl` es la URL temporal que el frontend debe abrir si existe.
+
 ### Permisos
 
 ```text
@@ -2905,7 +2908,9 @@ GOOGLE_GENAI_EMBEDDING_MODEL=gemini-embedding-2
 GOOGLE_GENAI_EMBEDDING_DIMENSIONS=1536
 AI_CHAT_MEMORY_WINDOW=8
 AI_MAX_CONTEXT_CHUNKS=8
+AI_MAX_PDF_MEDIA_PER_QUESTION=3
 AI_SIMILARITY_THRESHOLD=0.7
+PROJECT_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES=10
 ```
 
 Los prompts no estan hardcodeados en services. Se leen desde YAML:
@@ -2921,19 +2926,19 @@ intelligence:
 ### Flujo RAG
 
 1. Un usuario con `AI_KNOWLEDGE_INDEX` ejecuta reindex sobre un proyecto.
-2. El backend toma metadata core del proyecto, documentos registrados, etapas, KPIs, evaluaciones y comentarios.
+2. El backend toma el expediente IA del proyecto: linea de innovacion, documentos registrados e integrantes activos.
 3. Las fuentes textuales se dividen en chunks.
-4. Los PDFs del proyecto se leen desde storage local o S3 y se vectorizan directamente con Gemini Embedding 2 usando `application/pdf`.
-5. Cada chunk textual y cada PDF multimodal se guarda en pgvector.
+4. Los PDFs del proyecto se leen desde storage local o S3, se dividen por paginas y cada pagina se vectoriza con Gemini Embedding 2 usando `application/pdf`.
+5. Cada chunk textual y cada pagina PDF multimodal se guarda en pgvector.
 6. Los chunks se guardan en `intelligence.project_knowledge_chunks` con metadata institucional: proyecto, fuente, usuario, fechas, sede y linea de innovacion.
 7. El usuario crea una sesion de chat global o una sesion contextualizada a un proyecto.
 8. Si la sesion tiene `project_id`, cada pregunta consulta pgvector filtrando estrictamente por ese proyecto.
-9. El backend vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y contexto recuperado.
-10. Si el retrieval encuentra PDFs, el backend adjunta esos PDFs al `ChatClient` como media del mensaje de usuario.
+9. El backend obtiene el contexto base del proyecto, vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y fuentes recuperadas.
+10. El backend envia al LLM los chunks recuperados por similitud y, si hay paginas PDF relevantes, adjunta solo esas paginas hasta `AI_MAX_PDF_MEDIA_PER_QUESTION`.
 11. Spring AI transmite la respuesta token por token.
 12. Al final se emiten las fuentes y se guarda la respuesta con trazabilidad en PostgreSQL.
 
-Nota MVP: por ahora solo se vectorizan archivos PDF como contenido documental binario. DOCX/PPTX quedan fuera hasta agregar conversion a PDF o un adapter documental especifico. Gemini Embedding 2 acepta PDF multimodal, pero la documentacion del proveedor limita cada solicitud a 1 PDF y hasta 6 paginas; para documentos mas grandes conviene dividir previamente o subir versiones resumidas por pagina/seccion.
+Nota MVP: por ahora solo se vectorizan archivos PDF como contenido documental binario. DOCX/PPTX quedan fuera hasta agregar conversion a PDF o un adapter documental especifico. Cada PDF se divide en paginas de una sola pagina antes de generar embeddings y antes de adjuntar evidencia al chat.
 
 ## Probar Login con cURL
 

@@ -67,7 +67,8 @@ public class JdbcProjectKnowledgeVectorAdapter implements ProjectKnowledgeVector
         var params = new MapSqlParameterSource()
                 .addValue("embedding", vector(request.embedding()))
                 .addValue("minimumScore", request.minimumScore())
-                .addValue("limit", Math.max(request.limit(), 1));
+                .addValue("limit", Math.max(request.limit(), 1))
+                .addValue("sourceTypes", allowedSourceTypes());
         String sql = searchSql(request, params);
         return jdbcTemplate.query(sql,
                 params,
@@ -80,8 +81,9 @@ public class JdbcProjectKnowledgeVectorAdapter implements ProjectKnowledgeVector
                 SELECT id, project_id, project_name, source_type, source_id, source_name, content, metadata::text AS metadata,
                        submitted_by, submitted_by_name, submitted_at, page_number, chunk_index,
                        (1 - (embedding <=> CAST(:embedding AS vector))) AS score
-                  FROM intelligence.project_knowledge_chunks
+                 FROM intelligence.project_knowledge_chunks
                  WHERE active = TRUE
+                   AND source_type IN (:sourceTypes)
                    AND (1 - (embedding <=> CAST(:embedding AS vector))) >= :minimumScore
                 """);
         if (request.projectId() != null) {
@@ -106,13 +108,24 @@ public class JdbcProjectKnowledgeVectorAdapter implements ProjectKnowledgeVector
                                submitted_by, submitted_by_name, submitted_at, uploaded_by, uploaded_by_name, uploaded_at,
                                project_owner_id, project_status, campus_code, innovation_line_code, content_hash,
                                chunk_index, page_number, embedding_model, active, indexed_at
-                          FROM intelligence.project_knowledge_chunks
+                         FROM intelligence.project_knowledge_chunks
                          WHERE project_id = :projectId
                            AND active = TRUE
+                           AND source_type IN (:sourceTypes)
                          ORDER BY source_type ASC, source_name ASC, chunk_index ASC
                         """,
-                new MapSqlParameterSource("projectId", projectId),
+                new MapSqlParameterSource("projectId", projectId)
+                        .addValue("sourceTypes", allowedSourceTypes()),
                 (rs, rowNum) -> mapChunk(rs)
+        );
+    }
+
+    private List<String> allowedSourceTypes() {
+        return List.of(
+                KnowledgeSourceType.INNOVATION_LINE.name(),
+                KnowledgeSourceType.PROJECT_DOCUMENT.name(),
+                KnowledgeSourceType.PROJECT_DOCUMENT_PDF_PAGE.name(),
+                KnowledgeSourceType.PROJECT_TEAM_MEMBER.name()
         );
     }
 

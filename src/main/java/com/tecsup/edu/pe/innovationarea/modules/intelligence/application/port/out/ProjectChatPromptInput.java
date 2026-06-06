@@ -7,6 +7,7 @@ import java.util.List;
 
 public record ProjectChatPromptInput(
         String question,
+        ProjectChatContext projectContext,
         List<ChatMessage> recentMessages,
         List<RetrievedKnowledgeChunk> contextChunks
 ) {

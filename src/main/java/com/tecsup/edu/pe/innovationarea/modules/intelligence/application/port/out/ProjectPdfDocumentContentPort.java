@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface ProjectPdfDocumentContentPort {
 
-    List<ProjectPdfDocument> findProjectPdfs(UUID projectId);
+    List<ProjectPdfPageDocument> findProjectPdfPages(UUID projectId);
 
-    List<ProjectChatMedia> findChatMediaByDocumentIds(List<UUID> documentIds);
+    List<ProjectChatMedia> findChatPageMediaByReferences(List<ProjectPdfPageReference> references);
 }

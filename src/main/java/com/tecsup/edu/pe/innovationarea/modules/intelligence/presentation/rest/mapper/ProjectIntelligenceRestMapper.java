@@ -48,7 +48,7 @@ public final class ProjectIntelligenceRestMapper {
     }
 
     public static ChatSourceResponse toResponse(ChatSourceResult result) {
-        return new ChatSourceResponse(result.chunkId(), result.projectId(), result.projectName(), result.sourceType(), result.sourceId(), result.sourceName(), result.submittedBy(), result.submittedByName(), result.submittedAt(), result.pageNumber(), result.chunkIndex(), result.score(), result.snippet());
+        return new ChatSourceResponse(result.chunkId(), result.projectId(), result.projectName(), result.sourceType(), result.sourceId(), result.sourceName(), result.submittedBy(), result.submittedByName(), result.submittedAt(), result.pageNumber(), result.fileUrl(), result.signedFileUrl(), result.signedFileUrlExpiresAt(), result.citationLabel(), result.chunkIndex(), result.score(), result.snippet());
     }
 
     public static ProjectKnowledgeChunkResponse toResponse(ProjectKnowledgeChunkResult result) {
