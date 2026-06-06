@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.users.domain.model.UserRole;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.AreaCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CareerCode;
+import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.Dni;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.Email;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.PhoneNumber;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.UserId;
@@ -26,6 +27,7 @@ public final class UserPersistenceMapper {
                 lastName(entity),
                 new Email(entity.getEmail()),
                 optionalEmail(entity.getPersonalEmail()),
+                entity.getDni() == null ? null : new Dni(entity.getDni()),
                 entity.getPhone() == null ? null : new PhoneNumber(entity.getPhone()),
                 entity.getPhotoUrl(),
                 new CampusCode(entity.getCampusCode()),
@@ -58,6 +60,7 @@ public final class UserPersistenceMapper {
         entity.setLastName(user.lastName());
         entity.setFullName(user.fullName());
         entity.setPersonalEmail(user.personalEmail() == null ? null : user.personalEmail().value());
+        entity.setDni(user.dni() == null ? null : user.dni().value());
         entity.setPhone(user.phone() == null ? null : user.phone().value());
         entity.setPhotoUrl(user.photoUrl());
         entity.setCampusCode(user.campusCode() == null ? null : user.campusCode().value());

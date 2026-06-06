@@ -7,6 +7,7 @@ public record UserProfileResult(
         String fullName,
         String institutionalEmail,
         String personalEmail,
+        String dni,
         String phone,
         String photoUrl,
         String campusCode,

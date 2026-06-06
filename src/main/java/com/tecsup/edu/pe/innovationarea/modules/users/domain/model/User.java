@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.users.domain.exception.InvalidUs
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.AreaCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CareerCode;
+import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.Dni;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.Email;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.PhoneNumber;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.UserId;
@@ -21,6 +22,7 @@ public class User {
     private final String lastName;
     private final Email institutionalEmail;
     private final Email personalEmail;
+    private final Dni dni;
     private final PhoneNumber phone;
     private final String photoUrl;
     private final CampusCode campusCode;
@@ -41,6 +43,7 @@ public class User {
             String lastName,
             Email institutionalEmail,
             Email personalEmail,
+            Dni dni,
             PhoneNumber phone,
             String photoUrl,
             CampusCode campusCode,
@@ -60,6 +63,7 @@ public class User {
         this.lastName = requireText(lastName, "Last name is required");
         this.institutionalEmail = Objects.requireNonNull(institutionalEmail, "Institutional email is required");
         this.personalEmail = personalEmail;
+        this.dni = dni;
         this.phone = phone;
         this.photoUrl = blankToNull(photoUrl);
         this.campusCode = campusCode;
@@ -81,6 +85,7 @@ public class User {
             String lastName,
             Email institutionalEmail,
             Email personalEmail,
+            Dni dni,
             PhoneNumber phone,
             String photoUrl,
             CampusCode campusCode,
@@ -91,13 +96,14 @@ public class User {
             AuthProvider provider,
             Instant now
     ) {
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, null, Set.of(), now, now, null);
+        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, null, Set.of(), now, now, null);
     }
 
     public User updateProfile(
             String firstName,
             String lastName,
             Email personalEmail,
+            Dni dni,
             PhoneNumber phone,
             String photoUrl,
             CampusCode campusCode,
@@ -106,14 +112,14 @@ public class User {
             UserType userType,
             Instant now
     ) {
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles, createdAt, now, lastLoginAt);
+        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles, createdAt, now, lastLoginAt);
     }
 
     public User changeStatus(UserStatus nextStatus, Instant now) {
         if (status == UserStatus.DISABLED && nextStatus == UserStatus.PENDING) {
             throw new InvalidUserStatusException("Cannot move a disabled user back to pending");
         }
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, phone, photoUrl, campusCode, careerCode, areaCode, userType, nextStatus, provider, providerId, roles, createdAt, now, lastLoginAt);
+        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, nextStatus, provider, providerId, roles, createdAt, now, lastLoginAt);
     }
 
     public String fullName() {
@@ -148,6 +154,10 @@ public class User {
 
     public Email personalEmail() {
         return personalEmail;
+    }
+
+    public Dni dni() {
+        return dni;
     }
 
     public PhoneNumber phone() {

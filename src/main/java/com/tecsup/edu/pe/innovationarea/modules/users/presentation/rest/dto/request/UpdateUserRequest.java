@@ -18,7 +18,10 @@ public record UpdateUserRequest(
         @Size(max = 180)
         String personalEmail,
 
-        @Size(max = 30)
+        @Pattern(regexp = "^[0-9]{8}$")
+        String dni,
+
+        @Pattern(regexp = "^[0-9]{9}$")
         String phone,
 
         @Size(max = 500)

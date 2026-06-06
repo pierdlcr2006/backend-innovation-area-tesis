@@ -44,7 +44,10 @@ public class UserManagementUserJpaEntity {
     @Column(name = "personal_email", length = 180)
     private String personalEmail;
 
-    @Column(length = 30)
+    @Column(length = 8)
+    private String dni;
+
+    @Column(length = 9)
     private String phone;
 
     @Column(name = "photo_url", length = 500)
@@ -146,6 +149,14 @@ public class UserManagementUserJpaEntity {
 
     public void setPersonalEmail(String personalEmail) {
         this.personalEmail = personalEmail;
+    }
+
+    public String getDni() {
+        return dni;
+    }
+
+    public void setDni(String dni) {
+        this.dni = dni;
     }
 
     public String getPhone() {

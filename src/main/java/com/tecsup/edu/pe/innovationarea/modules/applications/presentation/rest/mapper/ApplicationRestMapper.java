@@ -1,0 +1,124 @@
+package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.mapper;
+
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.ApplicationMemberCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.CreateProjectApplicationCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.ReviewProjectApplicationCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.SubmitProjectApplicationCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UploadApplicationDocumentCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationDocumentResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationReviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ApplicationMemberRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateProjectApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationDocumentResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationReviewResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationSummaryResponse;
+import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+public final class ApplicationRestMapper {
+
+    private ApplicationRestMapper() {
+    }
+
+    public static CreateProjectApplicationCommand toCommand(CreateProjectApplicationRequest request, UUID actorId) {
+        return new CreateProjectApplicationCommand(request.title(), request.problem(), request.solution(),
+                request.expectedImpact(), request.originType(), request.eventEditionId(), request.callId(),
+                request.challengeId(), request.innovationLineCode(), request.campusCode(), request.careerCode(),
+                request.teacherReferrerUserId(), toMemberCommands(request.members()),
+                actorId);
+    }
+
+    public static SubmitProjectApplicationCommand toCommand(UUID applicationId, UUID actorId) {
+        return new SubmitProjectApplicationCommand(applicationId, actorId);
+    }
+
+    public static ReviewProjectApplicationCommand toCommand(UUID applicationId, ReviewProjectApplicationRequest request,
+                                                            UUID actorId) {
+        return new ReviewProjectApplicationCommand(applicationId, request.decision(), request.score(), request.comments(),
+                actorId);
+    }
+
+    public static SearchProjectApplicationsQuery toQuery(String q, String status, String originType, UUID eventEditionId,
+                                                         UUID callId, UUID challengeId, String campusCode,
+                                                         String innovationLineCode, int page, int size) {
+        return new SearchProjectApplicationsQuery(q, status, originType, eventEditionId, callId, challengeId,
+                campusCode, innovationLineCode, page, size);
+    }
+
+    public static UploadApplicationDocumentCommand toCommand(UUID applicationId, MultipartFile file, String documentType,
+                                                            UUID actorId) {
+        try {
+            return new UploadApplicationDocumentCommand(applicationId, file.getOriginalFilename(), file.getContentType(),
+                    file.getSize(), file.getInputStream(), documentType, actorId);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Application document could not be read", exception);
+        }
+    }
+
+    public static ProjectApplicationResponse toResponse(ProjectApplicationResult result) {
+        return new ProjectApplicationResponse(result.id(), result.title(), result.problem(), result.solution(),
+                result.expectedImpact(), result.originType(), result.status(), result.eventEditionId(), result.callId(),
+                result.challengeId(), result.innovationLineCode(), result.campusCode(), result.careerCode(),
+                result.applicantUserId(), result.teacherReferrerUserId(), result.createdBy(), result.updatedBy(),
+                result.createdAt(), result.updatedAt(), result.submittedAt(),
+                result.members().stream().map(ApplicationRestMapper::toResponse).toList(),
+                result.documents().stream().map(ApplicationRestMapper::toResponse).toList(),
+                result.reviews().stream().map(ApplicationRestMapper::toResponse).toList());
+    }
+
+    public static PageResponse<ProjectApplicationSummaryResponse> toPageResponse(PagedResult<ProjectApplicationSummaryResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(ApplicationRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
+    public static ProjectApplicationSummaryResponse toResponse(ProjectApplicationSummaryResult result) {
+        return new ProjectApplicationSummaryResponse(result.id(), result.title(), result.originType(), result.status(),
+                result.eventEditionId(), result.callId(), result.challengeId(), result.innovationLineCode(),
+                result.campusCode(), result.careerCode(), result.applicantUserId(), result.teacherReferrerUserId(),
+                result.memberCount(), result.documentCount(), result.createdAt(), result.updatedAt(), result.submittedAt());
+    }
+
+    private static ApplicationMemberCommand toCommand(ApplicationMemberRequest request) {
+        return new ApplicationMemberCommand(request.userId());
+    }
+
+    private static ApplicationMemberResponse toResponse(ApplicationMemberResult result) {
+        return new ApplicationMemberResponse(result.id(), result.userId(), result.createdAt());
+    }
+
+    private static List<ApplicationMemberCommand> toMemberCommands(List<ApplicationMemberRequest> members) {
+        if (members == null) {
+            return List.of();
+        }
+        return members.stream().map(ApplicationRestMapper::toCommand).toList();
+    }
+
+    private static ApplicationDocumentResponse toResponse(ApplicationDocumentResult result) {
+        return new ApplicationDocumentResponse(result.id(), result.fileName(), result.fileUrl(), result.contentType(),
+                result.fileSize(), result.documentType(), result.uploadedBy(), result.uploadedAt());
+    }
+
+    private static ApplicationReviewResponse toResponse(ApplicationReviewResult result) {
+        return new ApplicationReviewResponse(result.id(), result.reviewerId(), result.decision(), result.score(),
+                result.comments(), result.reviewedAt());
+    }
+}

@@ -7,6 +7,7 @@ public record CreateUserCommand(
         String lastName,
         String institutionalEmail,
         String personalEmail,
+        String dni,
         String phone,
         String photoUrl,
         String campusCode,

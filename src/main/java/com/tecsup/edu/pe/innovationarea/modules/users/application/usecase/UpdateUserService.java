@@ -13,6 +13,7 @@ import com.tecsup.edu.pe.innovationarea.modules.users.domain.model.UserType;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.AreaCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CareerCode;
+import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.Dni;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.PhoneNumber;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ public class UpdateUserService implements UpdateUserUseCase {
                 command.firstName(),
                 command.lastName(),
                 CreateUserService.optionalEmail(command.personalEmail()),
+                new Dni(command.dni()),
                 new PhoneNumber(command.phone()),
                 command.photoUrl(),
                 new CampusCode(command.campusCode()),

@@ -9,6 +9,7 @@ Los modulos implementados actualmente son:
 - **Innovation Projects**
 - **Teams & Collaboration**
 - **Events Management**
+- **Project Applications**
 - **Project Intelligence**
 
 Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
@@ -63,6 +64,11 @@ src/main/java/com/tecsup/edu/pe/innovationarea/modules
 │   ├── application
 │   ├── infrastructure
 │   └── presentation
+├── applications
+│   ├── domain
+│   ├── application
+│   ├── infrastructure
+│   └── presentation
 └── intelligence
     ├── domain
     ├── application
@@ -80,6 +86,7 @@ modules/users/domain
 modules/projects/domain
 modules/teams/domain
 modules/events/domain
+modules/applications/domain
 ```
 
 En `auth`, responsable de reglas de negocio puras:
@@ -134,6 +141,16 @@ En `events`, responsable del calendario institucional de innovacion:
 - periodos semestrales `MID_YEAR` y `END_YEAR`
 - reglas de fechas, estados y convocatoria
 
+En `applications`, responsable de postulaciones institucionales previas a proyectos:
+
+- `ProjectApplication` como aggregate root
+- `ApplicationMember` como relacion entre la postulacion y usuarios registrados del sistema
+- `ApplicationDocument` para propuestas y anexos
+- `ApplicationReview` para decisiones del area de innovacion
+- origenes `OPEN_CALL`, `TEACHER_REFERRAL` y `CHALLENGE`
+- estados `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` y `CONVERTED_TO_PROJECT`
+- politica de lifecycle para evitar transiciones invalidas
+
 En `intelligence`, responsable de asistencia IA sobre proyectos:
 
 - sesiones de chat
@@ -155,6 +172,7 @@ modules/users/application
 modules/projects/application
 modules/teams/application
 modules/events/application
+modules/applications/application
 ```
 
 En `auth`, responsable de orquestar casos de uso:
@@ -206,6 +224,17 @@ En `events`, responsable de orquestar casos de uso:
 - `CreateChallengeService`
 - `ListChallengesService`
 
+En `applications`, responsable de orquestar casos de uso:
+
+- `CreateProjectApplicationService`
+- `UploadApplicationDocumentService`
+- `SubmitProjectApplicationService`
+- `ReviewProjectApplicationService`
+- `WithdrawProjectApplicationService`
+- `GetProjectApplicationService`
+- `SearchProjectApplicationsService`
+- `ListMyProjectApplicationsService`
+
 En `intelligence`, responsable de orquestar casos de uso RAG:
 
 - `StartProjectIntelligenceChatService`
@@ -234,6 +263,7 @@ modules/users/infrastructure
 modules/projects/infrastructure
 modules/teams/infrastructure
 modules/events/infrastructure
+modules/applications/infrastructure
 ```
 
 Responsable de detalles tecnicos:
@@ -254,6 +284,9 @@ Responsable de detalles tecnicos:
 - adapters de lookup de usuarios/campus
 - event publisher y audit adapters preparados para outbox/Kafka
 - persistence adapters de eventos, ediciones, convocatorias y retos
+- persistence adapters de postulaciones, miembros, documentos y revisiones
+- storage local/S3 de documentos de postulacion por puerto propio
+- adapters de lookup hacia usuarios y eventos para validar boundaries sin acoplar modulos
 - Spring AI `ChatClient` para streaming
 - adapter de embeddings Google GenAI / Gemini Embedding 2
 - adapter JDBC sobre pgvector para retrieval semantico
@@ -447,7 +480,61 @@ POST   /api/v1/event-editions/{editionId}/challenges
 PATCH  /api/v1/event-editions/{editionId}/challenges/{challengeId}/status
 ```
 
-El modulo `events` cubre el calendario institucional: `Pitch Competition`, `Innovation Challenge`, sus ediciones semestrales, convocatorias y retos. Las postulaciones de alumnos/docentes quedan preparadas para un modulo posterior de applications/admissions.
+El modulo `events` cubre el calendario institucional: `Pitch Competition`, `Innovation Challenge`, sus ediciones semestrales, convocatorias y retos. Las postulaciones de alumnos/docentes se reciben en el modulo `applications`, manteniendo `events` libre de logica de seleccion.
+
+Endpoints Project Applications:
+
+```text
+GET    /api/v1/applications
+POST   /api/v1/applications
+GET    /api/v1/applications/me
+GET    /api/v1/applications/{applicationId}
+
+POST   /api/v1/applications/{applicationId}/documents/upload
+POST   /api/v1/applications/{applicationId}/submit
+POST   /api/v1/applications/{applicationId}/review
+POST   /api/v1/applications/{applicationId}/withdraw
+```
+
+El modulo `applications` recibe propuestas antes de que existan como proyectos formales. Soporta dos flujos principales:
+
+```text
+Docente referido -> TEACHER_REFERRAL -> PRE_SELECTED -> ACCEPTED -> CONVERTED_TO_PROJECT
+Alumno postulante -> OPEN_CALL -> DRAFT -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
+```
+
+Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
+
+Flujo recomendado para el frontend:
+
+```text
+1. Crear o seleccionar usuarios existentes desde User Management.
+2. Verificar que los perfiles de esos usuarios tengan DNI, celular, carrera y sede completos.
+3. Crear la postulacion enviando solo `members[].userId` para integrantes adicionales. El postulante autenticado se agrega automaticamente.
+4. Subir documento de propuesta.
+5. Enviar a revision o dejar como preseleccionada si viene por docente.
+```
+
+Los documentos de postulacion se almacenan por `ApplicationDocumentStoragePort`, con adapters local y S3 independientes de Projects. En dev se puede reutilizar el mismo bucket configurando:
+
+```env
+APPLICATION_DOCUMENT_STORAGE_PROVIDER=s3
+APPLICATION_DOCUMENT_S3_BUCKET=<bucket>
+APPLICATION_DOCUMENT_S3_KEY_PREFIX=innovation-area-dev
+```
+
+Permisos principales:
+
+```text
+APPLICATION_CREATE
+APPLICATION_READ_OWN
+APPLICATION_UPDATE_OWN
+APPLICATION_SUBMIT
+APPLICATION_REVIEW
+APPLICATION_ACCEPT
+APPLICATION_REJECT
+APPLICATION_CONVERT_TO_PROJECT
+```
 
 Endpoints internos de Spring Security OAuth2:
 
@@ -815,6 +902,7 @@ firstName
 lastName
 institutionalEmail
 personalEmail
+dni
 phone
 photoUrl
 campusCode
@@ -915,7 +1003,8 @@ Request:
   "lastName": "Delacruz",
   "institutionalEmail": "piero@tecsup.edu.pe",
   "personalEmail": "piero@gmail.com",
-  "phone": "+51 999 999 999",
+  "dni": "12345678",
+  "phone": "999999999",
   "photoUrl": "https://example.com/photo.png",
   "campusCode": "LIMA",
   "careerCode": "SOFTWARE",
@@ -925,6 +1014,8 @@ Request:
   "provider": "GOOGLE"
 }
 ```
+
+`dni` es parte del perfil institucional administrado por User Management. Debe tener exactamente 8 digitos. `phone` representa celular peruano y debe tener exactamente 9 digitos, sin prefijo, espacios ni simbolos. La base de datos permite `dni` nullable para usuarios antiguos u OAuth creados antes de completar perfil, pero para postulaciones los integrantes deben existir previamente como usuarios activos del sistema; Applications no duplica DNI ni celular en `application_members`.
 
 Response:
 
@@ -2676,8 +2767,8 @@ Limite de alcance actual:
 ```text
 - Events no crea proyectos automaticamente.
 - Events no crea equipos automaticamente.
-- Events no recibe postulaciones todavia.
-- El siguiente paso natural es un modulo Applications/Postulations que conecte convocatorias con usuarios, equipos y proyectos.
+- Events no recibe ni revisa postulaciones directamente.
+- Applications conecta convocatorias/retos con usuarios y deja preparada la conversion posterior a Projects/Teams.
 ```
 
 ## OAuth2 Google

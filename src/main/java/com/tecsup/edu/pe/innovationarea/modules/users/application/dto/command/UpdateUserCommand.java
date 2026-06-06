@@ -7,6 +7,7 @@ public record UpdateUserCommand(
         String firstName,
         String lastName,
         String personalEmail,
+        String dni,
         String phone,
         String photoUrl,
         String campusCode,

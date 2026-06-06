@@ -5,7 +5,9 @@ public record PhoneNumber(String value) {
     public PhoneNumber {
         if (value != null) {
             value = value.trim();
-            if (!value.isBlank() && !value.matches("^[+0-9()\\-\\s]{6,30}$")) {
+            if (value.isBlank()) {
+                value = null;
+            } else if (!value.matches("^[0-9]{9}$")) {
                 throw new IllegalArgumentException("Invalid phone number");
             }
         }

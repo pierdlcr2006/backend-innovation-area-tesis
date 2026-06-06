@@ -10,6 +10,7 @@ public record UserResponse(
         String fullName,
         String institutionalEmail,
         String personalEmail,
+        String dni,
         String phone,
         String photoUrl,
         String campusCode,

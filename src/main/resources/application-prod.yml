@@ -72,9 +72,21 @@ auth:
 projects:
   documents:
     storage:
+      provider: ${PROJECT_DOCUMENT_STORAGE_PROVIDER:s3}
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:/app/data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
+      bucket: ${PROJECT_DOCUMENT_S3_BUCKET:}
+      key-prefix: ${PROJECT_DOCUMENT_S3_KEY_PREFIX:innovation-area}
       presigned-url-ttl-minutes: ${PROJECT_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES:10}
+
+applications:
+  documents:
+    storage:
+      provider: ${APPLICATION_DOCUMENT_STORAGE_PROVIDER:${PROJECT_DOCUMENT_STORAGE_PROVIDER:s3}}
+      root-path: ${APPLICATION_DOCUMENT_STORAGE_ROOT:/app/data/application-documents}
+      public-base-url: ${APPLICATION_DOCUMENT_PUBLIC_BASE_URL:/api/files/application-documents}
+      bucket: ${APPLICATION_DOCUMENT_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
+      key-prefix: ${APPLICATION_DOCUMENT_S3_KEY_PREFIX:innovation-area}
 
 intelligence:
   embeddings:
