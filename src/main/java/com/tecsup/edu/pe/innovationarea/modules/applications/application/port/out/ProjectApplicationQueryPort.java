@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.res
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ProjectApplicationQueryPort {
@@ -12,4 +13,6 @@ public interface ProjectApplicationQueryPort {
     PagedResult<ProjectApplicationSummaryResult> search(SearchProjectApplicationsQuery query);
 
     List<ProjectApplicationSummaryResult> findByApplicantUserId(UUID applicantUserId);
+
+    Optional<ProjectApplicationSummaryResult> findByApplicantUserIdAndEventEditionId(UUID applicantUserId, UUID eventEditionId);
 }

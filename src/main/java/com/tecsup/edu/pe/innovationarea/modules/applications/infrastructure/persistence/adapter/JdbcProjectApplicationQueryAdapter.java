@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -29,10 +30,10 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
     public PagedResult<ProjectApplicationSummaryResult> search(SearchProjectApplicationsQuery query) {
         int page = Math.max(query.page(), 0);
         int size = Math.min(Math.max(query.size(), 1), MAX_PAGE_SIZE);
-        var params = params(query)
+        var params = new MapSqlParameterSource()
                 .addValue("limit", size)
                 .addValue("offset", page * size);
-        String where = whereClause();
+        String where = whereClause(query, params);
         Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM applications.project_applications app " + where,
                 params, Long.class);
         List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
@@ -66,8 +67,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
 
     @Override
     public List<ProjectApplicationSummaryResult> findByApplicantUserId(UUID applicantUserId) {
-        var query = new SearchProjectApplicationsQuery(null, null, null, null, null, null, null, null, 0, MAX_PAGE_SIZE);
-        var params = params(query).addValue("applicantUserId", applicantUserId);
+        var params = new MapSqlParameterSource().addValue("applicantUserId", applicantUserId);
         return jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
                        app.event_edition_id, app.call_id, app.challenge_id,
@@ -92,31 +92,70 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 """, params, (rs, rowNum) -> toSummary(rs));
     }
 
-    private static String whereClause() {
-        return """
-                WHERE (:q IS NULL OR LOWER(app.title) LIKE :qLike OR LOWER(app.solution) LIKE :qLike)
-                  AND (:status IS NULL OR app.status = :status)
-                  AND (:originType IS NULL OR app.origin_type = :originType)
-                  AND (:eventEditionId IS NULL OR app.event_edition_id = :eventEditionId)
-                  AND (:callId IS NULL OR app.call_id = :callId)
-                  AND (:challengeId IS NULL OR app.challenge_id = :challengeId)
-                  AND (:campusCode IS NULL OR app.campus_code = :campusCode)
-                  AND (:innovationLineCode IS NULL OR app.innovation_line_code = :innovationLineCode)
-                """;
+    @Override
+    public Optional<ProjectApplicationSummaryResult> findByApplicantUserIdAndEventEditionId(UUID applicantUserId, UUID eventEditionId) {
+        var params = new MapSqlParameterSource()
+                .addValue("applicantUserId", applicantUserId)
+                .addValue("eventEditionId", eventEditionId);
+        var results = jdbcTemplate.query("""
+                SELECT app.id, app.title, app.origin_type, app.status,
+                       app.event_edition_id, app.call_id, app.challenge_id,
+                       app.innovation_line_code, app.campus_code, app.career_code,
+                       app.applicant_user_id, app.teacher_referrer_user_id,
+                       COALESCE(member_counts.member_count, 0) AS member_count,
+                       COALESCE(document_counts.document_count, 0) AS document_count,
+                       app.created_at, app.updated_at, app.submitted_at
+                  FROM applications.project_applications app
+             LEFT JOIN (
+                       SELECT application_id, COUNT(*) AS member_count
+                         FROM applications.application_members
+                     GROUP BY application_id
+                       ) member_counts ON member_counts.application_id = app.id
+             LEFT JOIN (
+                       SELECT application_id, COUNT(*) AS document_count
+                         FROM applications.application_documents
+                     GROUP BY application_id
+                       ) document_counts ON document_counts.application_id = app.id
+                 WHERE app.applicant_user_id = :applicantUserId
+                   AND app.event_edition_id = :eventEditionId
+              ORDER BY app.created_at DESC
+                 LIMIT 1
+                """, params, (rs, rowNum) -> toSummary(rs));
+        return results.stream().findFirst();
     }
 
-    private static MapSqlParameterSource params(SearchProjectApplicationsQuery query) {
+    private static String whereClause(SearchProjectApplicationsQuery query, MapSqlParameterSource params) {
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+
         String q = blankToNull(query.q());
-        return new MapSqlParameterSource()
-                .addValue("q", q)
-                .addValue("qLike", q == null ? null : "%" + q.toLowerCase() + "%")
-                .addValue("status", normalize(query.status()))
-                .addValue("originType", normalize(query.originType()))
-                .addValue("eventEditionId", query.eventEditionId())
-                .addValue("callId", query.callId())
-                .addValue("challengeId", query.challengeId())
-                .addValue("campusCode", normalize(query.campusCode()))
-                .addValue("innovationLineCode", normalize(query.innovationLineCode()));
+        if (q != null) {
+            where.append(" AND (LOWER(app.title) LIKE :qLike OR LOWER(app.solution) LIKE :qLike)");
+            params.addValue("qLike", "%" + q.toLowerCase() + "%");
+        }
+
+        appendTextFilter(where, params, "status", "app.status", normalize(query.status()));
+        appendTextFilter(where, params, "originType", "app.origin_type", normalize(query.originType()));
+        appendUuidFilter(where, params, "eventEditionId", "app.event_edition_id", query.eventEditionId());
+        appendUuidFilter(where, params, "callId", "app.call_id", query.callId());
+        appendUuidFilter(where, params, "challengeId", "app.challenge_id", query.challengeId());
+        appendTextFilter(where, params, "campusCode", "app.campus_code", normalize(query.campusCode()));
+        appendTextFilter(where, params, "innovationLineCode", "app.innovation_line_code", normalize(query.innovationLineCode()));
+
+        return where.append(System.lineSeparator()).toString();
+    }
+
+    private static void appendTextFilter(StringBuilder where, MapSqlParameterSource params, String name, String column, String value) {
+        if (value != null) {
+            where.append(" AND ").append(column).append(" = :").append(name);
+            params.addValue(name, value);
+        }
+    }
+
+    private static void appendUuidFilter(StringBuilder where, MapSqlParameterSource params, String name, String column, UUID value) {
+        if (value != null) {
+            where.append(" AND ").append(column).append(" = :").append(name);
+            params.addValue(name, value);
+        }
     }
 
     private static ProjectApplicationSummaryResult toSummary(ResultSet rs) throws SQLException {

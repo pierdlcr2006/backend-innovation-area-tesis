@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -29,6 +30,11 @@ public class ProjectApplicationPersistenceAdapter implements ProjectApplicationR
         return applicationRepository.findAllByApplicantUserIdOrderByCreatedAtDesc(applicantUserId).stream()
                 .map(ApplicationPersistenceMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public boolean existsByApplicantUserIdAndEventEditionIdAndStatuses(UUID applicantUserId, UUID eventEditionId, Set<String> statuses) {
+        return applicationRepository.existsByApplicantUserIdAndEventEditionIdAndStatusIn(applicantUserId, eventEditionId, statuses);
     }
 
     @Override

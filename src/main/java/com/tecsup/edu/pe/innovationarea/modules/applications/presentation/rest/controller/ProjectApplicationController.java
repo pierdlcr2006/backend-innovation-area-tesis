@@ -4,8 +4,10 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UpdateProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.WithdrawProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.UpdateProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.mapper.ApplicationRestMapper;
@@ -22,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,17 +42,20 @@ public class ProjectApplicationController {
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
+    private final UpdateProjectApplicationUseCase updateProjectApplicationUseCase;
     private final ReviewProjectApplicationUseCase reviewProjectApplicationUseCase;
     private final WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase;
 
     public ProjectApplicationController(GetProjectApplicationUseCase getProjectApplicationUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
+                                        UpdateProjectApplicationUseCase updateProjectApplicationUseCase,
                                         ReviewProjectApplicationUseCase reviewProjectApplicationUseCase,
                                         WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase) {
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
+        this.updateProjectApplicationUseCase = updateProjectApplicationUseCase;
         this.reviewProjectApplicationUseCase = reviewProjectApplicationUseCase;
         this.withdrawProjectApplicationUseCase = withdrawProjectApplicationUseCase;
     }
@@ -93,6 +99,16 @@ public class ProjectApplicationController {
     @Operation(summary = "Get project application detail")
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> get(@PathVariable UUID applicationId) {
         var result = getProjectApplicationUseCase.getById(applicationId);
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+    }
+
+    @PatchMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
+    @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
+    @Operation(summary = "Edit authenticated user's submitted application")
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> update(@PathVariable UUID applicationId,
+                                                                          @Valid @RequestBody UpdateProjectApplicationRequest request,
+                                                                          @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = updateProjectApplicationUseCase.update(ApplicationRestMapper.toCommand(applicationId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 

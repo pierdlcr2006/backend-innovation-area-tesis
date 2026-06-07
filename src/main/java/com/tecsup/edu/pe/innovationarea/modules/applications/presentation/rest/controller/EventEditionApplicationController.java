@@ -1,10 +1,12 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.controller;
 
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.CreateProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyProjectApplicationForEditionUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateInnovationChallengeApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchOpenCallApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchTeacherReferralApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.mapper.ApplicationRestMapper;
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -16,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,9 +34,25 @@ import java.util.UUID;
 public class EventEditionApplicationController {
 
     private final CreateProjectApplicationUseCase createProjectApplicationUseCase;
+    private final GetMyProjectApplicationForEditionUseCase getMyProjectApplicationForEditionUseCase;
 
-    public EventEditionApplicationController(CreateProjectApplicationUseCase createProjectApplicationUseCase) {
+    public EventEditionApplicationController(CreateProjectApplicationUseCase createProjectApplicationUseCase,
+                                             GetMyProjectApplicationForEditionUseCase getMyProjectApplicationForEditionUseCase) {
         this.createProjectApplicationUseCase = createProjectApplicationUseCase;
+        this.getMyProjectApplicationForEditionUseCase = getMyProjectApplicationForEditionUseCase;
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasAuthority('APPLICATION_READ_OWN')")
+    @Operation(summary = "Get authenticated user's application for an event edition")
+    public ResponseEntity<ApiResponse<ProjectApplicationSummaryResponse>> getMineForEdition(
+            @PathVariable UUID editionId,
+            @AuthenticationPrincipal AuthenticatedUser actor
+    ) {
+        var response = getMyProjectApplicationForEditionUseCase.get(actor.id(), editionId)
+                .map(ApplicationRestMapper::toResponse)
+                .orElse(null);
+        return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
     @PostMapping(value = "/pitch-competition/open-call", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

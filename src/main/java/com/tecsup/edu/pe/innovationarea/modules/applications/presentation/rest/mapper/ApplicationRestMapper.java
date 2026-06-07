@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.com
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.CreateProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.ReviewProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.SubmitProjectApplicationCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UpdateProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UploadApplicationDocumentCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationDocumentResult;
@@ -17,6 +18,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.d
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchOpenCallApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchTeacherReferralApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.UpdateProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationDocumentResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationReviewResponse;
@@ -79,6 +81,13 @@ public final class ApplicationRestMapper {
 
     public static SubmitProjectApplicationCommand toCommand(UUID applicationId, UUID actorId) {
         return new SubmitProjectApplicationCommand(applicationId, actorId);
+    }
+
+    public static UpdateProjectApplicationCommand toCommand(UUID applicationId, UpdateProjectApplicationRequest request,
+                                                            UUID actorId) {
+        return new UpdateProjectApplicationCommand(applicationId, request.title(), request.problem(),
+                request.solution(), request.expectedImpact(), request.campusCode(), request.careerCode(),
+                toMemberCommands(request.members()), actorId);
     }
 
     public static ReviewProjectApplicationCommand toCommand(UUID applicationId, ReviewProjectApplicationRequest request,

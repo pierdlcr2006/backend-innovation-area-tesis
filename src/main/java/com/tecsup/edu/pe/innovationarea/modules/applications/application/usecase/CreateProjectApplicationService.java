@@ -9,7 +9,6 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationEventLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationUserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ProjectApplicationRepositoryPort;
-import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationOriginType;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ProjectApplication;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.service.ApplicationLifecyclePolicy;
@@ -18,10 +17,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class CreateProjectApplicationService implements CreateProjectApplicationUseCase {
+
+    private static final Set<String> SELF_APPLICATION_BLOCKING_STATUSES = Set.of(
+            "DRAFT",
+            "SUBMITTED",
+            "UNDER_REVIEW",
+            "PRE_SELECTED",
+            "ACCEPTED",
+            "CONVERTED_TO_PROJECT"
+    );
 
     private final ProjectApplicationRepositoryPort applicationRepository;
     private final ApplicationDocumentStoragePort documentStorage;
@@ -51,6 +60,7 @@ public class CreateProjectApplicationService implements CreateProjectApplication
         UUID teacherReferrerUserId = normalizeTeacherReferrer(command, originType);
         var eventScope = ApplicationUseCaseSupport.resolveEventScope(originType, command.eventEditionId(), command.callId(),
                 command.challengeId(), eventLookup);
+        ensureNoActiveSelfApplication(command.actorId(), command.eventEditionId(), originType);
         var now = clock.instant();
         var application = ProjectApplication.create(command.title(), command.problem(), command.solution(),
                 command.expectedImpact(), originType, command.eventEditionId(), eventScope.callId(), eventScope.challengeId(),
@@ -59,10 +69,25 @@ public class CreateProjectApplicationService implements CreateProjectApplication
                 now, userLookup), command.actorId(), now);
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(application.id(), command.fileName(),
                 command.contentType(), command.fileSize(), command.content()));
-        application.addDocument(stored.fileName(), stored.fileUrl(), stored.contentType(), stored.size(),
-                ApplicationDocumentType.PROPOSAL, command.actorId(), now);
+        application.addInitialProposalDocument(stored.fileName(), stored.fileUrl(), stored.contentType(),
+                stored.size(), command.actorId(), now);
         application.sendOnCreate(command.actorId(), now, lifecyclePolicy);
         return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
+    }
+
+    private void ensureNoActiveSelfApplication(UUID applicantUserId, UUID eventEditionId, ApplicationOriginType originType) {
+        if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
+            return;
+        }
+        boolean alreadyApplied = applicationRepository.existsByApplicantUserIdAndEventEditionIdAndStatuses(
+                applicantUserId,
+                eventEditionId,
+                SELF_APPLICATION_BLOCKING_STATUSES
+        );
+        if (alreadyApplied) {
+            throw new BusinessException("APPLICATION_ALREADY_EXISTS",
+                    "User already has an active application for this event edition");
+        }
     }
 
     private UUID normalizeTeacherReferrer(CreateProjectApplicationCommand command, ApplicationOriginType originType) {

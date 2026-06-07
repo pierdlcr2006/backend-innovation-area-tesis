@@ -149,8 +149,42 @@ public class ProjectApplication {
     public void addDocument(String fileName, String fileUrl, String contentType, long fileSize,
                             ApplicationDocumentType type, UUID actorId, Instant now) {
         ensureEditable(actorId);
+        addDocumentEntry(fileName, fileUrl, contentType, fileSize, type, actorId, now);
+    }
+
+    public void addInitialProposalDocument(String fileName, String fileUrl, String contentType, long fileSize,
+                                           UUID actorId, Instant now) {
+        ensureApplicant(actorId);
+        if (!documents.isEmpty()) {
+            throw new BusinessException("APPLICATION_DOCUMENT_ALREADY_EXISTS", "Initial proposal document already exists");
+        }
+        addDocumentEntry(fileName, fileUrl, contentType, fileSize, ApplicationDocumentType.PROPOSAL, actorId, now);
+    }
+
+    private void addDocumentEntry(String fileName, String fileUrl, String contentType, long fileSize,
+                                  ApplicationDocumentType type, UUID actorId, Instant now) {
         this.documents.add(ApplicationDocument.create(fileName, fileUrl, contentType, fileSize, type, actorId, now));
         touch(actorId, now);
+    }
+
+    public void updateProposal(String title, String problem, String solution, String expectedImpact,
+                               String campusCode, String careerCode, List<ApplicationMember> members,
+                               UUID actorId, Instant now) {
+        ensureEditable(actorId);
+        this.title = requireText(title, "Application title is required");
+        this.problem = blankToNull(problem);
+        this.solution = requireText(solution, "Application solution is required");
+        this.expectedImpact = blankToNull(expectedImpact);
+        this.campusCode = requireText(campusCode, "Application campus is required");
+        this.careerCode = blankToNull(careerCode);
+        this.members.clear();
+        this.members.addAll(Objects.requireNonNullElse(members, List.of()));
+        ensureHasMembers();
+        touch(actorId, now);
+    }
+
+    public void ensureEditableBy(UUID actorId) {
+        ensureEditable(actorId);
     }
 
     public UUID id() {
@@ -272,7 +306,7 @@ public class ProjectApplication {
 
     private void ensureEditable(UUID actorId) {
         ensureApplicant(actorId);
-        if (status != ApplicationStatus.DRAFT && status != ApplicationStatus.PRE_SELECTED) {
+        if (status != ApplicationStatus.SUBMITTED) {
             throw new BusinessException("APPLICATION_NOT_EDITABLE", "Application cannot be edited in status " + status);
         }
     }

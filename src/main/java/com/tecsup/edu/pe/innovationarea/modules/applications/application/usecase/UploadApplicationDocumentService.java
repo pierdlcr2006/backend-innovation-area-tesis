@@ -37,6 +37,7 @@ public class UploadApplicationDocumentService implements UploadApplicationDocume
         }
         var application = applicationRepository.findById(command.applicationId())
                 .orElseThrow(() -> new ProjectApplicationNotFoundException(command.applicationId()));
+        application.ensureEditableBy(command.actorId());
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(command.applicationId(),
                 command.fileName(), command.contentType(), command.size(), command.content()));
         application.addDocument(stored.fileName(), stored.fileUrl(), stored.contentType(), stored.size(),
