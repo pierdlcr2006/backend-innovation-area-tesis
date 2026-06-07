@@ -174,10 +174,15 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 rs.getObject("teacher_referrer_user_id", UUID.class),
                 rs.getInt("member_count"),
                 rs.getInt("document_count"),
-                rs.getObject("created_at", Instant.class),
-                rs.getObject("updated_at", Instant.class),
-                rs.getObject("submitted_at", Instant.class)
+                instant(rs, "created_at"),
+                instant(rs, "updated_at"),
+                instant(rs, "submitted_at")
         );
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        var timestamp = rs.getTimestamp(column);
+        return timestamp == null ? null : timestamp.toInstant();
     }
 
     private static String blankToNull(String value) {

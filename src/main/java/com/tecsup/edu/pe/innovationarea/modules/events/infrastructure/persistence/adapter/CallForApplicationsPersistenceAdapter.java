@@ -32,6 +32,11 @@ public class CallForApplicationsPersistenceAdapter implements CallForApplication
     }
 
     @Override
+    public boolean existsByEditionId(UUID editionId) {
+        return callRepository.existsByEditionId(editionId);
+    }
+
+    @Override
     public CallForApplications save(CallForApplications call) {
         return EventPersistenceMapper.toDomain(callRepository.save(EventPersistenceMapper.toEntity(call)));
     }

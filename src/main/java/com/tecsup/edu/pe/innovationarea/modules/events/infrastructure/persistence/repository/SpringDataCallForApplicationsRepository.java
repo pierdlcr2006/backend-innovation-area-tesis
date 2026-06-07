@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface SpringDataCallForApplicationsRepository extends JpaRepository<CallForApplicationsJpaEntity, UUID> {
 
     List<CallForApplicationsJpaEntity> findAllByEditionIdOrderByStartDateDesc(UUID editionId);
+
+    boolean existsByEditionId(UUID editionId);
 }
