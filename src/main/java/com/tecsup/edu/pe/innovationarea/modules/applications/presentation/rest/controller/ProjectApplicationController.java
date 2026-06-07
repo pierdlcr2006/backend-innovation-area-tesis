@@ -5,8 +5,6 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
-import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SubmitProjectApplicationUseCase;
-import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UploadApplicationDocumentUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.WithdrawProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
@@ -48,27 +46,21 @@ public class ProjectApplicationController {
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
-    private final SubmitProjectApplicationUseCase submitProjectApplicationUseCase;
     private final ReviewProjectApplicationUseCase reviewProjectApplicationUseCase;
     private final WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase;
-    private final UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase;
 
     public ProjectApplicationController(CreateProjectApplicationUseCase createProjectApplicationUseCase,
                                         GetProjectApplicationUseCase getProjectApplicationUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
-                                        SubmitProjectApplicationUseCase submitProjectApplicationUseCase,
                                         ReviewProjectApplicationUseCase reviewProjectApplicationUseCase,
-                                        WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase,
-                                        UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase) {
+                                        WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase) {
         this.createProjectApplicationUseCase = createProjectApplicationUseCase;
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
-        this.submitProjectApplicationUseCase = submitProjectApplicationUseCase;
         this.reviewProjectApplicationUseCase = reviewProjectApplicationUseCase;
         this.withdrawProjectApplicationUseCase = withdrawProjectApplicationUseCase;
-        this.uploadApplicationDocumentUseCase = uploadApplicationDocumentUseCase;
     }
 
     @GetMapping
@@ -113,37 +105,16 @@ public class ProjectApplicationController {
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('APPLICATION_CREATE')")
-    @Operation(summary = "Create project application draft or teacher referral")
-    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> create(@Valid @RequestBody CreateProjectApplicationRequest request,
-                                                                          @AuthenticationPrincipal AuthenticatedUser actor) {
-        var result = createProjectApplicationUseCase.create(ApplicationRestMapper.toCommand(request, actor.id()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
-    }
-
-    @PostMapping(value = "/{applicationId:[0-9a-fA-F\\-]{36}}/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
-    @Operation(summary = "Upload application proposal document")
-    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> uploadDocument(
-            @PathVariable UUID applicationId,
+    @Operation(summary = "Submit project application with proposal document")
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> create(
+            @Valid @RequestPart("application") CreateProjectApplicationRequest request,
             @RequestPart("file") MultipartFile file,
-            @Parameter(description = "Application document type. Defaults to PROPOSAL when omitted.", schema = @Schema(allowableValues = {
-                    "PROPOSAL", "ANNEX", "EVIDENCE"
-            })) @RequestParam(required = false) String documentType,
             @AuthenticationPrincipal AuthenticatedUser actor
     ) {
-        var result = uploadApplicationDocumentUseCase.upload(ApplicationRestMapper.toCommand(applicationId, file, documentType, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
-    }
-
-    @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/submit")
-    @PreAuthorize("hasAuthority('APPLICATION_SUBMIT')")
-    @Operation(summary = "Submit project application for review")
-    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> submit(@PathVariable UUID applicationId,
-                                                                          @AuthenticationPrincipal AuthenticatedUser actor) {
-        var result = submitProjectApplicationUseCase.submit(ApplicationRestMapper.toCommand(applicationId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+        var result = createProjectApplicationUseCase.create(ApplicationRestMapper.toCommand(request, file, actor.id()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/review")

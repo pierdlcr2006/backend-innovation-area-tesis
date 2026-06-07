@@ -32,12 +32,20 @@ public final class ApplicationRestMapper {
     private ApplicationRestMapper() {
     }
 
-    public static CreateProjectApplicationCommand toCommand(CreateProjectApplicationRequest request, UUID actorId) {
-        return new CreateProjectApplicationCommand(request.title(), request.problem(), request.solution(),
-                request.expectedImpact(), request.originType(), request.eventEditionId(), request.callId(),
-                request.challengeId(), request.innovationLineCode(), request.campusCode(), request.careerCode(),
-                request.teacherReferrerUserId(), toMemberCommands(request.members()),
-                actorId);
+    public static CreateProjectApplicationCommand toCommand(CreateProjectApplicationRequest request, MultipartFile file,
+                                                            UUID actorId) {
+        try {
+            return new CreateProjectApplicationCommand(request.title(), request.problem(), request.solution(),
+                    request.expectedImpact(), request.originType(), request.eventEditionId(), request.callId(),
+                    request.challengeId(), request.innovationLineCode(), request.campusCode(), request.careerCode(),
+                    request.teacherReferrerUserId(), toMemberCommands(request.members()),
+                    file == null ? null : file.getOriginalFilename(),
+                    file == null ? null : file.getContentType(),
+                    file == null ? 0 : file.getSize(),
+                    file == null ? null : file.getInputStream(), actorId);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Application document could not be read", exception);
+        }
     }
 
     public static SubmitProjectApplicationCommand toCommand(UUID applicationId, UUID actorId) {

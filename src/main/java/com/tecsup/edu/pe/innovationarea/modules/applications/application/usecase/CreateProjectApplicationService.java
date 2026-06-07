@@ -4,28 +4,39 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.com
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.mapper.ApplicationApplicationMapper;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.CreateProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStoragePort;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationEventLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationUserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ProjectApplicationRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationOriginType;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ProjectApplication;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.service.ApplicationLifecyclePolicy;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.UUID;
 
 @Service
 public class CreateProjectApplicationService implements CreateProjectApplicationUseCase {
 
     private final ProjectApplicationRepositoryPort applicationRepository;
+    private final ApplicationDocumentStoragePort documentStorage;
     private final ApplicationUserLookupPort userLookup;
     private final ApplicationEventLookupPort eventLookup;
+    private final ApplicationLifecyclePolicy lifecyclePolicy = new ApplicationLifecyclePolicy();
     private final Clock clock;
 
     public CreateProjectApplicationService(ProjectApplicationRepositoryPort applicationRepository,
+                                           ApplicationDocumentStoragePort documentStorage,
                                            ApplicationUserLookupPort userLookup,
                                            ApplicationEventLookupPort eventLookup,
                                            Clock clock) {
         this.applicationRepository = applicationRepository;
+        this.documentStorage = documentStorage;
         this.userLookup = userLookup;
         this.eventLookup = eventLookup;
         this.clock = clock;
@@ -34,19 +45,40 @@ public class CreateProjectApplicationService implements CreateProjectApplication
     @Override
     @Transactional
     public ProjectApplicationResult create(CreateProjectApplicationCommand command) {
+        ApplicationUseCaseSupport.ensureDocumentPresent(command.content(), command.fileSize());
         ApplicationUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
-        if (command.teacherReferrerUserId() != null) {
-            ApplicationUseCaseSupport.ensureUserExists(command.teacherReferrerUserId(), userLookup);
-        }
         var originType = ApplicationUseCaseSupport.parseOriginType(command.originType());
+        UUID teacherReferrerUserId = normalizeTeacherReferrer(command, originType);
         ApplicationUseCaseSupport.ensureEventScope(originType, command.eventEditionId(), command.callId(),
                 command.challengeId(), eventLookup);
         var now = clock.instant();
         var application = ProjectApplication.create(command.title(), command.problem(), command.solution(),
                 command.expectedImpact(), originType, command.eventEditionId(), command.callId(), command.challengeId(),
                 command.innovationLineCode(), command.campusCode(), command.careerCode(), command.actorId(),
-                command.teacherReferrerUserId(), ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(),
+                teacherReferrerUserId, ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(),
                 now, userLookup), command.actorId(), now);
+        var stored = documentStorage.store(new ApplicationDocumentStorageRequest(application.id(), command.fileName(),
+                command.contentType(), command.fileSize(), command.content()));
+        application.addDocument(stored.fileName(), stored.fileUrl(), stored.contentType(), stored.size(),
+                ApplicationDocumentType.PROPOSAL, command.actorId(), now);
+        application.sendOnCreate(command.actorId(), now, lifecyclePolicy);
         return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
+    }
+
+    private UUID normalizeTeacherReferrer(CreateProjectApplicationCommand command, ApplicationOriginType originType) {
+        if (originType != ApplicationOriginType.TEACHER_REFERRAL) {
+            if (command.teacherReferrerUserId() != null) {
+                throw new BusinessException("APPLICATION_TEACHER_NOT_ALLOWED", "Teacher referrer is only allowed for teacher referrals");
+            }
+            return null;
+        }
+        UUID teacherReferrerUserId = command.teacherReferrerUserId() == null
+                ? command.actorId()
+                : command.teacherReferrerUserId();
+        if (!teacherReferrerUserId.equals(command.actorId())) {
+            throw new BusinessException("APPLICATION_TEACHER_ACTOR_MISMATCH", "Teacher referral must be submitted by the teacher referrer");
+        }
+        ApplicationUseCaseSupport.ensureTeacher(teacherReferrerUserId, userLookup);
+        return teacherReferrerUserId;
     }
 }

@@ -92,6 +92,21 @@ public class ProjectApplication {
         touch(actorId, now);
     }
 
+    public void sendOnCreate(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
+        ensureApplicant(actorId);
+        ensureHasMembers();
+        ensureHasProposalDocument();
+        if (status == ApplicationStatus.DRAFT) {
+            lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.SUBMITTED);
+            this.status = ApplicationStatus.SUBMITTED;
+        } else if (status != ApplicationStatus.PRE_SELECTED) {
+            throw new BusinessException("APPLICATION_INVALID_STATUS_TRANSITION",
+                    "Application cannot be submitted from status " + status);
+        }
+        this.submittedAt = now;
+        touch(actorId, now);
+    }
+
     public void markUnderReview(UUID reviewerId, String comments, Integer score, Instant now,
                                 ApplicationLifecyclePolicy lifecyclePolicy) {
         lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.UNDER_REVIEW);

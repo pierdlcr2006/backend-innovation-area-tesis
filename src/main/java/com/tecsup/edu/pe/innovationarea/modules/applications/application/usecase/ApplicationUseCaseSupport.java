@@ -9,6 +9,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.Applic
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationStatus;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 
+import java.io.InputStream;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,16 +26,54 @@ final class ApplicationUseCaseSupport {
         }
     }
 
+    static void ensureTeacher(UUID userId, ApplicationUserLookupPort userLookup) {
+        if (userId == null || !userLookup.existsActiveTeacherById(userId)) {
+            throw new BusinessException("APPLICATION_TEACHER_REQUIRED", "Teacher referral requires an active teacher user");
+        }
+    }
+
     static void ensureEventScope(ApplicationOriginType originType, UUID eventEditionId, UUID callId, UUID challengeId,
                                  ApplicationEventLookupPort eventLookup) {
-        if (eventEditionId != null && !eventLookup.existsEdition(eventEditionId)) {
-            throw new BusinessException("APPLICATION_EVENT_EDITION_NOT_FOUND", "Event edition does not exist");
+        if (eventEditionId == null) {
+            throw new BusinessException("APPLICATION_EVENT_EDITION_REQUIRED", "Application must belong to an event edition");
         }
-        if (originType == ApplicationOriginType.OPEN_CALL && !eventLookup.existsOpenCall(callId)) {
-            throw new BusinessException("APPLICATION_CALL_NOT_OPEN", "Call for applications does not exist or is not open");
+        String eventType = eventLookup.findOpenEditionEventType(eventEditionId).orElseThrow(() ->
+                new BusinessException("APPLICATION_EVENT_EDITION_NOT_FOUND", "Event edition does not exist or is not open"));
+        if (originType == ApplicationOriginType.OPEN_CALL) {
+            if (!"PITCH_COMPETITION".equals(eventType)) {
+                throw new BusinessException("APPLICATION_EVENT_TYPE_NOT_ALLOWED", "Open call applications are only allowed for Pitch Competition");
+            }
+            if (challengeId != null) {
+                throw new BusinessException("APPLICATION_CHALLENGE_NOT_ALLOWED", "Pitch Competition applications cannot include a challenge");
+            }
+            if (!eventLookup.existsOpenCallForEdition(callId, eventEditionId)) {
+                throw new BusinessException("APPLICATION_CALL_NOT_OPEN", "Call for applications does not exist, is not open or does not belong to the event edition");
+            }
+            return;
         }
-        if (originType == ApplicationOriginType.CHALLENGE && !eventLookup.existsOpenChallenge(challengeId)) {
-            throw new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "Challenge does not exist or is not open");
+        if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
+            if (!"PITCH_COMPETITION".equals(eventType)) {
+                throw new BusinessException("APPLICATION_EVENT_TYPE_NOT_ALLOWED", "Teacher referrals are only allowed for Pitch Competition");
+            }
+            if (callId != null || challengeId != null) {
+                throw new BusinessException("APPLICATION_SCOPE_NOT_ALLOWED", "Teacher referrals cannot include call or challenge ids");
+            }
+            return;
+        }
+        if (!"INNOVATION_CHALLENGE".equals(eventType)) {
+            throw new BusinessException("APPLICATION_EVENT_TYPE_NOT_ALLOWED", "Challenge applications are only allowed for Innovation Challenge");
+        }
+        if (callId != null) {
+            throw new BusinessException("APPLICATION_CALL_NOT_ALLOWED", "Innovation Challenge applications cannot include a call");
+        }
+        if (!eventLookup.existsOpenChallengeForEdition(challengeId, eventEditionId)) {
+            throw new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "Challenge does not exist, is not open or does not belong to the event edition");
+        }
+    }
+
+    static void ensureDocumentPresent(InputStream content, long size) {
+        if (content == null || size <= 0) {
+            throw new BusinessException("APPLICATION_EMPTY_DOCUMENT", "Application proposal document file is required");
         }
     }
 

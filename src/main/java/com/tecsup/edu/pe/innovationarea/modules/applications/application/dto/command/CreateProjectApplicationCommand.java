@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command;
 
+import java.io.InputStream;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,6 +18,10 @@ public record CreateProjectApplicationCommand(
         String careerCode,
         UUID teacherReferrerUserId,
         List<ApplicationMemberCommand> members,
+        String fileName,
+        String contentType,
+        long fileSize,
+        InputStream content,
         UUID actorId
 ) {
 }

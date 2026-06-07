@@ -1,12 +1,13 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ApplicationEventLookupPort {
 
-    boolean existsEdition(UUID editionId);
+    Optional<String> findOpenEditionEventType(UUID editionId);
 
-    boolean existsOpenCall(UUID callId);
+    boolean existsOpenCallForEdition(UUID callId, UUID editionId);
 
-    boolean existsOpenChallenge(UUID challengeId);
+    boolean existsOpenChallengeForEdition(UUID challengeId, UUID editionId);
 }
