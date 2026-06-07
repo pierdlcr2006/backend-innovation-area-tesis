@@ -6,7 +6,7 @@ import java.util.UUID;
 public record ChatSessionResponse(
         UUID id,
         UUID userId,
-        UUID projectId,
+        UUID applicationId,
         String title,
         String status,
         Instant createdAt,

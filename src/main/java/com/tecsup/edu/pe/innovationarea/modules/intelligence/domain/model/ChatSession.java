@@ -7,7 +7,7 @@ import java.util.UUID;
 public record ChatSession(
         UUID id,
         UUID userId,
-        UUID projectId,
+        UUID applicationId,
         String title,
         ChatSessionStatus status,
         Instant createdAt,
@@ -26,13 +26,13 @@ public record ChatSession(
         return create(userId, null, title, now);
     }
 
-    public static ChatSession create(UUID userId, UUID projectId, String title, Instant now) {
-        return new ChatSession(UUID.randomUUID(), userId, projectId, title, ChatSessionStatus.ACTIVE, now, now);
+    public static ChatSession create(UUID userId, UUID applicationId, String title, Instant now) {
+        return new ChatSession(UUID.randomUUID(), userId, applicationId, title, ChatSessionStatus.ACTIVE, now, now);
     }
 
     private static String normalizeTitle(String value) {
         if (value == null || value.isBlank()) {
-            return "Project intelligence chat";
+            return "Application intelligence chat";
         }
         String trimmed = value.trim();
         return trimmed.length() > 180 ? trimmed.substring(0, 180) : trimmed;

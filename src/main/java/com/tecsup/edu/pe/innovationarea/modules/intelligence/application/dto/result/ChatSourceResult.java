@@ -5,8 +5,8 @@ import java.util.UUID;
 
 public record ChatSourceResult(
         UUID chunkId,
-        UUID projectId,
-        String projectName,
+        UUID applicationId,
+        String applicationTitle,
         String sourceType,
         UUID sourceId,
         String sourceName,

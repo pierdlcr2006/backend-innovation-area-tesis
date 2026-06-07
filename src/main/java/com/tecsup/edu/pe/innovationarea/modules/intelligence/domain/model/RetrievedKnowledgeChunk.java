@@ -6,8 +6,8 @@ import java.util.UUID;
 
 public record RetrievedKnowledgeChunk(
         UUID id,
-        UUID projectId,
-        String projectName,
+        UUID applicationId,
+        String applicationTitle,
         KnowledgeSourceType sourceType,
         UUID sourceId,
         String sourceName,

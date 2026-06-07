@@ -5,5 +5,5 @@ import java.util.List;
 
 public interface ChatStreamingPort {
 
-    void stream(ProjectChatPrompt prompt, List<ProjectChatMedia> media, Consumer<String> onToken, Consumer<Throwable> onError, Runnable onComplete);
+    void stream(ApplicationChatPrompt prompt, List<ApplicationChatMedia> media, Consumer<String> onToken, Consumer<Throwable> onError, Runnable onComplete);
 }

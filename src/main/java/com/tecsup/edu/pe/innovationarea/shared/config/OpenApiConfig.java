@@ -24,7 +24,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("TECSUP Innovation Area API")
-                        .description("Enterprise backend API for Auth & Access Management, User Management, Innovation Projects, Teams & Collaboration, Events Management, Project Applications and Project Intelligence.")
+                        .description("Enterprise backend API for Auth & Access Management, User Management, Innovation Projects, Teams & Collaboration, Events Management, Project Applications and Application Intelligence.")
                         .version("v1")
                         .contact(new Contact()
                                 .name("TECSUP Innovation Area")
@@ -103,10 +103,10 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public GroupedOpenApi projectIntelligenceApiGroup() {
+    public GroupedOpenApi applicationIntelligenceApiGroup() {
         return GroupedOpenApi.builder()
-                .group("project-intelligence")
-                .displayName("Project Intelligence")
+                .group("application-intelligence")
+                .displayName("Application Intelligence")
                 .pathsToMatch("/v1/intelligence", "/v1/intelligence/**")
                 .build();
     }

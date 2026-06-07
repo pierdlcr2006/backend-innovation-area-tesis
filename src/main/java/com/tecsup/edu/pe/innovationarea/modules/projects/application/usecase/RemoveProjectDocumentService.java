@@ -8,7 +8,6 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageDeleteRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStoragePort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
-import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectKnowledgeCleanupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
@@ -32,16 +31,14 @@ public class RemoveProjectDocumentService implements RemoveProjectDocumentUseCas
 
     private final ProjectRepositoryPort projectRepository;
     private final ProjectDocumentStoragePort documentStorage;
-    private final ProjectKnowledgeCleanupPort knowledgeCleanup;
     private final UserLookupPort userLookup;
     private final ProjectAuditPort projectAudit;
     private final ProjectEventPublisherPort eventPublisher;
     private final Clock clock;
 
-    public RemoveProjectDocumentService(ProjectRepositoryPort projectRepository, ProjectDocumentStoragePort documentStorage, ProjectKnowledgeCleanupPort knowledgeCleanup, UserLookupPort userLookup, ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher, Clock clock) {
+    public RemoveProjectDocumentService(ProjectRepositoryPort projectRepository, ProjectDocumentStoragePort documentStorage, UserLookupPort userLookup, ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher, Clock clock) {
         this.projectRepository = projectRepository;
         this.documentStorage = documentStorage;
-        this.knowledgeCleanup = knowledgeCleanup;
         this.userLookup = userLookup;
         this.projectAudit = projectAudit;
         this.eventPublisher = eventPublisher;
@@ -56,7 +53,6 @@ public class RemoveProjectDocumentService implements RemoveProjectDocumentUseCas
                 .orElseThrow(() -> new ProjectNotFoundException(command.projectId()));
         var removedDocument = project.removeDocument(new DocumentId(command.documentId()), new UserId(command.actorId()), clock.instant());
         var saved = projectRepository.save(project);
-        knowledgeCleanup.deactivateDocumentChunks(saved.id().value(), command.documentId());
         registerDocumentStorageCleanup(saved.id().value(), removedDocument);
         projectAudit.recordProjectUpdated(saved.id().value(), command.actorId());
         eventPublisher.publishProjectChanged(saved.id().value(), "PROJECT_DOCUMENT_REMOVED");

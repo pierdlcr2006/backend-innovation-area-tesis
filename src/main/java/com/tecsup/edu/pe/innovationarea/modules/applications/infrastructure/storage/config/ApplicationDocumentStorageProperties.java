@@ -8,7 +8,8 @@ public record ApplicationDocumentStorageProperties(
         String rootPath,
         String publicBaseUrl,
         String bucket,
-        String keyPrefix
+        String keyPrefix,
+        long presignedUrlTtlMinutes
 ) {
 
     public ApplicationDocumentStorageProperties {
@@ -17,6 +18,7 @@ public record ApplicationDocumentStorageProperties(
         publicBaseUrl = publicBaseUrl == null || publicBaseUrl.isBlank() ? "/api/files/application-documents" : trimTrailingSlash(publicBaseUrl);
         bucket = bucket == null ? null : bucket.trim();
         keyPrefix = keyPrefix == null || keyPrefix.isBlank() ? "innovation-area" : trimSlashes(keyPrefix);
+        presignedUrlTtlMinutes = presignedUrlTtlMinutes <= 0 ? 10 : presignedUrlTtlMinutes;
     }
 
     private static String trimTrailingSlash(String value) {

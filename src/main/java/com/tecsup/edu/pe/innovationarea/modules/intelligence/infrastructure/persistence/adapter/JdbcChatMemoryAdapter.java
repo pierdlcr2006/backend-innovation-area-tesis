@@ -40,10 +40,10 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public ChatSession saveSession(ChatSession session) {
         jdbcTemplate.update("""
-                        INSERT INTO intelligence.chat_sessions (id, user_id, project_id, title, status, created_at, updated_at)
-                        VALUES (:id, :userId, :projectId, :title, :status, :createdAt, :updatedAt)
+                        INSERT INTO intelligence.chat_sessions (id, user_id, application_id, title, status, created_at, updated_at)
+                        VALUES (:id, :userId, :applicationId, :title, :status, :createdAt, :updatedAt)
                         ON CONFLICT (id) DO UPDATE SET
-                            project_id = EXCLUDED.project_id,
+                            application_id = EXCLUDED.application_id,
                             title = EXCLUDED.title,
                             status = EXCLUDED.status,
                             updated_at = EXCLUDED.updated_at
@@ -51,7 +51,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
                 new MapSqlParameterSource()
                         .addValue("id", session.id())
                         .addValue("userId", session.userId())
-                        .addValue("projectId", session.projectId())
+                        .addValue("applicationId", session.applicationId())
                         .addValue("title", session.title())
                         .addValue("status", session.status().name())
                         .addValue("createdAt", JdbcTimeParameter.timestamptz(session.createdAt()), JdbcTimeParameter.TIMESTAMPTZ)
@@ -63,7 +63,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public Optional<ChatSession> findSession(UUID sessionId) {
         var result = jdbcTemplate.query("""
-                        SELECT id, user_id, project_id, title, status, created_at, updated_at
+                        SELECT id, user_id, application_id, title, status, created_at, updated_at
                           FROM intelligence.chat_sessions
                          WHERE id = :id
                         """,
@@ -76,7 +76,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     @Override
     public List<ChatSession> listSessions(UUID userId) {
         return jdbcTemplate.query("""
-                        SELECT id, user_id, project_id, title, status, created_at, updated_at
+                        SELECT id, user_id, application_id, title, status, created_at, updated_at
                           FROM intelligence.chat_sessions
                          WHERE user_id = :userId
                          ORDER BY updated_at DESC
@@ -87,17 +87,17 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
     }
 
     @Override
-    public List<ChatSession> listSessionsByProjectId(UUID userId, UUID projectId) {
+    public List<ChatSession> listSessionsByApplicationId(UUID userId, UUID applicationId) {
         return jdbcTemplate.query("""
-                        SELECT id, user_id, project_id, title, status, created_at, updated_at
+                        SELECT id, user_id, application_id, title, status, created_at, updated_at
                           FROM intelligence.chat_sessions
                          WHERE user_id = :userId
-                           AND project_id = :projectId
+                           AND application_id = :applicationId
                          ORDER BY updated_at DESC
                         """,
                 new MapSqlParameterSource()
                         .addValue("userId", userId)
-                        .addValue("projectId", projectId),
+                        .addValue("applicationId", applicationId),
                 (rs, rowNum) -> mapSession(rs)
         );
     }
@@ -163,11 +163,11 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
         for (RetrievedKnowledgeChunk chunk : chunks) {
             jdbcTemplate.update("""
                             INSERT INTO intelligence.chat_retrieval_sources (
-                                id, message_id, chunk_id, project_id, project_name, source_type, source_id, source_name,
+                                id, message_id, chunk_id, application_id, application_title, source_type, source_id, source_name,
                                 submitted_by, submitted_by_name, submitted_at, page_number, chunk_index, score, snippet, metadata, created_at
                             )
                             VALUES (
-                                :id, :messageId, :chunkId, :projectId, :projectName, :sourceType, :sourceId, :sourceName,
+                                :id, :messageId, :chunkId, :applicationId, :applicationTitle, :sourceType, :sourceId, :sourceName,
                                 :submittedBy, :submittedByName, :submittedAt, :pageNumber, :chunkIndex, :score, :snippet,
                                 CAST(:metadata AS jsonb), :createdAt
                             )
@@ -176,8 +176,8 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
                             .addValue("id", UUID.randomUUID())
                             .addValue("messageId", assistantMessageId)
                             .addValue("chunkId", chunk.id())
-                            .addValue("projectId", chunk.projectId())
-                            .addValue("projectName", chunk.projectName())
+                            .addValue("applicationId", chunk.applicationId())
+                            .addValue("applicationTitle", chunk.applicationTitle())
                             .addValue("sourceType", chunk.sourceType().name())
                             .addValue("sourceId", chunk.sourceId())
                             .addValue("sourceName", chunk.sourceName())
@@ -198,7 +198,7 @@ public class JdbcChatMemoryAdapter implements ChatMemoryPort {
         return new ChatSession(
                 rs.getObject("id", UUID.class),
                 rs.getObject("user_id", UUID.class),
-                rs.getObject("project_id", UUID.class),
+                rs.getObject("application_id", UUID.class),
                 rs.getString("title"),
                 ChatSessionStatus.valueOf(rs.getString("status")),
                 instant(rs, "created_at"),

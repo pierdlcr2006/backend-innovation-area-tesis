@@ -39,7 +39,7 @@ public class GoogleGenAiEmbeddingAdapter implements EmbeddingGenerationPort {
         }
         return embed(Map.of(
                 "content", Map.of("parts", List.of(
-                        Map.of("text", "title: " + titleOrNone(title) + " | text: PDF document for project intelligence retrieval"),
+                        Map.of("text", "title: " + titleOrNone(title) + " | text: PDF document for application intelligence retrieval"),
                         Map.of("inline_data", Map.of(
                                 "mime_type", normalizePdfContentType(contentType),
                                 "data", Base64.getEncoder().encodeToString(content)

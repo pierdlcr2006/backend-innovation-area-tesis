@@ -16,7 +16,7 @@ public interface ChatMemoryPort {
 
     List<ChatSession> listSessions(UUID userId);
 
-    List<ChatSession> listSessionsByProjectId(UUID userId, UUID projectId);
+    List<ChatSession> listSessionsByApplicationId(UUID userId, UUID applicationId);
 
     ChatMessage saveMessage(ChatMessage message);
 

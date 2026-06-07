@@ -1,8 +1,8 @@
 package com.tecsup.edu.pe.innovationarea.modules.intelligence.infrastructure.chat;
 
 import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ChatStreamingPort;
-import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectChatPrompt;
-import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ProjectChatMedia;
+import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ApplicationChatPrompt;
+import com.tecsup.edu.pe.innovationarea.modules.intelligence.application.port.out.ApplicationChatMedia;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -26,7 +26,7 @@ public class SpringAiChatStreamingAdapter implements ChatStreamingPort {
     }
 
     @Override
-    public void stream(ProjectChatPrompt prompt, List<ProjectChatMedia> media, Consumer<String> onToken, Consumer<Throwable> onError, Runnable onComplete) {
+    public void stream(ApplicationChatPrompt prompt, List<ApplicationChatMedia> media, Consumer<String> onToken, Consumer<Throwable> onError, Runnable onComplete) {
         try {
             chatClient.prompt()
                     .system(prompt.systemPrompt())
@@ -58,11 +58,11 @@ public class SpringAiChatStreamingAdapter implements ChatStreamingPort {
         try {
             onError.accept(error);
         } catch (RuntimeException callbackException) {
-            log.warn("Project intelligence chat error callback failed. causeChain={}", causeChain(callbackException), callbackException);
+            log.warn("Application intelligence chat error callback failed. causeChain={}", causeChain(callbackException), callbackException);
         }
     }
 
-    private List<Media> media(List<ProjectChatMedia> media) {
+    private List<Media> media(List<ApplicationChatMedia> media) {
         if (media == null || media.isEmpty()) {
             return List.of();
         }
@@ -78,10 +78,10 @@ public class SpringAiChatStreamingAdapter implements ChatStreamingPort {
 
     private static String safeName(String value) {
         if (value == null || value.isBlank()) {
-            return "project-document-pdf";
+            return "application-document-pdf";
         }
         String sanitized = value.replaceAll("[^a-zA-Z0-9 ._()\\[\\]-]", " ").replaceAll("\\s+", " ").trim();
-        return sanitized.isBlank() ? "project-document-pdf" : sanitized;
+        return sanitized.isBlank() ? "application-document-pdf" : sanitized;
     }
 
     private static String causeChain(Throwable error) {

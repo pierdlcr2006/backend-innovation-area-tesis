@@ -10,7 +10,7 @@ Los modulos implementados actualmente son:
 - **Teams & Collaboration**
 - **Events Management**
 - **Project Applications**
-- **Project Intelligence**
+- **Application Intelligence**
 
 Todos siguen Spring Boot 3.5, Java 21, PostgreSQL, Redis, Flyway, arquitectura hexagonal, Clean Architecture y monolito modular enterprise.
 
@@ -235,12 +235,12 @@ En `applications`, responsable de orquestar casos de uso:
 
 En `intelligence`, responsable de orquestar casos de uso RAG:
 
-- `StartProjectIntelligenceChatService`
-- `ListProjectIntelligenceChatSessionsService`
-- `ListProjectIntelligenceChatMessagesService`
-- `StreamProjectIntelligenceChatService`
-- `ReindexProjectKnowledgeService`
-- `ListProjectKnowledgeChunksService`
+- `StartApplicationIntelligenceChatService`
+- `ListApplicationIntelligenceChatSessionsService`
+- `ListApplicationIntelligenceChatMessagesService`
+- `StreamApplicationIntelligenceChatService`
+- `ReindexApplicationKnowledgeService`
+- `ListApplicationKnowledgeChunksService`
 
 Define puertos de entrada y salida:
 
@@ -1925,11 +1925,10 @@ el backend realiza tres acciones coordinadas:
 
 ```text
 1. Elimina la fila de projects.project_documents mediante el agregado Project.
-2. Desactiva los chunks activos del documento en intelligence.project_knowledge_chunks.
-3. Borra el objeto fisico del storage configurado, local o S3, despues del commit de base de datos.
+2. Borra el objeto fisico del storage configurado, local o S3, despues del commit de base de datos.
 ```
 
-Los chunks historicos quedan con `active = false` para que el chat ya no los recupere, pero se conserva trazabilidad para auditoria y conversaciones pasadas. Si el borrado fisico del storage falla despues del commit, el backend registra un warning para futuro retry/outbox sin revertir la eliminacion ya confirmada en PostgreSQL.
+La IA ya no indexa documentos del modulo Projects. El conocimiento RAG vive sobre postulaciones en `applications.application_documents` e `intelligence.application_knowledge_chunks`. Si el borrado fisico del storage falla despues del commit, el backend registra un warning para futuro retry/outbox sin revertir la eliminacion ya confirmada en PostgreSQL.
 
 ### Evaluaciones
 
@@ -2919,9 +2918,9 @@ redis: localhost:6379
 backend: localhost:8080
 ```
 
-## Project Intelligence
+## Application Intelligence
 
-Modulo enterprise para asistencia IA sobre proyectos de innovacion. Sigue la misma arquitectura hexagonal que los demas modulos:
+Modulo enterprise para asistencia IA sobre postulaciones de innovacion. Sigue la misma arquitectura hexagonal que los demas modulos:
 
 ```text
 modules/intelligence
@@ -2934,7 +2933,7 @@ modules/intelligence
 │   ├── chat
 │   ├── embedding
 │   ├── persistence
-│   ├── project
+│   ├── application
 │   └── prompt
 └── presentation
     └── rest
@@ -2944,10 +2943,10 @@ modules/intelligence
 
 - Crea sesiones de chat por usuario autenticado.
 - Guarda memoria conversacional en PostgreSQL.
-- Inyecta contexto base del proyecto en sesiones project-scoped: nombre, descripcion, resumen ejecutivo, sede, carrera, linea de innovacion e inventario de documentos registrados.
-- Reindexa conocimiento de proyectos en pgvector.
+- Inyecta contexto base de la postulacion en sesiones application-scoped: titulo, problema, solucion, impacto esperado, evento/convocatoria/reto, sede, carrera, linea de innovacion, integrantes y documentos registrados.
+- Reindexa conocimiento de postulaciones en pgvector.
 - Usa Gemini Embedding 2 para generar embeddings.
-- Divide PDFs registrados en paginas y vectoriza cada pagina como entrada multimodal, sin Apache Tika.
+- Divide PDFs registrados en postulaciones por paginas y vectoriza cada pagina como entrada multimodal, sin Apache Tika.
 - Adjunta al `ChatClient` solo las paginas PDF recuperadas por similitud, no el PDF completo por defecto.
 - Usa Spring AI `ChatClient` para responder en streaming.
 - Devuelve fuentes usadas por cada respuesta.
@@ -2961,26 +2960,31 @@ GET  /api/v1/intelligence/chat/sessions
 GET  /api/v1/intelligence/chat/sessions/{sessionId}/messages
 POST /api/v1/intelligence/chat/sessions/{sessionId}/messages/stream
 
-POST /api/v1/intelligence/projects/{projectId}/chat/sessions
-GET  /api/v1/intelligence/projects/{projectId}/chat/sessions
+POST /api/v1/intelligence/applications/{applicationId}/chat/sessions
+GET  /api/v1/intelligence/applications/{applicationId}/chat/sessions
 
-POST /api/v1/intelligence/projects/{projectId}/knowledge/reindex
-GET  /api/v1/intelligence/projects/{projectId}/knowledge/chunks
+POST /api/v1/intelligence/applications/{applicationId}/knowledge/reindex
+GET  /api/v1/intelligence/applications/{applicationId}/knowledge/chunks
 ```
 
-Flujo recomendado para frontend por proyecto:
+Flujo recomendado para frontend por postulacion:
 
 ```text
-1. Entrar al detalle de un proyecto.
-2. Crear o listar sesiones del usuario para ese proyecto:
-   POST /api/v1/intelligence/projects/{projectId}/chat/sessions
-   GET  /api/v1/intelligence/projects/{projectId}/chat/sessions
-3. Enviar preguntas a la sesion:
+1. Entrar al detalle de una postulacion.
+2. Verificar que la postulacion tenga conocimiento indexado:
+   GET  /api/v1/intelligence/applications/{applicationId}/knowledge/chunks
+3. Si no hay chunks activos, un usuario autorizado debe ejecutar:
+   POST /api/v1/intelligence/applications/{applicationId}/knowledge/reindex
+4. Crear o listar sesiones del usuario para esa postulacion:
+   POST /api/v1/intelligence/applications/{applicationId}/chat/sessions
+   GET  /api/v1/intelligence/applications/{applicationId}/chat/sessions
+5. Enviar preguntas a la sesion:
    POST /api/v1/intelligence/chat/sessions/{sessionId}/messages/stream
-4. El backend usa el projectId guardado en intelligence.chat_sessions y consulta solo vectores de ese proyecto.
+6. El backend usa el applicationId guardado en intelligence.chat_sessions y consulta solo vectores de esa postulacion.
 ```
 
-En sesiones contextualizadas por proyecto, el frontend ya no necesita mandar `projectId` en cada mensaje. El `projectId` del body se mantiene solo para el chat global legacy y se rechaza si intenta contradecir el scope guardado en la sesion.
+En sesiones contextualizadas por postulacion, el frontend ya no necesita mandar `applicationId` en cada mensaje. El `applicationId` del body se mantiene solo para el chat global y se rechaza si intenta contradecir el scope guardado en la sesion.
+Si se intenta crear una sesion scoped o preguntar sobre una postulacion sin chunks activos, el backend responde `AI_APPLICATION_NOT_INDEXED`. Esto evita abrir chats que no tienen evidencia RAG disponible.
 
 El endpoint streaming devuelve Server-Sent Events:
 
@@ -2996,7 +3000,7 @@ event: error
 ### Permisos
 
 ```text
-AI_PROJECT_CHAT
+AI_APPLICATION_CHAT
 AI_KNOWLEDGE_READ
 AI_KNOWLEDGE_INDEX
 ```
@@ -3021,7 +3025,7 @@ AI_CHAT_MEMORY_WINDOW=8
 AI_MAX_CONTEXT_CHUNKS=8
 AI_MAX_PDF_MEDIA_PER_QUESTION=3
 AI_SIMILARITY_THRESHOLD=0.7
-PROJECT_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES=10
+APPLICATION_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES=10
 ```
 
 Los prompts no estan hardcodeados en services. Se leen desde YAML:
@@ -3036,15 +3040,15 @@ intelligence:
 
 ### Flujo RAG
 
-1. Un usuario con `AI_KNOWLEDGE_INDEX` ejecuta reindex sobre un proyecto.
-2. El backend toma el expediente IA del proyecto: linea de innovacion, documentos registrados e integrantes activos.
+1. Un usuario con `AI_KNOWLEDGE_INDEX` ejecuta reindex sobre una postulacion.
+2. El backend toma el expediente IA de la postulacion: perfil de postulacion, documento de propuesta, integrantes registrados y linea de innovacion.
 3. Las fuentes textuales se dividen en chunks.
-4. Los PDFs del proyecto se leen desde storage local o S3, se dividen por paginas y cada pagina se vectoriza con Gemini Embedding 2 usando `application/pdf`.
+4. Los PDFs de la postulacion se leen desde storage local o S3, se dividen por paginas y cada pagina se vectoriza con Gemini Embedding 2 usando `application/pdf`.
 5. Cada chunk textual y cada pagina PDF multimodal se guarda en pgvector.
-6. Los chunks se guardan en `intelligence.project_knowledge_chunks` con metadata institucional: proyecto, fuente, usuario, fechas, sede y linea de innovacion.
-7. El usuario crea una sesion de chat global o una sesion contextualizada a un proyecto.
-8. Si la sesion tiene `project_id`, cada pregunta consulta pgvector filtrando estrictamente por ese proyecto.
-9. El backend obtiene el contexto base del proyecto, vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y fuentes recuperadas.
+6. Los chunks se guardan en `intelligence.application_knowledge_chunks` con metadata institucional: postulacion, fuente, usuario, fechas, sede y linea de innovacion.
+7. El usuario crea una sesion de chat global o una sesion contextualizada a una postulacion.
+8. Si la sesion tiene `application_id`, cada pregunta consulta pgvector filtrando estrictamente por esa postulacion.
+9. El backend obtiene el contexto base de la postulacion, vectoriza la pregunta, consulta pgvector y arma el prompt con memoria reciente y fuentes recuperadas.
 10. El backend envia al LLM los chunks recuperados por similitud y, si hay paginas PDF relevantes, adjunta solo esas paginas hasta `AI_MAX_PDF_MEDIA_PER_QUESTION`.
 11. Spring AI transmite la respuesta token por token.
 12. Al final se emiten las fuentes y se guarda la respuesta con trazabilidad en PostgreSQL.
