@@ -30,6 +30,32 @@ public class JdbcApplicationEventLookupAdapter implements ApplicationEventLookup
     }
 
     @Override
+    public Optional<UUID> findActiveOpenCallIdForEdition(UUID editionId) {
+        return jdbcTemplate.query("""
+                SELECT id
+                  FROM events.calls_for_applications
+                 WHERE edition_id = ?
+                   AND status = 'OPEN'
+                   AND ? BETWEEN start_date AND end_date
+                 ORDER BY created_at DESC
+                 LIMIT 1
+                """, rs -> rs.next() ? Optional.of(rs.getObject("id", UUID.class)) : Optional.empty(),
+                editionId, LocalDate.now());
+    }
+
+    @Override
+    public Optional<UUID> findOpenChallengeIdForEdition(UUID editionId) {
+        return jdbcTemplate.query("""
+                SELECT id
+                  FROM events.challenges
+                 WHERE edition_id = ?
+                   AND status = 'OPEN'
+                 ORDER BY created_at DESC
+                 LIMIT 1
+                """, rs -> rs.next() ? Optional.of(rs.getObject("id", UUID.class)) : Optional.empty(), editionId);
+    }
+
+    @Override
     public boolean existsOpenCallForEdition(UUID callId, UUID editionId) {
         Boolean exists = jdbcTemplate.queryForObject("""
                 SELECT EXISTS(

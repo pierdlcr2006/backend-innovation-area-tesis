@@ -32,8 +32,8 @@ final class ApplicationUseCaseSupport {
         }
     }
 
-    static void ensureEventScope(ApplicationOriginType originType, UUID eventEditionId, UUID callId, UUID challengeId,
-                                 ApplicationEventLookupPort eventLookup) {
+    static ApplicationEventScope resolveEventScope(ApplicationOriginType originType, UUID eventEditionId, UUID callId,
+                                                   UUID challengeId, ApplicationEventLookupPort eventLookup) {
         if (eventEditionId == null) {
             throw new BusinessException("APPLICATION_EVENT_EDITION_REQUIRED", "Application must belong to an event edition");
         }
@@ -46,10 +46,14 @@ final class ApplicationUseCaseSupport {
             if (challengeId != null) {
                 throw new BusinessException("APPLICATION_CHALLENGE_NOT_ALLOWED", "Pitch Competition applications cannot include a challenge");
             }
-            if (!eventLookup.existsOpenCallForEdition(callId, eventEditionId)) {
+            UUID resolvedCallId = callId == null
+                    ? eventLookup.findActiveOpenCallIdForEdition(eventEditionId).orElseThrow(() ->
+                    new BusinessException("APPLICATION_CALL_NOT_OPEN", "No open call is active for this Pitch Competition edition"))
+                    : callId;
+            if (!eventLookup.existsOpenCallForEdition(resolvedCallId, eventEditionId)) {
                 throw new BusinessException("APPLICATION_CALL_NOT_OPEN", "Call for applications does not exist, is not open or does not belong to the event edition");
             }
-            return;
+            return new ApplicationEventScope(resolvedCallId, null);
         }
         if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
             if (!"PITCH_COMPETITION".equals(eventType)) {
@@ -58,7 +62,7 @@ final class ApplicationUseCaseSupport {
             if (callId != null || challengeId != null) {
                 throw new BusinessException("APPLICATION_SCOPE_NOT_ALLOWED", "Teacher referrals cannot include call or challenge ids");
             }
-            return;
+            return new ApplicationEventScope(null, null);
         }
         if (!"INNOVATION_CHALLENGE".equals(eventType)) {
             throw new BusinessException("APPLICATION_EVENT_TYPE_NOT_ALLOWED", "Challenge applications are only allowed for Innovation Challenge");
@@ -66,9 +70,17 @@ final class ApplicationUseCaseSupport {
         if (callId != null) {
             throw new BusinessException("APPLICATION_CALL_NOT_ALLOWED", "Innovation Challenge applications cannot include a call");
         }
-        if (!eventLookup.existsOpenChallengeForEdition(challengeId, eventEditionId)) {
+        UUID resolvedChallengeId = challengeId == null
+                ? eventLookup.findOpenChallengeIdForEdition(eventEditionId).orElseThrow(() ->
+                new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "No open challenge is active for this Innovation Challenge edition"))
+                : challengeId;
+        if (!eventLookup.existsOpenChallengeForEdition(resolvedChallengeId, eventEditionId)) {
             throw new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "Challenge does not exist, is not open or does not belong to the event edition");
         }
+        return new ApplicationEventScope(null, resolvedChallengeId);
+    }
+
+    record ApplicationEventScope(UUID callId, UUID challengeId) {
     }
 
     static void ensureDocumentPresent(InputStream content, long size) {

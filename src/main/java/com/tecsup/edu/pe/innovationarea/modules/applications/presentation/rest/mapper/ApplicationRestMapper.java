@@ -13,7 +13,9 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.res
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ApplicationMemberRequest;
-import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateProjectApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateInnovationChallengeApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchOpenCallApplicationRequest;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreatePitchTeacherReferralApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationDocumentResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberResponse;
@@ -29,19 +31,46 @@ import java.util.UUID;
 
 public final class ApplicationRestMapper {
 
+    private static final String OPEN_CALL = "OPEN_CALL";
+    private static final String TEACHER_REFERRAL = "TEACHER_REFERRAL";
+    private static final String CHALLENGE = "CHALLENGE";
+
     private ApplicationRestMapper() {
     }
 
-    public static CreateProjectApplicationCommand toCommand(CreateProjectApplicationRequest request, MultipartFile file,
-                                                            UUID actorId) {
+    public static CreateProjectApplicationCommand toCommand(CreatePitchOpenCallApplicationRequest request,
+                                                            UUID editionId, MultipartFile file, UUID actorId) {
+        return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
+                OPEN_CALL, editionId, null, null, null,
+                request.campusCode(), request.careerCode(), null, request.members(), file, actorId);
+    }
+
+    public static CreateProjectApplicationCommand toCommand(CreatePitchTeacherReferralApplicationRequest request,
+                                                            UUID editionId, MultipartFile file, UUID actorId) {
+        return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
+                TEACHER_REFERRAL, editionId, null, null, null,
+                request.campusCode(), request.careerCode(), actorId, request.members(), file, actorId);
+    }
+
+    public static CreateProjectApplicationCommand toCommand(CreateInnovationChallengeApplicationRequest request,
+                                                            UUID editionId, MultipartFile file, UUID actorId) {
+        return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
+                CHALLENGE, editionId, null, null, null,
+                request.campusCode(), request.careerCode(), null, request.members(), file, actorId);
+    }
+
+    private static CreateProjectApplicationCommand toCreateCommand(String title, String problem, String solution,
+                                                                   String expectedImpact, String originType,
+                                                                   UUID eventEditionId, UUID callId, UUID challengeId,
+                                                                   String innovationLineCode, String campusCode,
+                                                                   String careerCode, UUID teacherReferrerUserId,
+                                                                   List<ApplicationMemberRequest> members,
+                                                                   MultipartFile file, UUID actorId) {
         try {
-            return new CreateProjectApplicationCommand(request.title(), request.problem(), request.solution(),
-                    request.expectedImpact(), request.originType(), request.eventEditionId(), request.callId(),
-                    request.challengeId(), request.innovationLineCode(), request.campusCode(), request.careerCode(),
-                    request.teacherReferrerUserId(), toMemberCommands(request.members()),
-                    file == null ? null : file.getOriginalFilename(),
-                    file == null ? null : file.getContentType(),
-                    file == null ? 0 : file.getSize(),
+            return new CreateProjectApplicationCommand(title, problem, solution, expectedImpact, originType,
+                    eventEditionId, callId, challengeId, innovationLineCode, campusCode, careerCode,
+                    teacherReferrerUserId, toMemberCommands(members), file == null ? null : file.getOriginalFilename(),
+                    file == null ? null : file.getContentType(), file == null ? 0 : file.getSize(),
                     file == null ? null : file.getInputStream(), actorId);
         } catch (IOException exception) {
             throw new IllegalArgumentException("Application document could not be read", exception);

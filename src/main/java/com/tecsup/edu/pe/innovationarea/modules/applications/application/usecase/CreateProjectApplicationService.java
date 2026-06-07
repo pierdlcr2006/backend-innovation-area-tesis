@@ -49,11 +49,11 @@ public class CreateProjectApplicationService implements CreateProjectApplication
         ApplicationUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var originType = ApplicationUseCaseSupport.parseOriginType(command.originType());
         UUID teacherReferrerUserId = normalizeTeacherReferrer(command, originType);
-        ApplicationUseCaseSupport.ensureEventScope(originType, command.eventEditionId(), command.callId(),
+        var eventScope = ApplicationUseCaseSupport.resolveEventScope(originType, command.eventEditionId(), command.callId(),
                 command.challengeId(), eventLookup);
         var now = clock.instant();
         var application = ProjectApplication.create(command.title(), command.problem(), command.solution(),
-                command.expectedImpact(), originType, command.eventEditionId(), command.callId(), command.challengeId(),
+                command.expectedImpact(), originType, command.eventEditionId(), eventScope.callId(), eventScope.challengeId(),
                 command.innovationLineCode(), command.campusCode(), command.careerCode(), command.actorId(),
                 teacherReferrerUserId, ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(),
                 now, userLookup), command.actorId(), now);

@@ -7,6 +7,10 @@ public interface ApplicationEventLookupPort {
 
     Optional<String> findOpenEditionEventType(UUID editionId);
 
+    Optional<UUID> findActiveOpenCallIdForEdition(UUID editionId);
+
+    Optional<UUID> findOpenChallengeIdForEdition(UUID editionId);
+
     boolean existsOpenCallForEdition(UUID callId, UUID editionId);
 
     boolean existsOpenChallengeForEdition(UUID challengeId, UUID editionId);

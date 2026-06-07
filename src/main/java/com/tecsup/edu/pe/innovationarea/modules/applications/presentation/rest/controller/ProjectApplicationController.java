@@ -1,12 +1,10 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.controller;
 
-import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.CreateProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.WithdrawProjectApplicationUseCase;
-import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.CreateProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationSummaryResponse;
@@ -19,8 +17,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,9 +26,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -42,20 +36,17 @@ import java.util.UUID;
 @Tag(name = "Project Applications", description = "Institutional project applications and proposal review workflow.")
 public class ProjectApplicationController {
 
-    private final CreateProjectApplicationUseCase createProjectApplicationUseCase;
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
     private final ReviewProjectApplicationUseCase reviewProjectApplicationUseCase;
     private final WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase;
 
-    public ProjectApplicationController(CreateProjectApplicationUseCase createProjectApplicationUseCase,
-                                        GetProjectApplicationUseCase getProjectApplicationUseCase,
+    public ProjectApplicationController(GetProjectApplicationUseCase getProjectApplicationUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
                                         ReviewProjectApplicationUseCase reviewProjectApplicationUseCase,
                                         WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase) {
-        this.createProjectApplicationUseCase = createProjectApplicationUseCase;
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
@@ -103,18 +94,6 @@ public class ProjectApplicationController {
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> get(@PathVariable UUID applicationId) {
         var result = getProjectApplicationUseCase.getById(applicationId);
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
-    }
-
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('APPLICATION_CREATE')")
-    @Operation(summary = "Submit project application with proposal document")
-    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> create(
-            @Valid @RequestPart("application") CreateProjectApplicationRequest request,
-            @RequestPart("file") MultipartFile file,
-            @AuthenticationPrincipal AuthenticatedUser actor
-    ) {
-        var result = createProjectApplicationUseCase.create(ApplicationRestMapper.toCommand(request, file, actor.id()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/review")

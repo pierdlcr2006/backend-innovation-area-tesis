@@ -484,7 +484,9 @@ Endpoints Project Applications:
 
 ```text
 GET    /api/v1/applications
-POST   /api/v1/applications                    multipart/form-data: application + file
+POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/open-call          multipart/form-data: application + file
+POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/teacher-referral   multipart/form-data: application + file
+POST   /api/v1/event-editions/{editionId}/applications/innovation-challenge                 multipart/form-data: application + file
 GET    /api/v1/applications/me
 GET    /api/v1/applications/{applicationId}
 
@@ -492,20 +494,22 @@ POST   /api/v1/applications/{applicationId}/review
 POST   /api/v1/applications/{applicationId}/withdraw
 ```
 
-El modulo `applications` recibe propuestas antes de que existan como proyectos formales. Toda postulacion debe estar asociada a una `EventEdition` abierta y debe enviarse con su documento de propuesta en el mismo request. Soporta tres variantes principales:
+El modulo `applications` recibe propuestas antes de que existan como proyectos formales. Toda postulacion debe estar asociada a una `EventEdition` abierta y debe enviarse con su documento de propuesta en el mismo request. El tipo de postulacion no se envia como campo libre: lo define el endpoint usado, y el backend igual valida contra `events` para evitar cruces incorrectos.
 
 ```text
-Pitch Competition abierto -> OPEN_CALL + eventEditionId + callId -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
-Pitch Competition referido -> TEACHER_REFERRAL + eventEditionId -> PRE_SELECTED -> ACCEPTED/REJECTED
-Innovation Challenge -> CHALLENGE + eventEditionId + challengeId -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
+Pitch Competition abierto -> OPEN_CALL + editionId(path) -> backend resuelve call activo -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
+Pitch Competition referido -> TEACHER_REFERRAL + editionId(path) -> PRE_SELECTED -> ACCEPTED/REJECTED
+Innovation Challenge -> CHALLENGE + editionId(path) -> backend resuelve challenge activo -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
 ```
 
 Reglas principales:
 
-- `eventEditionId` es obligatorio en toda postulacion.
-- `OPEN_CALL` solo aplica a ediciones de `PITCH_COMPETITION`, requiere `callId` abierto y no permite `challengeId`.
-- `TEACHER_REFERRAL` solo aplica a ediciones de `PITCH_COMPETITION`, no permite `callId` ni `challengeId`, y el usuario autenticado debe ser docente (`user_type = TEACHER` o rol `TEACHER`).
-- `CHALLENGE` solo aplica a ediciones de `INNOVATION_CHALLENGE`, requiere `challengeId` abierto y no permite `callId`.
+- `{editionId}` es obligatorio en el path de toda API de creacion de postulacion.
+- El body `application` no recibe `eventEditionId`; contiene solo datos propios de la propuesta.
+- `/pitch-competition/open-call` fija internamente `OPEN_CALL`, solo acepta ediciones `PITCH_COMPETITION` y resuelve automaticamente la convocatoria abierta/vigente de esa edicion.
+- `/pitch-competition/teacher-referral` fija internamente `TEACHER_REFERRAL`, solo acepta ediciones `PITCH_COMPETITION`, no usa convocatoria ni reto, y el usuario autenticado debe ser docente (`user_type = TEACHER` o rol `TEACHER`).
+- `/innovation-challenge` fija internamente `CHALLENGE`, solo acepta ediciones `INNOVATION_CHALLENGE` y resuelve automaticamente el reto abierto de esa edicion.
+- `callId`, `challengeId` e `innovationLineCode` no forman parte del request de creacion para el MVP. Se mantienen en la entidad como trazabilidad interna: `callId` y `challengeId` se calculan desde `events`; `innovationLineCode` puede asignarse luego durante revision o conversion a proyecto.
 - El archivo enviado en `file` se registra como documento `PROPOSAL` obligatorio.
 
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
@@ -516,9 +520,8 @@ Flujo recomendado para el frontend:
 1. Crear o seleccionar usuarios existentes desde User Management.
 2. Verificar que los perfiles de esos usuarios tengan DNI, celular, carrera y sede completos.
 3. Seleccionar la edicion del evento abierta.
-4. Si es Pitch Competition abierto, seleccionar su convocatoria (`callId`).
-5. Si es Innovation Challenge, seleccionar el reto/enunciado (`challengeId`).
-6. Enviar `POST /api/v1/applications` como multipart con `application` JSON y `file` propuesta.
+4. Enviar el endpoint especifico usando el `{editionId}` en el path, como multipart con `application` JSON y `file` propuesta.
+5. El backend valida si la edicion pertenece a `PITCH_COMPETITION` o `INNOVATION_CHALLENGE`, y resuelve la convocatoria/reto activo cuando corresponda.
 ```
 
 Los documentos de postulacion se almacenan por `ApplicationDocumentStoragePort`, con adapters local y S3 independientes de Projects. En dev se puede reutilizar el mismo bucket configurando:
