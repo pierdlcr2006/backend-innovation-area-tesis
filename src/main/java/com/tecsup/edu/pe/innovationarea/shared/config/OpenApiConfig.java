@@ -93,7 +93,12 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("project-applications")
                 .displayName("Project Applications")
-                .pathsToMatch("/v1/applications", "/v1/applications/**")
+                .pathsToMatch(
+                        "/v1/applications",
+                        "/v1/applications/**",
+                        "/v1/event-editions/{editionId}/applications",
+                        "/v1/event-editions/{editionId}/applications/**"
+                )
                 .build();
     }
 

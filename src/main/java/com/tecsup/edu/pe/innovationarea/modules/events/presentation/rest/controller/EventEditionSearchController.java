@@ -31,6 +31,38 @@ public class EventEditionSearchController {
         this.searchEventEditionsUseCase = searchEventEditionsUseCase;
     }
 
+    @GetMapping("/public")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List public event editions visible to participants")
+    public ResponseEntity<ApiResponse<PageResponse<EventEditionSummaryResponse>>> publicEditions(
+            @Parameter(description = "Event type", example = "PITCH_COMPETITION")
+            @RequestParam(required = false) String eventType,
+            @Parameter(description = "Edition period", example = "MID_YEAR")
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "startDate,asc") String sort
+    ) {
+        var result = searchEventEditionsUseCase.search(new SearchEventEditionsQuery(
+                null,
+                eventType,
+                null,
+                period,
+                year,
+                true,
+                false,
+                null,
+                null,
+                search,
+                page,
+                size,
+                sort
+        ));
+        return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toEditionSummaryResponse(result)));
+    }
+
     @GetMapping
     @PreAuthorize("hasAuthority('EVENT_READ')")
     @Operation(summary = "Search event editions with parent event details")

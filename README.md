@@ -2578,6 +2578,7 @@ Endpoint:
 
 ```text
 GET  /api/v1/event-editions
+GET  /api/v1/event-editions/public
 GET  /api/v1/events/{eventId}/editions
 POST /api/v1/events/{eventId}/editions
 PATCH /api/v1/events/{eventId}/editions/{editionId}/status
@@ -2585,7 +2586,9 @@ PATCH /api/v1/events/{eventId}/editions/{editionId}/status
 
 Una edicion representa una ejecucion concreta del evento, por ejemplo mitad de ano o fin de ano.
 
-`GET /api/v1/event-editions` es un read endpoint global para frontend. Devuelve ediciones paginadas con el evento padre incluido.
+`GET /api/v1/event-editions` es un read endpoint global para frontend administrativo. Devuelve ediciones paginadas con el evento padre incluido.
+
+`GET /api/v1/event-editions/public` es el endpoint recomendado para participantes autenticados. Internamente fuerza ediciones `OPEN`, eventos activos y excluye ediciones vencidas; acepta `eventType`, `period`, `year`, `search`, `page`, `size` y `sort`, pero no expone filtros administrativos de estado.
 
 Filtros:
 

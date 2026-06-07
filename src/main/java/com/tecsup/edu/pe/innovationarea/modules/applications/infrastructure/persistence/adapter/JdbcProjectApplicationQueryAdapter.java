@@ -33,29 +33,29 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 .addValue("limit", size)
                 .addValue("offset", page * size);
         String where = whereClause();
-        Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM applications.project_applications application " + where,
+        Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM applications.project_applications app " + where,
                 params, Long.class);
         List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
-                SELECT application.id, application.title, application.origin_type, application.status,
-                       application.event_edition_id, application.call_id, application.challenge_id,
-                       application.innovation_line_code, application.campus_code, application.career_code,
-                       application.applicant_user_id, application.teacher_referrer_user_id,
+                SELECT app.id, app.title, app.origin_type, app.status,
+                       app.event_edition_id, app.call_id, app.challenge_id,
+                       app.innovation_line_code, app.campus_code, app.career_code,
+                       app.applicant_user_id, app.teacher_referrer_user_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
-                       application.created_at, application.updated_at, application.submitted_at
-                  FROM applications.project_applications application
+                       app.created_at, app.updated_at, app.submitted_at
+                  FROM applications.project_applications app
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS member_count
                          FROM applications.application_members
                      GROUP BY application_id
-                       ) member_counts ON member_counts.application_id = application.id
+                       ) member_counts ON member_counts.application_id = app.id
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS document_count
                          FROM applications.application_documents
                      GROUP BY application_id
-                       ) document_counts ON document_counts.application_id = application.id
+                       ) document_counts ON document_counts.application_id = app.id
                 """ + where + """
-              ORDER BY application.created_at DESC
+              ORDER BY app.created_at DESC
                  LIMIT :limit OFFSET :offset
                 """, params, (rs, rowNum) -> toSummary(rs));
         long totalElements = total == null ? 0 : total;
@@ -69,39 +69,39 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
         var query = new SearchProjectApplicationsQuery(null, null, null, null, null, null, null, null, 0, MAX_PAGE_SIZE);
         var params = params(query).addValue("applicantUserId", applicantUserId);
         return jdbcTemplate.query("""
-                SELECT application.id, application.title, application.origin_type, application.status,
-                       application.event_edition_id, application.call_id, application.challenge_id,
-                       application.innovation_line_code, application.campus_code, application.career_code,
-                       application.applicant_user_id, application.teacher_referrer_user_id,
+                SELECT app.id, app.title, app.origin_type, app.status,
+                       app.event_edition_id, app.call_id, app.challenge_id,
+                       app.innovation_line_code, app.campus_code, app.career_code,
+                       app.applicant_user_id, app.teacher_referrer_user_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
-                       application.created_at, application.updated_at, application.submitted_at
-                  FROM applications.project_applications application
+                       app.created_at, app.updated_at, app.submitted_at
+                  FROM applications.project_applications app
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS member_count
                          FROM applications.application_members
                      GROUP BY application_id
-                       ) member_counts ON member_counts.application_id = application.id
+                       ) member_counts ON member_counts.application_id = app.id
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS document_count
                          FROM applications.application_documents
                      GROUP BY application_id
-                       ) document_counts ON document_counts.application_id = application.id
-                 WHERE application.applicant_user_id = :applicantUserId
-              ORDER BY application.created_at DESC
+                       ) document_counts ON document_counts.application_id = app.id
+                 WHERE app.applicant_user_id = :applicantUserId
+              ORDER BY app.created_at DESC
                 """, params, (rs, rowNum) -> toSummary(rs));
     }
 
     private static String whereClause() {
         return """
-                WHERE (:q IS NULL OR LOWER(application.title) LIKE :qLike OR LOWER(application.solution) LIKE :qLike)
-                  AND (:status IS NULL OR application.status = :status)
-                  AND (:originType IS NULL OR application.origin_type = :originType)
-                  AND (:eventEditionId IS NULL OR application.event_edition_id = :eventEditionId)
-                  AND (:callId IS NULL OR application.call_id = :callId)
-                  AND (:challengeId IS NULL OR application.challenge_id = :challengeId)
-                  AND (:campusCode IS NULL OR application.campus_code = :campusCode)
-                  AND (:innovationLineCode IS NULL OR application.innovation_line_code = :innovationLineCode)
+                WHERE (:q IS NULL OR LOWER(app.title) LIKE :qLike OR LOWER(app.solution) LIKE :qLike)
+                  AND (:status IS NULL OR app.status = :status)
+                  AND (:originType IS NULL OR app.origin_type = :originType)
+                  AND (:eventEditionId IS NULL OR app.event_edition_id = :eventEditionId)
+                  AND (:callId IS NULL OR app.call_id = :callId)
+                  AND (:challengeId IS NULL OR app.challenge_id = :challengeId)
+                  AND (:campusCode IS NULL OR app.campus_code = :campusCode)
+                  AND (:innovationLineCode IS NULL OR app.innovation_line_code = :innovationLineCode)
                 """;
     }
 
