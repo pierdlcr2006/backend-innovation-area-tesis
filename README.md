@@ -489,6 +489,7 @@ POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/teacher
 POST   /api/v1/event-editions/{editionId}/applications/innovation-challenge                 multipart/form-data: application + file
 GET    /api/v1/applications/me
 GET    /api/v1/event-editions/{editionId}/applications/me
+GET    /api/v1/event-editions/{editionId}/applications/member-candidates
 GET    /api/v1/applications/{applicationId}
 PATCH  /api/v1/applications/{applicationId}
 
@@ -516,6 +517,7 @@ Reglas principales:
 - El archivo enviado en `file` se registra como documento `PROPOSAL` obligatorio.
 - Para postulaciones propias de participante (`OPEN_CALL` y `CHALLENGE`), el backend bloquea una nueva postulacion a la misma edicion si el usuario ya tiene una postulacion activa en `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED` o `CONVERTED_TO_PROJECT`. El error de negocio es `APPLICATION_ALREADY_EXISTS`. No se aplica a `TEACHER_REFERRAL` porque un docente puede referir mas de un equipo.
 - `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status`; si no existe, `data` llega como `null`.
+- `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`SUPER_ADMIN`, `ADMIN`, `INNOVATION_ADMIN`, `INNOVATION_COORDINATOR`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
 - `PATCH /api/v1/applications/{applicationId}` permite corregir una postulacion propia solo cuando su estado es `SUBMITTED`. Si ya paso a `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` o `CONVERTED_TO_PROJECT`, el dominio responde `APPLICATION_NOT_EDITABLE`.
 
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
@@ -523,8 +525,8 @@ Mientras una postulacion esta en revision, sus integrantes viven como `Applicati
 Flujo recomendado para el frontend:
 
 ```text
-1. Crear o seleccionar usuarios existentes desde User Management.
-2. Verificar que los perfiles de esos usuarios tengan DNI, celular, carrera y sede completos.
+1. Buscar integrantes elegibles con `GET /api/v1/event-editions/{editionId}/applications/member-candidates?q=...`.
+2. Verificar que los perfiles devueltos tengan DNI, celular, carrera y sede completos.
 3. Seleccionar la edicion del evento abierta.
 4. Consultar `GET /api/v1/event-editions/{editionId}/applications/me` para saber si debe mostrar `Postular`, `Ver postulacion`, `En revision`, `Aceptada`, `Rechazada` o `Retirada`.
 5. Si no existe postulacion activa, enviar el endpoint especifico usando el `{editionId}` en el path, como multipart con `application` JSON y `file` propuesta.

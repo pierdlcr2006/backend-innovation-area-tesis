@@ -6,8 +6,10 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.com
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.SubmitProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UpdateProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UploadApplicationDocumentCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchApplicationMemberCandidatesQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationDocumentResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberCandidateResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationReviewResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
@@ -20,6 +22,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.d
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.UpdateProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationDocumentResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberCandidateResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationReviewResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
@@ -103,6 +106,12 @@ public final class ApplicationRestMapper {
                 campusCode, innovationLineCode, page, size);
     }
 
+    public static SearchApplicationMemberCandidatesQuery toMemberCandidateQuery(UUID editionId, UUID actorId, String q,
+                                                                                String campusCode, String careerCode,
+                                                                                int page, int size, String sort) {
+        return new SearchApplicationMemberCandidatesQuery(editionId, actorId, q, campusCode, careerCode, page, size, sort);
+    }
+
     public static UploadApplicationDocumentCommand toCommand(UUID applicationId, MultipartFile file, String documentType,
                                                             UUID actorId) {
         try {
@@ -141,6 +150,24 @@ public final class ApplicationRestMapper {
                 result.eventEditionId(), result.callId(), result.challengeId(), result.innovationLineCode(),
                 result.campusCode(), result.careerCode(), result.applicantUserId(), result.teacherReferrerUserId(),
                 result.memberCount(), result.documentCount(), result.createdAt(), result.updatedAt(), result.submittedAt());
+    }
+
+    public static PageResponse<ApplicationMemberCandidateResponse> toMemberCandidatePageResponse(PagedResult<ApplicationMemberCandidateResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(ApplicationRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
+    private static ApplicationMemberCandidateResponse toResponse(ApplicationMemberCandidateResult result) {
+        return new ApplicationMemberCandidateResponse(result.id(), result.fullName(), result.institutionalEmail(),
+                result.dni(), result.phone(), result.userType(), result.campusCode(), result.careerCode(),
+                result.areaCode(), result.photoUrl());
     }
 
     private static ApplicationMemberCommand toCommand(ApplicationMemberRequest request) {
