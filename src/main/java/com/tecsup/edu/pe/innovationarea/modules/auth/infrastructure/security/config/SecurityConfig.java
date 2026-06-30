@@ -44,7 +44,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/auth/login", "/v1/auth/refresh", "/v1/auth/oauth2/exchange", "/v1/auth/mfa/challenge/verify").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/auth/login", "/v1/auth/refresh", "/v1/auth/oauth2/exchange", "/v1/auth/mfa/challenge/verify", "/v1/auth/password/forgot", "/v1/auth/password/reset").permitAll()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error", "/error/**").permitAll()
                         .anyRequest().authenticated()
                 )

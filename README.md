@@ -374,6 +374,8 @@ POST /api/v1/auth/mfa/setup/verify
 POST /api/v1/auth/mfa/challenge/verify
 POST /api/v1/auth/mfa/disable
 POST /api/v1/auth/mfa/recovery-codes/regenerate
+POST /api/v1/auth/password/forgot
+POST /api/v1/auth/password/reset
 
 GET  /api/v1/users/me
 GET  /api/v1/access/permissions
@@ -2930,6 +2932,93 @@ Buenas practicas aplicadas:
 - Los challenges tienen expiracion y limite de intentos.
 - La verificacion MFA queda desacoplada de la emision JWT mediante `AuthTokenIssuer`.
 - Controllers no acceden a repositories ni contienen reglas de negocio.
+
+## Recuperacion De Contrasena Y AWS SES
+
+El flujo de recuperacion pertenece a **Auth & Access Management** porque cambia credenciales locales. No aplica a usuarios OAuth-only de Google.
+
+Arquitectura:
+
+```text
+PasswordRecoveryController
+-> RequestPasswordResetUseCase / ResetPasswordUseCase
+-> PasswordResetTokenRepositoryPort + EmailSenderPort
+-> JPA Persistence Adapter + SES/Log Email Adapter
+-> auth.password_reset_tokens
+```
+
+Endpoints:
+
+```http
+POST /api/v1/auth/password/forgot
+POST /api/v1/auth/password/reset
+```
+
+Flujo frontend:
+
+```text
+1. Usuario solicita recuperacion con su correo.
+2. Front llama POST /api/v1/auth/password/forgot.
+3. Backend siempre responde el mismo mensaje para evitar enumeracion de usuarios.
+4. Si el usuario local existe y esta activo, backend genera token de un solo uso y envia correo.
+5. Usuario abre el enlace del correo: FRONTEND_PASSWORD_RESET_URL?token=...
+6. Front muestra formulario de nueva contrasena.
+7. Front llama POST /api/v1/auth/password/reset con token y newPassword.
+8. Backend valida token, cambia contrasena y revoca sesiones activas.
+```
+
+Respuesta generica de `forgot`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Si el correo existe, enviaremos instrucciones de recuperacion."
+  }
+}
+```
+
+Variables:
+
+```bash
+MAIL_PROVIDER=log
+MAIL_FROM_EMAIL=no-reply@tecsup.edu.pe
+MAIL_FROM_NAME="TECSUP Innovacion"
+MAIL_REPLY_TO=innovation@tecsup.edu.pe
+AWS_REGION=us-east-1
+FRONTEND_PASSWORD_RESET_URL=http://localhost:5173/auth/reset-password
+AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES=15
+```
+
+Providers:
+
+```text
+MAIL_PROVIDER=log  -> dev/test, escribe el correo en logs y no usa AWS.
+MAIL_PROVIDER=ses  -> prod, envia correos usando Amazon SES SDK v2.
+```
+
+Configuracion AWS SES:
+
+```text
+1. Entrar a Amazon SES en la region configurada, por defecto us-east-1.
+2. Verificar identidad de dominio, recomendado tecsup.edu.pe, o correo individual para pruebas.
+3. Configurar DKIM en DNS con los registros que entrega SES.
+4. Configurar SPF y DMARC del dominio institucional.
+5. Si SES esta en Sandbox, verificar destinatarios de prueba o solicitar salida de Sandbox.
+6. Asignar permisos IAM al backend para ses:SendEmail y ses:SendRawEmail.
+7. En prod usar IAM Role si corre en AWS; en local usar AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY.
+```
+
+Politicas de seguridad:
+
+```text
+- Token raw solo viaja por correo.
+- En base de datos solo se guarda token_hash.
+- Token expira y es de un solo uso.
+- Forgot no revela si el correo existe.
+- Reset no cambia ni desactiva MFA.
+- Reset revoca refresh tokens y sesiones Redis activas.
+```
 
 ## Redis
 

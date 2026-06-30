@@ -80,6 +80,9 @@ auth:
     max-attempts: ${AUTH_MFA_MAX_ATTEMPTS:5}
     issuer: ${AUTH_MFA_ISSUER:TECSUP Innovation}
     encryption-key: ${AUTH_MFA_ENCRYPTION_KEY:dev-mfa-encryption-key-change-me-at-least-32}
+  password-reset:
+    frontend-reset-url: ${FRONTEND_PASSWORD_RESET_URL:http://localhost:5173/auth/reset-password}
+    token-ttl-minutes: ${AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES:15}
 
 projects:
   documents:
@@ -107,6 +110,12 @@ shared:
       bucket: ${AWS_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
       region: ${AWS_REGION:us-east-1}
       public-base-url: ${AWS_S3_PUBLIC_BASE_URL:}
+  mail:
+    provider: ${MAIL_PROVIDER:log}
+    from-email: ${MAIL_FROM_EMAIL:no-reply@tecsup.edu.pe}
+    from-name: ${MAIL_FROM_NAME:TECSUP Innovacion}
+    reply-to: ${MAIL_REPLY_TO:innovation@tecsup.edu.pe}
+    region: ${AWS_REGION:us-east-1}
 
 intelligence:
   embeddings:

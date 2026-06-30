@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -37,5 +38,10 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepositoryPor
     @Override
     public void revokeAllByUserId(UUID userId) {
         refreshTokenRepository.revokeAllByUserId(userId, Instant.now());
+    }
+
+    @Override
+    public Set<String> findActiveSessionIdsByUserId(UUID userId) {
+        return refreshTokenRepository.findActiveSessionIdsByUserId(userId, Instant.now());
     }
 }
