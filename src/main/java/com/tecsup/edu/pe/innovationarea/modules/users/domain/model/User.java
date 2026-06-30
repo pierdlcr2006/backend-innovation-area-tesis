@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.users.domain.model;
 
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.exception.InvalidUserStatusException;
+import com.tecsup.edu.pe.innovationarea.modules.users.domain.exception.RoleAssignmentNotAllowedException;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.AreaCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.users.domain.valueobject.CareerCode;
@@ -134,6 +135,17 @@ public class User {
             }
         }
         return permissions;
+    }
+
+    public void ensureCanRemoveRole(String roleCode) {
+        String normalizedRoleCode = Objects.requireNonNull(roleCode, "Role code is required").trim().toUpperCase();
+        boolean removesActiveRole = roles.stream()
+                .anyMatch(role -> role.active() && role.code().equalsIgnoreCase(normalizedRoleCode));
+        long activeRoleCount = roles.stream().filter(UserRole::active).count();
+
+        if (status == UserStatus.ACTIVE && removesActiveRole && activeRoleCount <= 1) {
+            throw new RoleAssignmentNotAllowedException("An active user must keep at least one active role");
+        }
     }
 
     public UserId id() {

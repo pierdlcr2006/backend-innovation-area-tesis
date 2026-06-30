@@ -10,6 +10,21 @@ import java.util.UUID;
 public class NoOpAccessAuditAdapter implements AccessAuditPort {
 
     @Override
+    public void recordRoleCreated(String roleCode, Set<String> permissions, UUID actorId) {
+        // Reserved for future institutional audit/outbox integration.
+    }
+
+    @Override
+    public void recordRoleUpdated(String roleCode, UUID actorId) {
+        // Reserved for future institutional audit/outbox integration.
+    }
+
+    @Override
+    public void recordRoleStatusChanged(String roleCode, boolean active, UUID actorId) {
+        // Reserved for future institutional audit/outbox integration.
+    }
+
+    @Override
     public void recordRolePermissionsUpdated(String roleCode, Set<String> permissions, UUID actorId) {
         // Reserved for future institutional audit/outbox integration.
     }

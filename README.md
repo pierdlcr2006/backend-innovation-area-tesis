@@ -185,6 +185,11 @@ En `auth`, responsable de orquestar casos de uso:
 - `OAuth2ExchangeService`
 - `RbacAuthorizationService`
 - `ListPermissionsService`
+- `CreateRoleService`
+- `UpdateRoleService`
+- `ChangeRoleStatusService`
+- `DeleteRoleService`
+- `UpdateRolePermissionsService`
 
 En `users`, responsable de orquestar casos de uso:
 
@@ -742,6 +747,59 @@ USER_DISABLE
 ROLE_READ
 ROLE_ASSIGN
 ```
+
+### Gestion de Roles y Permisos
+
+El modulo **Auth & Access Management** permite administrar roles institucionales sin exponer entidades internas ni mezclar responsabilidades con User Management.
+
+Endpoints principales:
+
+```http
+GET    /api/v1/access/permissions
+GET    /api/v1/access/roles
+GET    /api/v1/access/roles/{roleCode}
+POST   /api/v1/access/roles
+PUT    /api/v1/access/roles/{roleCode}
+PATCH  /api/v1/access/roles/{roleCode}/status
+DELETE /api/v1/access/roles/{roleCode}
+PUT    /api/v1/access/roles/{roleCode}/permissions
+```
+
+Reglas enterprise aplicadas:
+
+- Los roles se crean activos y con al menos un permiso activo.
+- El codigo del rol es inmutable; solo se editan nombre y descripcion.
+- `SUPER_ADMIN` no puede ser eliminado, desactivado ni modificar sus permisos desde API.
+- `DELETE /roles/{roleCode}` realiza borrado logico: `active = false`.
+- No se eliminan fisicamente relaciones historicas en `auth.user_roles` ni `auth.role_permissions`.
+- Si un rol es el unico rol activo de uno o mas usuarios activos, la desactivacion/eliminacion se bloquea.
+- Si el usuario tiene otros roles activos, la desactivacion procede y el usuario pierde solo los permisos efectivos de ese rol.
+- Al desactivar/eliminar un rol o reemplazar sus permisos, se revocan refresh tokens y sesiones Redis de usuarios activos afectados para que no conserven permisos antiguos en JWT.
+
+Ejemplo de creacion:
+
+```json
+{
+  "code": "PROJECT_REVIEWER",
+  "name": "Revisor de Proyectos",
+  "description": "Rol para revisar postulaciones y proyectos de innovacion.",
+  "permissions": [
+    "APPLICATION_REVIEW",
+    "APPLICATION_READ"
+  ]
+}
+```
+
+Para asignar el rol creado a un usuario se usan los endpoints de **User Roles**:
+
+```http
+GET    /api/v1/users/{userId}/roles
+POST   /api/v1/users/{userId}/roles
+DELETE /api/v1/users/{userId}/roles/{roleCode}
+```
+
+Importante: los permisos efectivos se calculan desde roles activos. Si un rol asignado queda inactivo, deja de aportar permisos al usuario.
+Si el usuario tenia una sesion activa y su rol/permisos fueron modificados, debera autenticarse nuevamente.
 
 Permisos usados por Innovation Projects:
 

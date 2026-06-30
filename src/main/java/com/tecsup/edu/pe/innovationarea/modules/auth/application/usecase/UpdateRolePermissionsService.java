@@ -28,11 +28,13 @@ public class UpdateRolePermissionsService implements UpdateRolePermissionsUseCas
     private final RoleRepositoryPort roleRepository;
     private final PermissionRepositoryPort permissionRepository;
     private final AccessAuditPort accessAudit;
+    private final RoleSessionRevocationService roleSessionRevocationService;
 
-    public UpdateRolePermissionsService(RoleRepositoryPort roleRepository, PermissionRepositoryPort permissionRepository, AccessAuditPort accessAudit) {
+    public UpdateRolePermissionsService(RoleRepositoryPort roleRepository, PermissionRepositoryPort permissionRepository, AccessAuditPort accessAudit, RoleSessionRevocationService roleSessionRevocationService) {
         this.roleRepository = roleRepository;
         this.permissionRepository = permissionRepository;
         this.accessAudit = accessAudit;
+        this.roleSessionRevocationService = roleSessionRevocationService;
     }
 
     @Override
@@ -62,6 +64,7 @@ public class UpdateRolePermissionsService implements UpdateRolePermissionsUseCas
                 permissionCodes.stream().map(PermissionCode::value).collect(Collectors.toCollection(LinkedHashSet::new)),
                 command.actorId()
         );
+        roleSessionRevocationService.revokeActiveSessionsByRole(roleCode);
         return AccessApplicationMapper.toResult(updated);
     }
 

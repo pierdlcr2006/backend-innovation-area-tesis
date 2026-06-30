@@ -31,11 +31,12 @@ public class RemoveRoleFromUserService implements RemoveRoleFromUserUseCase {
     @Override
     @Transactional
     public UserResult removeRole(RemoveRoleCommand command) {
-        userRepository.findById(command.userId()).orElseThrow(UserNotFoundException::new);
+        var user = userRepository.findById(command.userId()).orElseThrow(UserNotFoundException::new);
         String roleCode = command.roleCode().trim().toUpperCase();
         if (!roleLookup.existsByCode(roleCode)) {
             throw new RoleNotFoundException(roleCode);
         }
+        user.ensureCanRemoveRole(roleCode);
         userRoleRepository.removeRole(command.userId(), roleCode);
         userAudit.recordRoleRemoved(command.userId(), roleCode, command.actorId());
         return userRepository.findById(command.userId())
