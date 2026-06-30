@@ -73,6 +73,13 @@ auth:
   oauth2:
     frontend-callback-uri: ${FRONTEND_OAUTH2_CALLBACK_URI:http://localhost:5173/auth/oauth2/callback}
     failure-redirect-uri: ${FRONTEND_OAUTH2_FAILURE_URI:http://localhost:5173/auth/login}
+  mfa:
+    enabled: ${AUTH_MFA_ENABLED:true}
+    required-roles: ${AUTH_MFA_REQUIRED_ROLES:SUPER_ADMIN,ADMIN,INNOVATION_ADMIN}
+    challenge-ttl-minutes: ${AUTH_MFA_CHALLENGE_TTL_MINUTES:5}
+    max-attempts: ${AUTH_MFA_MAX_ATTEMPTS:5}
+    issuer: ${AUTH_MFA_ISSUER:TECSUP Innovation}
+    encryption-key: ${AUTH_MFA_ENCRYPTION_KEY:dev-mfa-encryption-key-change-me-at-least-32}
 
 projects:
   documents:

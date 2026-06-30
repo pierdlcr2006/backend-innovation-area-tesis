@@ -368,6 +368,12 @@ POST /api/v1/auth/refresh
 POST /api/v1/auth/logout
 GET  /api/v1/auth/me
 POST /api/v1/auth/oauth2/exchange
+GET  /api/v1/auth/mfa/status
+POST /api/v1/auth/mfa/setup
+POST /api/v1/auth/mfa/setup/verify
+POST /api/v1/auth/mfa/challenge/verify
+POST /api/v1/auth/mfa/disable
+POST /api/v1/auth/mfa/recovery-codes/regenerate
 
 GET  /api/v1/users/me
 GET  /api/v1/access/permissions
@@ -2842,6 +2848,88 @@ Se puede configurar con:
 ```bash
 AUTH_ALLOWED_EMAIL_DOMAINS=tecsup.edu.pe,tecsup.pe,gmail.com
 ```
+
+## MFA Para Usuarios Locales
+
+MFA se implementa dentro de **Auth & Access Management** y aplica al login tradicional email/password. Google OAuth2 conserva el MFA propio de la cuenta Google; el backend no duplica ese segundo factor para el login federado.
+
+Arquitectura:
+
+```text
+MfaController
+-> MFA Use Case
+-> MFA Repository / Crypto / TOTP Ports
+-> JPA Persistence Adapter + AES-GCM + HMAC TOTP Adapter
+-> auth.user_mfa_settings / auth.mfa_challenges / auth.mfa_recovery_codes
+```
+
+Tablas:
+
+```text
+auth.user_mfa_settings     configuracion TOTP por usuario
+auth.mfa_challenges        challenges temporales luego de password correcto
+auth.mfa_recovery_codes    codigos de recuperacion hasheados
+```
+
+Variables:
+
+```bash
+AUTH_MFA_ENABLED=true
+AUTH_MFA_REQUIRED_ROLES=SUPER_ADMIN,ADMIN,INNOVATION_ADMIN
+AUTH_MFA_CHALLENGE_TTL_MINUTES=5
+AUTH_MFA_MAX_ATTEMPTS=5
+AUTH_MFA_ISSUER="TECSUP Innovation"
+AUTH_MFA_ENCRYPTION_KEY="change-me-with-a-long-secret"
+```
+
+Flujo de activacion:
+
+```text
+1. Usuario local inicia sesion normalmente y obtiene JWT.
+2. Front llama GET /api/v1/auth/mfa/status para saber si MFA esta activo.
+3. Front llama POST /api/v1/auth/mfa/setup.
+4. Backend devuelve secret y otpauthUri para QR.
+5. Usuario escanea en Google Authenticator, Microsoft Authenticator, 1Password, etc.
+6. Front llama POST /api/v1/auth/mfa/setup/verify con codigo de 6 digitos.
+7. Backend activa MFA y devuelve recovery codes. Esos codigos solo se muestran una vez.
+```
+
+Flujo de login con MFA activo:
+
+```text
+1. Front llama POST /api/v1/auth/login con email/password.
+2. Si password es correcto y MFA esta activo, backend NO emite JWT todavia.
+3. Backend responde mfaRequired=true, mfaChallengeId y mfaExpiresAt.
+4. Front pide el codigo TOTP al usuario.
+5. Front llama POST /api/v1/auth/mfa/challenge/verify con challengeId y code.
+6. Backend verifica TOTP o recovery code y recien ahi emite accessToken + refreshToken.
+```
+
+Ejemplo de respuesta inicial cuando MFA esta activo:
+
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": null,
+    "refreshToken": null,
+    "tokenType": null,
+    "expiresIn": 0,
+    "user": null,
+    "mfaRequired": true,
+    "mfaChallengeId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "mfaExpiresAt": "2026-06-29T20:10:00Z"
+  }
+}
+```
+
+Buenas practicas aplicadas:
+
+- El secreto TOTP no se guarda en claro; se cifra con AES-GCM.
+- Los recovery codes no se guardan en claro; se almacenan hasheados con SHA-256.
+- Los challenges tienen expiracion y limite de intentos.
+- La verificacion MFA queda desacoplada de la emision JWT mediante `AuthTokenIssuer`.
+- Controllers no acceden a repositories ni contienen reglas de negocio.
 
 ## Redis
 

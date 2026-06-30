@@ -34,7 +34,10 @@ public final class AuthRestMapper {
                 result.refreshToken(),
                 result.tokenType(),
                 result.expiresIn(),
-                toResponse(result.user())
+                result.user() == null ? null : toResponse(result.user()),
+                result.mfaRequired(),
+                result.mfaChallengeId(),
+                result.mfaExpiresAt()
         );
     }
 

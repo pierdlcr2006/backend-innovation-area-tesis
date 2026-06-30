@@ -26,7 +26,7 @@ public class GoogleOAuth2LoginService implements GoogleOAuth2LoginUseCase {
     private final UserRepositoryPort userRepository;
     private final RoleRepositoryPort roleRepository;
     private final AuthCodeStorePort authCodeStore;
-    private final LoginService loginService;
+    private final AuthTokenIssuer authTokenIssuer;
     private final InstitutionalEmailPolicy emailPolicy;
     private final Clock clock;
     private final String frontendCallbackUri;
@@ -35,14 +35,14 @@ public class GoogleOAuth2LoginService implements GoogleOAuth2LoginUseCase {
             UserRepositoryPort userRepository,
             RoleRepositoryPort roleRepository,
             AuthCodeStorePort authCodeStore,
-            LoginService loginService,
+            AuthTokenIssuer authTokenIssuer,
             Clock clock,
             AuthApplicationProperties authProperties
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.authCodeStore = authCodeStore;
-        this.loginService = loginService;
+        this.authTokenIssuer = authTokenIssuer;
         this.emailPolicy = new InstitutionalEmailPolicy(authProperties.allowedEmailDomains());
         this.clock = clock;
         this.frontendCallbackUri = authProperties.oauth2().frontendCallbackUri();
@@ -58,7 +58,7 @@ public class GoogleOAuth2LoginService implements GoogleOAuth2LoginUseCase {
                 .orElseGet(() -> createGoogleUser(email, fullName, googleId));
         user.ensureCanAuthenticate();
 
-        AuthResult authResult = loginService.createAuthResult(user, ipAddress, userAgent);
+        AuthResult authResult = authTokenIssuer.issue(user, ipAddress, userAgent);
         String code = UUID.randomUUID().toString();
         authCodeStore.store(code, authResult, Duration.ofSeconds(60));
         return new OAuth2ExchangeResult(code, frontendCallbackUri + "?code=" + code);
