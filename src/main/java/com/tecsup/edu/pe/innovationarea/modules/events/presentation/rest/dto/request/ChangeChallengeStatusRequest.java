@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record ChangeChallengeStatusRequest(
         @Schema(
-                description = "Next challenge lifecycle status. Allowed transition: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
+                description = "Nuevo estado del reto. Transicion permitida: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
                 example = "OPEN",
                 allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"}
         )

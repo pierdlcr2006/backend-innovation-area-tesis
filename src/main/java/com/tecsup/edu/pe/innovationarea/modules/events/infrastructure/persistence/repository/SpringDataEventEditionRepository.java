@@ -10,5 +10,7 @@ public interface SpringDataEventEditionRepository extends JpaRepository<EventEdi
 
     boolean existsByEventIdAndYearAndPeriod(UUID eventId, int year, String period);
 
+    boolean existsByEventIdAndYearAndPeriodAndIdNot(UUID eventId, int year, String period, UUID id);
+
     List<EventEditionJpaEntity> findAllByEventIdOrderByYearDescStartDateDesc(UUID eventId);
 }

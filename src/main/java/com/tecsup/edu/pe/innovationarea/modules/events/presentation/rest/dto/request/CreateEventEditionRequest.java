@@ -10,18 +10,22 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateEventEditionRequest(
+        @Schema(description = "Nombre visible de la edicion.", example = "Pitch Competition 2026 - Mitad de ano")
         @NotBlank @Size(max = 180) String name,
+        @Schema(description = "Ano calendario de la edicion.", example = "2026")
         @Min(2020) @Max(2100) int year,
         @Schema(
-                description = "Institutional period for the event edition.",
+                description = "Periodo institucional de la edicion.",
                 example = "MID_YEAR",
                 allowableValues = {"MID_YEAR", "END_YEAR"}
         )
         @NotBlank @Size(max = 30) String period,
+        @Schema(description = "Fecha de inicio de la edicion.", example = "2026-06-01")
         @NotNull LocalDate startDate,
+        @Schema(description = "Fecha de fin de la edicion.", example = "2026-07-15")
         @NotNull LocalDate endDate,
         @Schema(
-                description = "Initial lifecycle status. Only DRAFT is allowed on creation; use PATCH /status for transitions.",
+                description = "Estado inicial del ciclo de vida. En creacion solo se permite DRAFT; para abrir o cerrar usar PATCH /status.",
                 example = "DRAFT",
                 allowableValues = {"DRAFT"}
         )

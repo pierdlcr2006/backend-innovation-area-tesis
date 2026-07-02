@@ -31,6 +31,11 @@ public class EventEditionPersistenceAdapter implements EventEditionRepositoryPor
     }
 
     @Override
+    public boolean existsByEventIdAndYearAndPeriodAndIdNot(UUID eventId, int year, EventPeriod period, UUID editionId) {
+        return editionRepository.existsByEventIdAndYearAndPeriodAndIdNot(eventId, year, period.name(), editionId);
+    }
+
+    @Override
     public List<EventEdition> findAllByEventId(UUID eventId) {
         return editionRepository.findAllByEventIdOrderByYearDescStartDateDesc(eventId).stream()
                 .map(EventPersistenceMapper::toDomain)

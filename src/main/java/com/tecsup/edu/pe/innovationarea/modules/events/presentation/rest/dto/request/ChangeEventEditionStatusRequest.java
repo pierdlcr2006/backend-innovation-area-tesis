@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record ChangeEventEditionStatusRequest(
         @Schema(
-                description = "Next event edition lifecycle status. Allowed transition: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
+                description = "Nuevo estado de la edicion. Transicion permitida: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
                 example = "OPEN",
                 allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"}
         )

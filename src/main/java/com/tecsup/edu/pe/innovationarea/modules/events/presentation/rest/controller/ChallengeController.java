@@ -29,7 +29,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions/{editionId}/challenges")
-@Tag(name = "Event Challenges", description = "Challenge statements for Innovation Challenge editions.")
+@Tag(name = "Retos De Eventos", description = "Retos definidos para ediciones de Innovation Challenge.")
 public class ChallengeController {
 
     private final ListChallengesUseCase listChallengesUseCase;
@@ -45,7 +45,7 @@ public class ChallengeController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('CHALLENGE_READ')")
-    @Operation(summary = "List challenges for an event edition")
+    @Operation(summary = "Listar retos de una edicion")
     public ResponseEntity<ApiResponse<List<ChallengeResponse>>> list(@PathVariable UUID editionId) {
         var result = listChallengesUseCase.listByEdition(editionId).stream()
                 .map(EventRestMapper::toResponse)
@@ -55,7 +55,7 @@ public class ChallengeController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('CHALLENGE_MANAGE')")
-    @Operation(summary = "Create event challenge")
+    @Operation(summary = "Crear reto de evento")
     public ResponseEntity<ApiResponse<ChallengeResponse>> create(@PathVariable UUID editionId,
                                                                  @Valid @RequestBody CreateChallengeRequest request,
                                                                  @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -65,7 +65,7 @@ public class ChallengeController {
 
     @PatchMapping("/{challengeId}/status")
     @PreAuthorize("hasAuthority('CHALLENGE_MANAGE')")
-    @Operation(summary = "Change challenge lifecycle status")
+    @Operation(summary = "Cambiar estado del reto")
     public ResponseEntity<ApiResponse<ChallengeResponse>> changeStatus(@PathVariable UUID editionId,
                                                                        @PathVariable UUID challengeId,
                                                                        @Valid @RequestBody ChangeChallengeStatusRequest request,

@@ -7,6 +7,8 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.C
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateChallengeCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateEventEditionCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateInnovationEventCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateEventEditionCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateInnovationEventCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
@@ -20,6 +22,8 @@ import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.req
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateChallengeRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateEventEditionRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateInnovationEventRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateEventEditionRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateInnovationEventRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionEventResponse;
@@ -39,9 +43,18 @@ public final class EventRestMapper {
         return new CreateInnovationEventCommand(request.type(), request.name(), request.description(), actorId);
     }
 
+    public static UpdateInnovationEventCommand toCommand(UUID eventId, UpdateInnovationEventRequest request, UUID actorId) {
+        return new UpdateInnovationEventCommand(eventId, request.name(), request.description(), request.active(), actorId);
+    }
+
     public static CreateEventEditionCommand toCommand(UUID eventId, CreateEventEditionRequest request, UUID actorId) {
         return new CreateEventEditionCommand(eventId, request.name(), request.year(), request.period(), request.startDate(),
                 request.endDate(), request.status(), actorId);
+    }
+
+    public static UpdateEventEditionCommand toCommand(UUID eventId, UUID editionId, UpdateEventEditionRequest request, UUID actorId) {
+        return new UpdateEventEditionCommand(eventId, editionId, request.name(), request.year(), request.period(),
+                request.startDate(), request.endDate(), actorId);
     }
 
     public static CreateCallForApplicationsCommand toCommand(UUID editionId, CreateCallForApplicationsRequest request, UUID actorId) {

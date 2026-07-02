@@ -35,6 +35,10 @@ public class InnovationEvent {
         return new InnovationEvent(UUID.randomUUID(), type, name, description, true, actorId, actorId, now, now);
     }
 
+    public InnovationEvent updateDetails(String name, String description, boolean active, UUID actorId, Instant now) {
+        return new InnovationEvent(id, type, name, description, active, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }
