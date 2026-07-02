@@ -17,4 +17,6 @@ public interface SpringDataUserManagementUserRepository extends JpaRepository<Us
     Optional<UserManagementUserJpaEntity> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    boolean existsByDni(String dni);
 }

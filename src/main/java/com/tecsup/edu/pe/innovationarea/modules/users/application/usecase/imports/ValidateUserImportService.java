@@ -85,12 +85,13 @@ public class ValidateUserImportService implements ValidateUserImportUseCase {
         UUID batchId = UUID.randomUUID();
         Instant now = clock.instant();
         Set<String> emailsInFile = new HashSet<>();
+        Set<String> dniInFile = new HashSet<>();
         List<UserImportRow> rows = new ArrayList<>();
         int validRows = 0;
         int invalidRows = 0;
 
         for (ParsedUserImportRow parsedRow : parsedRows) {
-            var validation = validateRow(parsedRow.data(), emailsInFile);
+            var validation = validateRow(parsedRow.data(), emailsInFile, dniInFile);
             UserImportRowStatus rowStatus = validation.errors().isEmpty() ? UserImportRowStatus.VALID : UserImportRowStatus.INVALID;
             if (rowStatus == UserImportRowStatus.VALID) {
                 validRows++;
@@ -147,7 +148,7 @@ public class ValidateUserImportService implements ValidateUserImportUseCase {
         }
     }
 
-    private RowValidation validateRow(UserImportRowData rawData, Set<String> emailsInFile) {
+    private RowValidation validateRow(UserImportRowData rawData, Set<String> emailsInFile, Set<String> dniInFile) {
         UserImportRowData data = normalize(rawData);
         List<UserImportError> errors = new ArrayList<>();
         require(data.firstName(), "firstName", "El nombre es obligatorio", errors);
@@ -173,7 +174,7 @@ public class ValidateUserImportService implements ValidateUserImportUseCase {
         }
 
         validateOptionalEmail(data.personalEmail(), errors);
-        validateDni(data.dni(), errors);
+        validateDni(data.dni(), dniInFile, errors);
         validatePhone(data.phone(), errors);
         validateCampus(data.campusCode(), errors);
         validateUserType(data.userType(), errors);
@@ -199,9 +200,18 @@ public class ValidateUserImportService implements ValidateUserImportUseCase {
         }
     }
 
-    private void validateDni(String value, List<UserImportError> errors) {
+    private void validateDni(String value, Set<String> dniInFile, List<UserImportError> errors) {
         try {
-            new Dni(value);
+            Dni dni = new Dni(value);
+            if (dni.value() == null) {
+                return;
+            }
+            if (!dniInFile.add(dni.value())) {
+                errors.add(new UserImportError("dni", "El DNI esta duplicado dentro del archivo"));
+            }
+            if (userLookup.existsByDni(dni.value())) {
+                errors.add(new UserImportError("dni", "Ya existe un usuario con este DNI"));
+            }
         } catch (RuntimeException exception) {
             errors.add(new UserImportError("dni", "El DNI debe tener exactamente 8 digitos"));
         }

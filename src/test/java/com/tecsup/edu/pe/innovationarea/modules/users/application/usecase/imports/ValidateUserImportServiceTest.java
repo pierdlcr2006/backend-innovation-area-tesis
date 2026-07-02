@@ -37,7 +37,7 @@ class ValidateUserImportServiceTest {
     @Test
     void validatesRowsAndDetectsDuplicatedEmailInsideFile() {
         InMemoryBatchRepository repository = new InMemoryBatchRepository();
-        var service = service(repository, Set.of());
+        var service = service(repository, Set.of(), Set.of());
 
         var result = service.validate(command(workbook(
                 row("Juan", "Perez", "juan@tecsup.edu.pe", "juan@gmail.com", "12345678", "987654321", "LIMA", "SOFTWARE", "INNOVATION", "STUDENT", "ACTIVE"),
@@ -53,7 +53,7 @@ class ValidateUserImportServiceTest {
     @Test
     void validatesExistingEmailAgainstDatabaseLookup() {
         InMemoryBatchRepository repository = new InMemoryBatchRepository();
-        var service = service(repository, Set.of("existente@tecsup.edu.pe"));
+        var service = service(repository, Set.of("existente@tecsup.edu.pe"), Set.of());
 
         var result = service.validate(command(workbook(
                 row("Ana", "Torres", "existente@tecsup.edu.pe", null, "12345678", "987654321", "LIMA", "SOFTWARE", null, "TEACHER", "ACTIVE")
@@ -64,8 +64,47 @@ class ValidateUserImportServiceTest {
         assertThat(repository.rows.getFirst().errors()).anyMatch(error -> error.field().equals("institutionalEmail"));
     }
 
-    private ValidateUserImportService service(InMemoryBatchRepository repository, Set<String> existingEmails) {
-        UserImportUserLookupPort userLookup = existingEmails::contains;
+    @Test
+    void validatesDuplicatedDniInsideFile() {
+        InMemoryBatchRepository repository = new InMemoryBatchRepository();
+        var service = service(repository, Set.of(), Set.of());
+
+        var result = service.validate(command(workbook(
+                row("Luis", "Ramos", "luis@tecsup.edu.pe", null, "12345678", "987654321", "LIMA", "SOFTWARE", null, "STUDENT", "ACTIVE"),
+                row("Maria", "Ramos", "maria@tecsup.edu.pe", null, "12345678", "987654322", "LIMA", "SOFTWARE", null, "STUDENT", "ACTIVE")
+        )));
+
+        assertThat(result.validRows()).isEqualTo(1);
+        assertThat(result.invalidRows()).isEqualTo(1);
+        assertThat(repository.rows.get(1).errors()).anyMatch(error -> error.field().equals("dni"));
+    }
+
+    @Test
+    void validatesExistingDniAgainstDatabaseLookup() {
+        InMemoryBatchRepository repository = new InMemoryBatchRepository();
+        var service = service(repository, Set.of(), Set.of("12345678"));
+
+        var result = service.validate(command(workbook(
+                row("Ana", "Torres", "ana@tecsup.edu.pe", null, "12345678", "987654321", "LIMA", "SOFTWARE", null, "TEACHER", "ACTIVE")
+        )));
+
+        assertThat(result.validRows()).isZero();
+        assertThat(result.invalidRows()).isEqualTo(1);
+        assertThat(repository.rows.getFirst().errors()).anyMatch(error -> error.field().equals("dni"));
+    }
+
+    private ValidateUserImportService service(InMemoryBatchRepository repository, Set<String> existingEmails, Set<String> existingDnis) {
+        UserImportUserLookupPort userLookup = new UserImportUserLookupPort() {
+            @Override
+            public boolean existsByEmail(String email) {
+                return existingEmails.contains(email);
+            }
+
+            @Override
+            public boolean existsByDni(String dni) {
+                return existingDnis.contains(dni);
+            }
+        };
         CampusLookupPort campusLookup = campusCode -> "LIMA".equals(campusCode);
         InstitutionalEmailPolicyPort emailPolicy = email -> email.belongsToDomain("tecsup.edu.pe");
         return new ValidateUserImportService(

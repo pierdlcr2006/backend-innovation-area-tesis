@@ -17,4 +17,9 @@ public class JdbcUserImportUserLookupAdapter implements UserImportUserLookupPort
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
     }
+
+    @Override
+    public boolean existsByDni(String dni) {
+        return userRepository.existsByDni(dni);
+    }
 }
