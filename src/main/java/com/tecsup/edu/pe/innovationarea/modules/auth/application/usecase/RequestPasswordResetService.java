@@ -61,8 +61,9 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
     @Transactional
     public MessageResult requestReset(RequestPasswordResetCommand command) {
         userRepository.findByEmail(new Email(command.email()))
-                .filter(user -> user.provider() == AuthProvider.LOCAL && user.passwordHash() != null)
-                .filter(user -> user.status() == UserStatus.ACTIVE)
+                .filter(user -> user.provider() == AuthProvider.LOCAL)
+                .filter(user -> (user.passwordHash() != null && user.status() == UserStatus.ACTIVE)
+                        || (user.passwordHash() == null && user.status() == UserStatus.PENDING))
                 .ifPresent(user -> {
                     Instant now = clock.instant();
                     String rawToken = tokenGenerator.generate();
@@ -75,38 +76,41 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
                             command.ipAddress(),
                             command.userAgent()
                     ));
-                    sendResetEmail(user.email().value(), user.fullName(), rawToken, expiresAt);
+                    boolean activation = user.passwordHash() == null;
+                    sendResetEmail(user.email().value(), user.fullName(), rawToken, expiresAt, activation);
                 });
 
         return new MessageResult(GENERIC_RESPONSE);
     }
 
-    private void sendResetEmail(String email, String fullName, String rawToken, Instant expiresAt) {
+    private void sendResetEmail(String email, String fullName, String rawToken, Instant expiresAt, boolean activation) {
         String resetUrl = UriComponentsBuilder
                 .fromUriString(authProperties.passwordReset().frontendResetUrl())
                 .queryParam("token", rawToken)
                 .build()
                 .toUriString();
+        String purpose = activation ? "crear tu contrasena" : "restablecer tu contrasena";
+        String subject = activation ? "Activacion de cuenta - TECSUP Innovacion" : "Recuperacion de contrasena - TECSUP Innovacion";
         String textBody = """
                 Hola %s,
 
-                Recibimos una solicitud para restablecer tu contrasena del sistema de innovacion TECSUP.
+                Recibimos una solicitud para %s del sistema de innovacion TECSUP.
                 Ingresa al siguiente enlace antes de %s:
 
                 %s
 
                 Si no solicitaste este cambio, puedes ignorar este correo.
-                """.formatted(fullName, expiresAt, resetUrl);
+                """.formatted(fullName, purpose, expiresAt, resetUrl);
         String htmlBody = """
                 <p>Hola %s,</p>
-                <p>Recibimos una solicitud para restablecer tu contrasena del sistema de innovacion TECSUP.</p>
-                <p><a href="%s">Restablecer contrasena</a></p>
+                <p>Recibimos una solicitud para %s del sistema de innovacion TECSUP.</p>
+                <p><a href="%s">%s</a></p>
                 <p>Este enlace expira en %s.</p>
                 <p>Si no solicitaste este cambio, puedes ignorar este correo.</p>
-                """.formatted(escape(fullName), resetUrl, expiresAt);
+                """.formatted(escape(fullName), purpose, resetUrl, activation ? "Crear contrasena" : "Restablecer contrasena", expiresAt);
 
         try {
-            emailSender.send(new EmailMessage(email, "Recuperacion de contrasena - TECSUP Innovacion", htmlBody, textBody));
+            emailSender.send(new EmailMessage(email, subject, htmlBody, textBody));
         } catch (RuntimeException exception) {
             LOGGER.warn("Password reset email could not be sent for {}", email, exception);
         }

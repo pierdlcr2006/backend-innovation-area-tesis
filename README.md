@@ -972,7 +972,9 @@ modules/users
 ├── infrastructure
 │   ├── persistence
 │   ├── audit
-│   └── campus
+│   ├── auth
+│   ├── campus
+│   └── policy
 └── presentation
     └── rest
 ```
@@ -1057,6 +1059,28 @@ Users:
 - roles asignados
 ```
 
+### Clasificacion De Autenticacion Al Crear Usuarios
+
+`POST /api/v1/users` no recibe ni genera una contrasena visible para el administrador.
+El backend clasifica automaticamente el proveedor de autenticacion usando los dominios configurados:
+
+```yaml
+auth:
+  allowed-email-domains: ${AUTH_ALLOWED_EMAIL_DOMAINS:tecsup.edu.pe,tecsup.pe}
+```
+
+Reglas:
+
+- Si el correo principal pertenece a un dominio permitido, el usuario queda como `provider = GOOGLE`, sin password local, y se autentica por Google OAuth2.
+- Si el correo principal no pertenece a un dominio permitido, el usuario queda como `provider = LOCAL`, `status = PENDING`, sin password inicial, y se envia un correo para crear contrasena.
+- El campo `provider` del request queda solo por compatibilidad; la decision real la toma el backend por dominio.
+- Para usuarios `LOCAL/PENDING`, el link del correo usa el mismo frontend configurado en `FRONTEND_PASSWORD_RESET_URL`.
+- Cuando el usuario define su primera contrasena con `POST /api/v1/auth/password/reset`, pasa a `ACTIVE`.
+- `PENDING` es un estado tecnico de activacion inicial. No se asigna desde el endpoint administrativo de cambio de estado; la API solo permite `ACTIVE`, `INACTIVE` y `DISABLED`.
+- Si un usuario activo pasa a `INACTIVE` o `DISABLED`, el backend revoca sus refresh tokens y sesiones Redis para cortar el acceso vigente.
+
+En dev, si `AUTH_ALLOWED_EMAIL_DOMAINS` incluye `gmail.com`, un correo Gmail sera tratado como Google. Para probar usuario local, usa un dominio no incluido o ajusta esa variable.
+
 Los roles se asignan mediante puertos:
 
 ```text
@@ -1101,6 +1125,65 @@ Request:
 ```
 
 `dni` es parte del perfil institucional administrado por User Management. Debe tener exactamente 8 digitos. `phone` representa celular peruano y debe tener exactamente 9 digitos, sin prefijo, espacios ni simbolos. La base de datos permite `dni` nullable para usuarios antiguos u OAuth creados antes de completar perfil, pero para postulaciones los integrantes deben existir previamente como usuarios activos del sistema; Applications no duplica DNI ni celular en `application_members`.
+
+Ejemplo con correo institucional permitido:
+
+```json
+{
+  "institutionalEmail": "piero@tecsup.edu.pe",
+  "status": "ACTIVE",
+  "provider": "GOOGLE"
+}
+```
+
+Resultado:
+
+```text
+provider = GOOGLE
+status = ACTIVE
+passwordHash = null
+login esperado = Google OAuth2
+```
+
+Ejemplo con correo externo/local:
+
+```json
+{
+  "institutionalEmail": "mentor.extern@example.com",
+  "status": "ACTIVE",
+  "provider": "GOOGLE"
+}
+```
+
+Resultado real:
+
+```text
+provider = LOCAL
+status = PENDING
+passwordHash = null
+login esperado = crear contrasena desde correo de activacion
+```
+
+El usuario local recibe un link hacia:
+
+```text
+${FRONTEND_PASSWORD_RESET_URL}?token=<token>
+```
+
+El frontend muestra una vista para definir contrasena y luego llama:
+
+```http
+POST /api/v1/auth/password/reset
+```
+
+con:
+
+```json
+{
+  "token": "<token>",
+  "newPassword": "NuevaClave123"
+}
+```
 
 Response:
 
@@ -2991,15 +3074,15 @@ Buenas practicas aplicadas:
 - La verificacion MFA queda desacoplada de la emision JWT mediante `AuthTokenIssuer`.
 - Controllers no acceden a repositories ni contienen reglas de negocio.
 
-## Recuperacion De Contrasena Y AWS SES
+## Recuperacion / Activacion De Contrasena Y AWS SES
 
-El flujo de recuperacion pertenece a **Auth & Access Management** porque cambia credenciales locales. No aplica a usuarios OAuth-only de Google.
+El flujo de recuperacion y activacion pertenece a **Auth & Access Management** porque cambia credenciales locales. No aplica a usuarios OAuth-only de Google.
 
 Arquitectura:
 
 ```text
 PasswordRecoveryController
--> RequestPasswordResetUseCase / ResetPasswordUseCase
+-> RequestPasswordResetUseCase / RequestAccountActivationUseCase / ResetPasswordUseCase
 -> PasswordResetTokenRepositoryPort + EmailSenderPort
 -> JPA Persistence Adapter + SES/Log Email Adapter
 -> auth.password_reset_tokens
@@ -3012,7 +3095,7 @@ POST /api/v1/auth/password/forgot
 POST /api/v1/auth/password/reset
 ```
 
-Flujo frontend:
+Flujo frontend para recuperacion:
 
 ```text
 1. Usuario solicita recuperacion con su correo.
@@ -3024,6 +3107,21 @@ Flujo frontend:
 7. Front llama POST /api/v1/auth/password/reset con token y newPassword.
 8. Backend valida token, cambia contrasena y revoca sesiones activas.
 ```
+
+Flujo frontend para activacion de usuario local creado por un administrador:
+
+```text
+1. Admin crea usuario con POST /api/v1/users usando un correo cuyo dominio no esta en AUTH_ALLOWED_EMAIL_DOMAINS.
+2. Backend crea el usuario como LOCAL/PENDING, sin password.
+3. Backend genera token de un solo uso y envia correo de activacion.
+4. Usuario abre FRONTEND_PASSWORD_RESET_URL?token=...
+5. Front muestra formulario para crear contrasena.
+6. Front llama POST /api/v1/auth/password/reset con token y newPassword.
+7. Backend valida token, guarda passwordHash y cambia el usuario a ACTIVE.
+8. Usuario ya puede iniciar sesion con POST /api/v1/auth/login.
+```
+
+Si el usuario local pendiente perdio el correo, puede llamar `POST /api/v1/auth/password/forgot`; la respuesta sigue siendo generica y, si corresponde, se reenvia un enlace de activacion.
 
 Respuesta generica de `forgot`:
 

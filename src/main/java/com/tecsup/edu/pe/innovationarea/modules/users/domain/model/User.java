@@ -22,6 +22,7 @@ public class User {
     private final String firstName;
     private final String lastName;
     private final Email institutionalEmail;
+    private final String passwordHash;
     private final Email personalEmail;
     private final Dni dni;
     private final PhoneNumber phone;
@@ -43,6 +44,7 @@ public class User {
             String firstName,
             String lastName,
             Email institutionalEmail,
+            String passwordHash,
             Email personalEmail,
             Dni dni,
             PhoneNumber phone,
@@ -63,6 +65,7 @@ public class User {
         this.firstName = requireText(firstName, "First name is required");
         this.lastName = requireText(lastName, "Last name is required");
         this.institutionalEmail = Objects.requireNonNull(institutionalEmail, "Institutional email is required");
+        this.passwordHash = passwordHash;
         this.personalEmail = personalEmail;
         this.dni = dni;
         this.phone = phone;
@@ -97,7 +100,7 @@ public class User {
             AuthProvider provider,
             Instant now
     ) {
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, null, Set.of(), now, now, null);
+        return new User(id, firstName, lastName, institutionalEmail, null, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, null, Set.of(), now, now, null);
     }
 
     public User updateProfile(
@@ -113,14 +116,17 @@ public class User {
             UserType userType,
             Instant now
     ) {
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles, createdAt, now, lastLoginAt);
+        return new User(id, firstName, lastName, institutionalEmail, passwordHash, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles, createdAt, now, lastLoginAt);
     }
 
     public User changeStatus(UserStatus nextStatus, Instant now) {
-        if (status == UserStatus.DISABLED && nextStatus == UserStatus.PENDING) {
-            throw new InvalidUserStatusException("Cannot move a disabled user back to pending");
+        if (nextStatus == UserStatus.PENDING) {
+            throw new InvalidUserStatusException("Pending status is reserved for local account activation");
         }
-        return new User(id, firstName, lastName, institutionalEmail, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, nextStatus, provider, providerId, roles, createdAt, now, lastLoginAt);
+        if (provider == AuthProvider.LOCAL && passwordHash == null && nextStatus == UserStatus.ACTIVE) {
+            throw new InvalidUserStatusException("Local users cannot be activated before creating a password");
+        }
+        return new User(id, firstName, lastName, institutionalEmail, passwordHash, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, nextStatus, provider, providerId, roles, createdAt, now, lastLoginAt);
     }
 
     public String fullName() {
@@ -162,6 +168,10 @@ public class User {
 
     public Email institutionalEmail() {
         return institutionalEmail;
+    }
+
+    public String passwordHash() {
+        return passwordHash;
     }
 
     public Email personalEmail() {

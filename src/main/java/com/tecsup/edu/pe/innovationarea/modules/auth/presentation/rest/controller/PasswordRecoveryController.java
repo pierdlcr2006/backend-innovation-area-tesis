@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/v1/auth/password")
-@Tag(name = "Recuperacion de Contrasena", description = "Solicitud y confirmacion de recuperacion de contrasena para usuarios locales.")
+@Tag(name = "Recuperacion de Contrasena", description = "Solicitud, activacion y confirmacion de contrasena para usuarios locales.")
 public class PasswordRecoveryController {
 
     private final RequestPasswordResetUseCase requestPasswordResetUseCase;
@@ -37,7 +37,7 @@ public class PasswordRecoveryController {
     @PostMapping("/forgot")
     @Operation(
             summary = "Solicitar recuperacion de contrasena",
-            description = "Genera un token de recuperacion de un solo uso y envia un correo si el usuario local existe. La respuesta siempre es generica para evitar enumeracion de usuarios."
+            description = "Genera un token de un solo uso y envia un correo si el usuario local existe. Tambien reenvia activacion para usuarios locales pendientes sin contrasena. La respuesta siempre es generica para evitar enumeracion de usuarios."
     )
     public ResponseEntity<ApiResponse<MessageResponse>> forgot(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest servletRequest) {
         var result = requestPasswordResetUseCase.requestReset(new RequestPasswordResetCommand(
@@ -51,7 +51,7 @@ public class PasswordRecoveryController {
     @PostMapping("/reset")
     @Operation(
             summary = "Cambiar contrasena con token de recuperacion",
-            description = "Valida el token recibido por correo, actualiza la contrasena y revoca sesiones activas del usuario."
+            description = "Valida el token recibido por correo. Si el usuario local estaba pendiente, crea su primera contrasena y activa la cuenta; si ya estaba activo, cambia la contrasena y revoca sesiones activas."
     )
     public ResponseEntity<ApiResponse<MessageResponse>> reset(@Valid @RequestBody ResetPasswordRequest request) {
         var result = resetPasswordUseCase.reset(new ResetPasswordCommand(request.token(), request.newPassword()));

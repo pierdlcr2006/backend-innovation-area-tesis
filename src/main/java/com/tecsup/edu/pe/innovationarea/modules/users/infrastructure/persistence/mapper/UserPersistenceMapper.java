@@ -26,6 +26,7 @@ public final class UserPersistenceMapper {
                 firstName(entity),
                 lastName(entity),
                 new Email(entity.getEmail()),
+                entity.getPasswordHash(),
                 optionalEmail(entity.getPersonalEmail()),
                 entity.getDni() == null ? null : new Dni(entity.getDni()),
                 entity.getPhone() == null ? null : new PhoneNumber(entity.getPhone()),

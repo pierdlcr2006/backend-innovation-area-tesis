@@ -10,6 +10,7 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.application.port.out.Sessio
 import com.tecsup.edu.pe.innovationarea.modules.auth.application.port.out.TokenHashingPort;
 import com.tecsup.edu.pe.innovationarea.modules.auth.application.port.out.UserRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.auth.domain.model.AuthProvider;
+import com.tecsup.edu.pe.innovationarea.modules.auth.domain.model.UserStatus;
 import com.tecsup.edu.pe.innovationarea.modules.auth.domain.service.PasswordPolicy;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundException;
@@ -58,19 +59,24 @@ public class ResetPasswordService implements ResetPasswordUseCase {
 
         var user = userRepository.findById(token.userId().value())
                 .orElseThrow(() -> new ResourceNotFoundException("AUTH_USER_NOT_FOUND", "User was not found"));
-        user.ensureCanAuthenticate();
-        if (user.provider() != AuthProvider.LOCAL || user.passwordHash() == null) {
+        if (user.provider() != AuthProvider.LOCAL) {
+            throw new BusinessException("AUTH_PASSWORD_RESET_NOT_ALLOWED", "Password reset is not allowed for this user");
+        }
+        boolean activation = user.passwordHash() == null && user.status() == UserStatus.PENDING;
+        boolean passwordReset = user.passwordHash() != null && user.status() == UserStatus.ACTIVE;
+        if (!activation && !passwordReset) {
             throw new BusinessException("AUTH_PASSWORD_RESET_NOT_ALLOWED", "Password reset is not allowed for this user");
         }
         if (!passwordPolicy.isStrong(command.newPassword())) {
             throw new BusinessException("AUTH_PASSWORD_WEAK", "Password must have at least 10 characters, uppercase, lowercase and a number");
         }
-        if (passwordEncoder.matches(command.newPassword(), user.passwordHash())) {
+        if (user.passwordHash() != null && passwordEncoder.matches(command.newPassword(), user.passwordHash())) {
             throw new BusinessException("AUTH_PASSWORD_REUSED", "New password must be different from the current password");
         }
 
         var activeSessionIds = refreshTokenRepository.findActiveSessionIdsByUserId(user.id().value());
-        userRepository.save(user.changePassword(passwordEncoder.encode(command.newPassword()), now));
+        String encodedPassword = passwordEncoder.encode(command.newPassword());
+        userRepository.save(activation ? user.activateWithPassword(encodedPassword, now) : user.changePassword(encodedPassword, now));
         tokenRepository.save(token.markUsed(now));
         refreshTokenRepository.revokeAllByUserId(user.id().value());
         activeSessionIds.forEach(sessionStore::revoke);
