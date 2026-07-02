@@ -107,6 +107,15 @@ shared:
     reply-to: ${MAIL_REPLY_TO:innovation@tecsup.edu.pe}
     region: ${AWS_REGION:us-east-1}
 
+users:
+  imports:
+    max-file-size: ${USER_IMPORT_MAX_FILE_SIZE:5MB}
+    max-rows: ${USER_IMPORT_MAX_ROWS:1000}
+    outbox-batch-size: ${USER_IMPORT_OUTBOX_BATCH_SIZE:25}
+    outbox-max-attempts: ${USER_IMPORT_OUTBOX_MAX_ATTEMPTS:5}
+    outbox-fixed-delay-ms: ${USER_IMPORT_OUTBOX_FIXED_DELAY_MS:10000}
+    outbox-enabled: ${USER_IMPORT_OUTBOX_ENABLED:true}
+
 intelligence:
   embeddings:
     google:

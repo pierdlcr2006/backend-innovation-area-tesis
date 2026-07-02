@@ -395,6 +395,12 @@ GET    /api/v1/users/{userId}
 PUT    /api/v1/users/{userId}
 PATCH  /api/v1/users/{userId}/status
 
+GET    /api/v1/users/imports/template
+POST   /api/v1/users/imports/validate
+GET    /api/v1/users/imports/{batchId}
+GET    /api/v1/users/imports/{batchId}/rows
+POST   /api/v1/users/imports/{batchId}/confirm
+
 GET    /api/v1/users/me/profile
 PUT    /api/v1/users/me/profile
 
@@ -1089,6 +1095,110 @@ UserRoleRepositoryPort
 ```
 
 Los controllers de User Management no usan repositories directamente.
+
+### Importacion Masiva De Usuarios
+
+La importacion masiva pertenece a **User Management** y usa Excel `.xlsx` como formato oficial. No se aceptan contrasenas ni `provider` en la plantilla; el backend aplica las mismas reglas de creacion individual:
+
+- Dominio permitido en `AUTH_ALLOWED_EMAIL_DOMAINS`: usuario `GOOGLE`, sin password local.
+- Dominio externo: usuario `LOCAL/PENDING`, sin password inicial, con correo de activacion encolado.
+- `PENDING` no se envia en la plantilla ni se asigna manualmente.
+
+Endpoints:
+
+```http
+GET  /api/v1/users/imports/template
+POST /api/v1/users/imports/validate
+GET  /api/v1/users/imports/{batchId}
+GET  /api/v1/users/imports/{batchId}/rows
+POST /api/v1/users/imports/{batchId}/confirm
+```
+
+Permisos:
+
+```text
+USER_IMPORT_TEMPLATE
+USER_IMPORT_VALIDATE
+USER_IMPORT_READ
+USER_IMPORT_CONFIRM
+```
+
+Flujo frontend recomendado:
+
+```text
+1. Admin descarga GET /api/v1/users/imports/template.
+2. Admin llena el Excel.
+3. Front sube multipart POST /api/v1/users/imports/validate con part file.
+4. Backend valida estructura, duplicados, campos y correos existentes; no crea usuarios.
+5. Front muestra resumen y errores por fila usando GET /api/v1/users/imports/{batchId}/rows.
+6. Si no hay errores, admin confirma POST /api/v1/users/imports/{batchId}/confirm.
+7. Backend responde 202 con status PROCESSING.
+8. El procesador asincrono crea usuarios.
+9. Las activaciones de usuarios LOCAL/PENDING se registran en outbox.
+10. El scheduler envia correos de activacion en segundo plano.
+```
+
+Columnas exactas de la hoja `usuarios`:
+
+```text
+firstName
+lastName
+institutionalEmail
+personalEmail
+dni
+phone
+campusCode
+careerCode
+areaCode
+userType
+status
+```
+
+Valores permitidos:
+
+```text
+userType = STUDENT | TEACHER | ADMIN | STAFF | COORDINATOR
+status   = ACTIVE | INACTIVE | DISABLED
+campus   = LIMA para el MVP
+```
+
+Validaciones principales:
+
+- `firstName`, `lastName`, `institutionalEmail`, `campusCode` y `userType` son obligatorios.
+- `institutionalEmail` debe ser unico dentro del archivo y no existir en base de datos.
+- `dni`, si se envia, debe tener exactamente 8 digitos.
+- `phone`, si se envia, debe tener exactamente 9 digitos.
+- Archivo maximo por defecto: `5MB`.
+- Filas maximas por defecto: `1000`.
+
+Estados del batch:
+
+```text
+VALIDATED
+PROCESSING
+COMPLETED
+COMPLETED_WITH_ERRORS
+FAILED
+```
+
+La plantilla no vive como binario en el repositorio. Se genera en runtime desde:
+
+```text
+modules/users/infrastructure/imports/excel/ApachePoiUserImportTemplateAdapter
+```
+
+Esto mantiene versionable la estructura de columnas y evita almacenar archivos `.xlsx` estaticos.
+
+Variables:
+
+```bash
+USER_IMPORT_MAX_FILE_SIZE=5MB
+USER_IMPORT_MAX_ROWS=1000
+USER_IMPORT_OUTBOX_BATCH_SIZE=25
+USER_IMPORT_OUTBOX_MAX_ATTEMPTS=5
+USER_IMPORT_OUTBOX_FIXED_DELAY_MS=10000
+USER_IMPORT_OUTBOX_ENABLED=true
+```
 
 ### Crear Usuario
 
@@ -3113,12 +3223,13 @@ Flujo frontend para activacion de usuario local creado por un administrador:
 ```text
 1. Admin crea usuario con POST /api/v1/users usando un correo cuyo dominio no esta en AUTH_ALLOWED_EMAIL_DOMAINS.
 2. Backend crea el usuario como LOCAL/PENDING, sin password.
-3. Backend genera token de un solo uso y envia correo de activacion.
-4. Usuario abre FRONTEND_PASSWORD_RESET_URL?token=...
-5. Front muestra formulario para crear contrasena.
-6. Front llama POST /api/v1/auth/password/reset con token y newPassword.
-7. Backend valida token, guarda passwordHash y cambia el usuario a ACTIVE.
-8. Usuario ya puede iniciar sesion con POST /api/v1/auth/login.
+3. Backend registra una notificacion de activacion en users.user_import_activation_outbox.
+4. El scheduler procesa la outbox, genera token de un solo uso y envia correo de activacion.
+5. Usuario abre FRONTEND_PASSWORD_RESET_URL?token=...
+6. Front muestra formulario para crear contrasena.
+7. Front llama POST /api/v1/auth/password/reset con token y newPassword.
+8. Backend valida token, guarda passwordHash y cambia el usuario a ACTIVE.
+9. Usuario ya puede iniciar sesion con POST /api/v1/auth/login.
 ```
 
 Si el usuario local pendiente perdio el correo, puede llamar `POST /api/v1/auth/password/forgot`; la respuesta sigue siendo generica y, si corresponde, se reenvia un enlace de activacion.

@@ -90,11 +90,7 @@ public class RequestAccountActivationService implements RequestAccountActivation
                 <p>Si no esperabas esta invitacion, puedes ignorar este correo.</p>
                 """.formatted(escape(fullName), activationUrl, expiresAt);
 
-        try {
-            emailSender.send(new EmailMessage(email, "Activacion de cuenta - TECSUP Innovacion", htmlBody, textBody));
-        } catch (RuntimeException exception) {
-            LOGGER.warn("Account activation email could not be sent for {}", email, exception);
-        }
+        emailSender.send(new EmailMessage(email, "Activacion de cuenta - TECSUP Innovacion", htmlBody, textBody));
     }
 
     private String escape(String value) {

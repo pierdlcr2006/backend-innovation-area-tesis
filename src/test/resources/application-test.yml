@@ -50,6 +50,10 @@ auth:
     frontend-callback-uri: http://localhost:5173/auth/oauth2/callback
     failure-redirect-uri: http://localhost:5173/auth/login
 
+users:
+  imports:
+    outbox-enabled: false
+
 intelligence:
   embeddings:
     google:
