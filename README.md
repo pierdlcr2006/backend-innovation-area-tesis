@@ -221,8 +221,10 @@ En `projects`, responsable de orquestar casos de uso:
 En `events`, responsable de orquestar casos de uso:
 
 - `CreateInnovationEventService`
+- `UpdateInnovationEventService`
 - `ListInnovationEventsService`
 - `CreateEventEditionService`
+- `UpdateEventEditionService`
 - `ListEventEditionsService`
 - `CreateCallForApplicationsService`
 - `ListCallsForApplicationsService`
@@ -2821,6 +2823,7 @@ Endpoint:
 ```text
 GET  /api/v1/events
 POST /api/v1/events
+PUT  /api/v1/events/{eventId}
 ```
 
 Permisos:
@@ -2840,6 +2843,18 @@ Request para crear evento:
 }
 ```
 
+Request para editar evento:
+
+```json
+{
+  "name": "Pitch Competition 2026",
+  "description": "Evento institucional actualizado para propuestas de innovacion",
+  "active": true
+}
+```
+
+La edicion del evento base solo permite actualizar `name`, `description` y `active`. El campo `type` no se edita porque define reglas de negocio: `PITCH_COMPETITION` usa convocatoria abierta y `INNOVATION_CHALLENGE` usa retos asociados a la edicion.
+
 ### Ediciones
 
 Endpoint:
@@ -2849,10 +2864,25 @@ GET  /api/v1/event-editions
 GET  /api/v1/event-editions/public
 GET  /api/v1/events/{eventId}/editions
 POST /api/v1/events/{eventId}/editions
+PUT  /api/v1/events/{eventId}/editions/{editionId}
 PATCH /api/v1/events/{eventId}/editions/{editionId}/status
 ```
 
 Una edicion representa una ejecucion concreta del evento, por ejemplo mitad de ano o fin de ano.
+
+La edicion de datos generales solo se permite cuando la edicion esta en `DRAFT`. El endpoint `PUT /api/v1/events/{eventId}/editions/{editionId}` actualiza `name`, `year`, `period`, `startDate` y `endDate`; no cambia el estado. Para abrir, cerrar o archivar se usa `PATCH /status`.
+
+Request para editar edicion:
+
+```json
+{
+  "name": "Pitch Competition 2026 - Mitad de ano",
+  "year": 2026,
+  "period": "MID_YEAR",
+  "startDate": "2026-06-01",
+  "endDate": "2026-07-15"
+}
+```
 
 `GET /api/v1/event-editions` es un read endpoint global para frontend administrativo. Devuelve ediciones paginadas con el evento padre incluido.
 

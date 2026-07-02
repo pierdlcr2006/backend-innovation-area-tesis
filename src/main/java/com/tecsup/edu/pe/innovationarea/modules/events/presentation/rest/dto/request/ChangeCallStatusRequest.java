@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record ChangeCallStatusRequest(
         @Schema(
-                description = "Next call lifecycle status. Allowed transition: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
+                description = "Nuevo estado de la convocatoria. Transicion permitida: DRAFT -> OPEN -> CLOSED -> ARCHIVED.",
                 example = "OPEN",
                 allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"}
         )

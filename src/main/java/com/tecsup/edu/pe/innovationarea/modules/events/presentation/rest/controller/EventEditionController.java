@@ -4,8 +4,10 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.pri
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ChangeEventEditionStatusUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.CreateEventEditionUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ListEventEditionsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.UpdateEventEditionUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeEventEditionStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateEventEditionRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateEventEditionRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper.EventRestMapper;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,24 +32,27 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/events/{eventId}/editions")
-@Tag(name = "Event Editions", description = "Semiannual institutional event editions.")
+@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales.")
 public class EventEditionController {
 
     private final ListEventEditionsUseCase listEventEditionsUseCase;
     private final CreateEventEditionUseCase createEventEditionUseCase;
+    private final UpdateEventEditionUseCase updateEventEditionUseCase;
     private final ChangeEventEditionStatusUseCase changeEventEditionStatusUseCase;
 
     public EventEditionController(ListEventEditionsUseCase listEventEditionsUseCase,
                                   CreateEventEditionUseCase createEventEditionUseCase,
+                                  UpdateEventEditionUseCase updateEventEditionUseCase,
                                   ChangeEventEditionStatusUseCase changeEventEditionStatusUseCase) {
         this.listEventEditionsUseCase = listEventEditionsUseCase;
         this.createEventEditionUseCase = createEventEditionUseCase;
+        this.updateEventEditionUseCase = updateEventEditionUseCase;
         this.changeEventEditionStatusUseCase = changeEventEditionStatusUseCase;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('EVENT_READ')")
-    @Operation(summary = "List event editions")
+    @Operation(summary = "Listar ediciones de un evento")
     public ResponseEntity<ApiResponse<List<EventEditionResponse>>> list(@PathVariable UUID eventId) {
         var result = listEventEditionsUseCase.listByEvent(eventId).stream()
                 .map(EventRestMapper::toResponse)
@@ -56,7 +62,7 @@ public class EventEditionController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('EVENT_MANAGE')")
-    @Operation(summary = "Create event edition")
+    @Operation(summary = "Crear edicion de evento")
     public ResponseEntity<ApiResponse<EventEditionResponse>> create(@PathVariable UUID eventId,
                                                                     @Valid @RequestBody CreateEventEditionRequest request,
                                                                     @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -64,9 +70,30 @@ public class EventEditionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 
+    @PutMapping("/{editionId}")
+    @PreAuthorize("hasAuthority('EVENT_MANAGE')")
+    @Operation(
+            summary = "Editar edicion de evento",
+            description = """
+                    Actualiza nombre, ano, periodo y fechas de una edicion.
+                    Reglas:
+                    - Solo se permite editar si la edicion esta en estado DRAFT.
+                    - No cambia el estado de la edicion; los cambios de estado se realizan con PATCH /status.
+                    - No puede existir otra edicion del mismo evento con el mismo ano y periodo.
+                    - period solo acepta MID_YEAR o END_YEAR.
+                    """
+    )
+    public ResponseEntity<ApiResponse<EventEditionResponse>> update(@PathVariable UUID eventId,
+                                                                    @PathVariable UUID editionId,
+                                                                    @Valid @RequestBody UpdateEventEditionRequest request,
+                                                                    @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = updateEventEditionUseCase.update(EventRestMapper.toCommand(eventId, editionId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
     @PatchMapping("/{editionId}/status")
     @PreAuthorize("hasAuthority('EVENT_MANAGE')")
-    @Operation(summary = "Change event edition lifecycle status")
+    @Operation(summary = "Cambiar estado de la edicion")
     public ResponseEntity<ApiResponse<EventEditionResponse>> changeStatus(@PathVariable UUID eventId,
                                                                           @PathVariable UUID editionId,
                                                                           @Valid @RequestBody ChangeEventEditionStatusRequest request,

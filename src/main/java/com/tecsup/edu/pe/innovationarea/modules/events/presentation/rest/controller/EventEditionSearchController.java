@@ -22,7 +22,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions")
-@Tag(name = "Event Editions", description = "Semiannual institutional event editions.")
+@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales.")
 public class EventEditionSearchController {
 
     private final SearchEventEditionsUseCase searchEventEditionsUseCase;
@@ -33,11 +33,11 @@ public class EventEditionSearchController {
 
     @GetMapping("/public")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List public event editions visible to participants")
+    @Operation(summary = "Listar ediciones publicas visibles para participantes")
     public ResponseEntity<ApiResponse<PageResponse<EventEditionSummaryResponse>>> publicEditions(
-            @Parameter(description = "Event type", example = "PITCH_COMPETITION")
+            @Parameter(description = "Tipo de evento.", example = "PITCH_COMPETITION", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"PITCH_COMPETITION", "INNOVATION_CHALLENGE"}))
             @RequestParam(required = false) String eventType,
-            @Parameter(description = "Edition period", example = "MID_YEAR")
+            @Parameter(description = "Periodo de la edicion.", example = "MID_YEAR", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"MID_YEAR", "END_YEAR"}))
             @RequestParam(required = false) String period,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String search,
@@ -65,14 +65,14 @@ public class EventEditionSearchController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('EVENT_READ')")
-    @Operation(summary = "Search event editions with parent event details")
+    @Operation(summary = "Buscar ediciones de eventos con detalle del evento padre")
     public ResponseEntity<ApiResponse<PageResponse<EventEditionSummaryResponse>>> search(
             @RequestParam(required = false) UUID eventId,
-            @Parameter(description = "Event type", example = "INNOVATION_CHALLENGE")
+            @Parameter(description = "Tipo de evento.", example = "INNOVATION_CHALLENGE", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"PITCH_COMPETITION", "INNOVATION_CHALLENGE"}))
             @RequestParam(required = false) String eventType,
-            @Parameter(description = "Edition status", example = "OPEN")
+            @Parameter(description = "Estado de la edicion.", example = "OPEN", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"}))
             @RequestParam(required = false) String status,
-            @Parameter(description = "Edition period", example = "MID_YEAR")
+            @Parameter(description = "Periodo de la edicion.", example = "MID_YEAR", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"MID_YEAR", "END_YEAR"}))
             @RequestParam(required = false) String period,
             @RequestParam(required = false) Integer year,
             @RequestParam(defaultValue = "true") boolean activeOnly,

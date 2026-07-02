@@ -9,18 +9,25 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateCallForApplicationsRequest(
+        @Schema(description = "Titulo de la convocatoria.", example = "Convocatoria Pitch Competition 2026")
         @NotBlank @Size(max = 180) String title,
+        @Schema(description = "Descripcion de la convocatoria.", example = "Convocatoria abierta para postulaciones de proyectos de innovacion.")
         @Size(max = 1200) String description,
+        @Schema(description = "Fecha de inicio de recepcion de postulaciones.", example = "2026-06-01")
         @NotNull LocalDate startDate,
+        @Schema(description = "Fecha de cierre de recepcion de postulaciones.", example = "2026-06-30")
         @NotNull LocalDate endDate,
         @Schema(
-                description = "Initial call lifecycle status. Only DRAFT is allowed on creation; use PATCH /status for transitions.",
+                description = "Estado inicial de la convocatoria. En creacion solo se permite DRAFT; para abrir o cerrar usar PATCH /status.",
                 example = "DRAFT",
                 allowableValues = {"DRAFT"}
         )
         @Size(max = 30) String status,
+        @Schema(description = "Reglas de participacion de la convocatoria.")
         String rules,
+        @Schema(description = "Requisitos para participar en la convocatoria.")
         String requirements,
+        @Schema(description = "Cantidad maxima de integrantes por equipo.", example = "5")
         @Min(1) Integer maxTeamSize
 ) {
 }

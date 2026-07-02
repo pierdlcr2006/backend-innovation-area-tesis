@@ -49,6 +49,14 @@ public class EventEdition {
         return new EventEdition(id, eventId, name, year, period, startDate, endDate, nextStatus, createdBy, actorId, createdAt, now);
     }
 
+    public EventEdition updateDetails(String name, int year, EventPeriod period, LocalDate startDate,
+                                      LocalDate endDate, UUID actorId, Instant now) {
+        if (status != EventEditionStatus.DRAFT) {
+            throw new BusinessException("EVENT_EDITION_NOT_EDITABLE", "Only DRAFT event editions can be edited");
+        }
+        return new EventEdition(id, eventId, name, year, period, startDate, endDate, status, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }

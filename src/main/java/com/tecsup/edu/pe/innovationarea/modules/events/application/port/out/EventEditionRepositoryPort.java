@@ -13,6 +13,8 @@ public interface EventEditionRepositoryPort {
 
     boolean existsByEventIdAndYearAndPeriod(UUID eventId, int year, EventPeriod period);
 
+    boolean existsByEventIdAndYearAndPeriodAndIdNot(UUID eventId, int year, EventPeriod period, UUID editionId);
+
     List<EventEdition> findAllByEventId(UUID eventId);
 
     EventEdition save(EventEdition edition);

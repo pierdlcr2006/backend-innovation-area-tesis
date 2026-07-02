@@ -29,7 +29,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions/{editionId}/calls")
-@Tag(name = "Event Calls", description = "Calls for applications for institutional events.")
+@Tag(name = "Convocatorias De Eventos", description = "Convocatorias de postulacion para eventos institucionales.")
 public class CallForApplicationsController {
 
     private final ListCallsForApplicationsUseCase listCallsForApplicationsUseCase;
@@ -46,7 +46,7 @@ public class CallForApplicationsController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('CALL_READ')")
-    @Operation(summary = "List calls for an event edition")
+    @Operation(summary = "Listar convocatorias de una edicion")
     public ResponseEntity<ApiResponse<List<CallForApplicationsResponse>>> list(@PathVariable UUID editionId) {
         var result = listCallsForApplicationsUseCase.listByEdition(editionId).stream()
                 .map(EventRestMapper::toResponse)
@@ -56,7 +56,7 @@ public class CallForApplicationsController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
-    @Operation(summary = "Create call for applications")
+    @Operation(summary = "Crear convocatoria de postulacion")
     public ResponseEntity<ApiResponse<CallForApplicationsResponse>> create(@PathVariable UUID editionId,
                                                                            @Valid @RequestBody CreateCallForApplicationsRequest request,
                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -66,7 +66,7 @@ public class CallForApplicationsController {
 
     @PatchMapping("/{callId}/status")
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
-    @Operation(summary = "Change call lifecycle status")
+    @Operation(summary = "Cambiar estado de la convocatoria")
     public ResponseEntity<ApiResponse<CallForApplicationsResponse>> changeStatus(@PathVariable UUID editionId,
                                                                                  @PathVariable UUID callId,
                                                                                  @Valid @RequestBody ChangeCallStatusRequest request,
