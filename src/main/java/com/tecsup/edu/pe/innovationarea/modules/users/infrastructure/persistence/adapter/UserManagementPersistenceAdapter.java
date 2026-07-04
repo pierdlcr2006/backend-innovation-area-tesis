@@ -47,7 +47,7 @@ public class UserManagementPersistenceAdapter implements UserRepositoryPort {
         var entity = userRepository.findById(user.id().value())
                 .orElseGet(() -> UserPersistenceMapper.newEntity(user));
         UserPersistenceMapper.applyMutableFields(entity, user);
-        return UserPersistenceMapper.toDomain(userRepository.save(entity));
+        return UserPersistenceMapper.toDomain(userRepository.saveAndFlush(entity));
     }
 
     @Override

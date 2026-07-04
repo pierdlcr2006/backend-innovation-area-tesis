@@ -49,7 +49,7 @@ public class ProcessUserImportService {
                             data.careerCode(),
                             data.areaCode(),
                             data.userType(),
-                            data.requestedStatus(),
+                            row.resolvedStatus(),
                             null,
                             actorId
                     ));
