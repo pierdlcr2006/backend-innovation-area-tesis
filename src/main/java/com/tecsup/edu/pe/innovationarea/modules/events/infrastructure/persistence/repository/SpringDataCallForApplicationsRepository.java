@@ -10,5 +10,5 @@ public interface SpringDataCallForApplicationsRepository extends JpaRepository<C
 
     List<CallForApplicationsJpaEntity> findAllByEditionIdOrderByStartDateDesc(UUID editionId);
 
-    boolean existsByEditionId(UUID editionId);
+    boolean existsByEditionIdAndStatus(UUID editionId, String status);
 }
