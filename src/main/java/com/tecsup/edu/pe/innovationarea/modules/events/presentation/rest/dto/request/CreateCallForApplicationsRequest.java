@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateCallForApplicationsRequest(
-        @Schema(description = "Titulo de la convocatoria.", example = "Convocatoria Pitch Competition 2026")
+        @Schema(description = "Titulo de la convocatoria. Puede identificar si es regular, ampliada, extraordinaria o segunda oportunidad.", example = "Convocatoria extraordinaria Pitch Competition 2026")
         @NotBlank @Size(max = 180) String title,
         @Schema(description = "Descripcion de la convocatoria.", example = "Convocatoria abierta para postulaciones de proyectos de innovacion.")
         @Size(max = 1200) String description,
@@ -18,7 +18,7 @@ public record CreateCallForApplicationsRequest(
         @Schema(description = "Fecha de cierre de recepcion de postulaciones.", example = "2026-06-30")
         @NotNull LocalDate endDate,
         @Schema(
-                description = "Estado inicial de la convocatoria. En creacion solo se permite DRAFT; para abrir o cerrar usar PATCH /status.",
+                description = "Estado inicial de la convocatoria. Enum CallStatus: DRAFT, OPEN, CLOSED, ARCHIVED. En creacion solo se permite DRAFT; para abrir o cerrar use PATCH /status. Solo puede existir una convocatoria OPEN por edicion.",
                 example = "DRAFT",
                 allowableValues = {"DRAFT"}
         )

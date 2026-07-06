@@ -13,7 +13,7 @@ public record CallForApplicationsResponse(
         String description,
         LocalDate startDate,
         LocalDate endDate,
-        @Schema(description = "Estado del ciclo de vida de la convocatoria.", allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"})
+        @Schema(description = "Estado del ciclo de vida de la convocatoria. Enum CallStatus: DRAFT, OPEN, CLOSED, ARCHIVED. Solo una convocatoria puede estar OPEN por edicion.", allowableValues = {"DRAFT", "OPEN", "CLOSED", "ARCHIVED"})
         String status,
         String rules,
         String requirements,

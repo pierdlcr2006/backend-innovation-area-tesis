@@ -29,7 +29,10 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions/{editionId}/calls")
-@Tag(name = "Convocatorias De Eventos", description = "Convocatorias de postulacion para eventos institucionales.")
+@Tag(
+        name = "Convocatorias De Eventos",
+        description = "Convocatorias de postulacion para eventos institucionales. Una edicion puede tener varias convocatorias secuenciales, pero solo una convocatoria OPEN a la vez."
+)
 public class CallForApplicationsController {
 
     private final ListCallsForApplicationsUseCase listCallsForApplicationsUseCase;
@@ -56,7 +59,10 @@ public class CallForApplicationsController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
-    @Operation(summary = "Crear convocatoria de postulacion")
+    @Operation(
+            summary = "Crear convocatoria de postulacion",
+            description = "Crea una nueva convocatoria para la edicion indicada. Se permiten varias convocatorias por edicion, por ejemplo regular, ampliada o extraordinaria. En creacion el estado permitido es DRAFT; para abrirla use PATCH /status."
+    )
     public ResponseEntity<ApiResponse<CallForApplicationsResponse>> create(@PathVariable UUID editionId,
                                                                            @Valid @RequestBody CreateCallForApplicationsRequest request,
                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -66,7 +72,10 @@ public class CallForApplicationsController {
 
     @PatchMapping("/{callId}/status")
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
-    @Operation(summary = "Cambiar estado de la convocatoria")
+    @Operation(
+            summary = "Cambiar estado de la convocatoria",
+            description = "Cambia el estado de una convocatoria. Estados permitidos: DRAFT, OPEN, CLOSED y ARCHIVED. Transicion valida: DRAFT -> OPEN -> CLOSED -> ARCHIVED. Solo puede existir una convocatoria OPEN por edicion."
+    )
     public ResponseEntity<ApiResponse<CallForApplicationsResponse>> changeStatus(@PathVariable UUID editionId,
                                                                                  @PathVariable UUID callId,
                                                                                  @Valid @RequestBody ChangeCallStatusRequest request,

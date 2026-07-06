@@ -12,7 +12,7 @@ public interface CallForApplicationsRepositoryPort {
 
     List<CallForApplications> findAllByEditionId(UUID editionId);
 
-    boolean existsByEditionId(UUID editionId);
+    boolean existsOpenByEditionId(UUID editionId);
 
     CallForApplications save(CallForApplications call);
 }

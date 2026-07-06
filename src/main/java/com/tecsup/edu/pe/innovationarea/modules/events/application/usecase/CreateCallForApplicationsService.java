@@ -11,7 +11,6 @@ import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForAppli
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallStatus;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.EventEdition;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.service.CallLifecyclePolicy;
-import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,10 +35,6 @@ public class CreateCallForApplicationsService implements CreateCallForApplicatio
     public CallForApplicationsResult create(CreateCallForApplicationsCommand command) {
         EventEdition edition = editionRepository.findById(command.editionId())
                 .orElseThrow(() -> new EventEditionNotFoundException(command.editionId()));
-        if (callRepository.existsByEditionId(command.editionId())) {
-            throw new BusinessException("EVENT_CALL_ALREADY_EXISTS",
-                    "Event edition already has a call for applications");
-        }
         CallStatus status = EventUseCaseSupport.parseInitialStatus(command.status(), CallStatus.class, CallStatus.DRAFT);
         CallForApplications call = CallForApplications.create(command.editionId(), command.title(), command.description(),
                 command.startDate(), command.endDate(), status, command.rules(), command.requirements(),

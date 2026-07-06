@@ -32,8 +32,8 @@ public class CallForApplicationsPersistenceAdapter implements CallForApplication
     }
 
     @Override
-    public boolean existsByEditionId(UUID editionId) {
-        return callRepository.existsByEditionId(editionId);
+    public boolean existsOpenByEditionId(UUID editionId) {
+        return callRepository.existsByEditionIdAndStatus(editionId, "OPEN");
     }
 
     @Override

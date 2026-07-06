@@ -46,6 +46,10 @@ public class ChangeCallStatusService implements ChangeCallStatusUseCase {
         }
         CallStatus nextStatus = EventUseCaseSupport.parseEnum(command.status(), CallStatus.class);
         CallLifecyclePolicy.validateTransition(call, edition, nextStatus, LocalDate.now(clock));
+        if (nextStatus == CallStatus.OPEN && callRepository.existsOpenByEditionId(command.editionId())) {
+            throw new BusinessException("EVENT_CALL_OPEN_ALREADY_EXISTS",
+                    "Event edition already has an open call for applications");
+        }
         return EventApplicationMapper.toResult(callRepository.save(call.changeStatus(nextStatus, command.actorId(), clock.instant())));
     }
 }
