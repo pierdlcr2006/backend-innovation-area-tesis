@@ -12,9 +12,12 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.U
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateCallForApplicationsCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateChallengeCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionSummaryResult;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventUserSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.InnovationEventResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeCallStatusRequest;
@@ -29,10 +32,13 @@ import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.req
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateCallForApplicationsRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateChallengeRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionEventResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionSummaryResponse;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventUserSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.InnovationEventResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 
@@ -117,6 +123,30 @@ public final class EventRestMapper {
         );
     }
 
+    public static PageResponse<CallForApplicationsSummaryResponse> toCallSummaryResponse(PagedResult<CallForApplicationsSummaryResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(EventRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
+    public static PageResponse<ChallengeSummaryResponse> toChallengeSummaryResponse(PagedResult<ChallengeSummaryResult> result) {
+        return new PageResponse<>(
+                result.content().stream().map(EventRestMapper::toResponse).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
+    }
+
     public static EventEditionSummaryResponse toResponse(EventEditionSummaryResult result) {
         return new EventEditionSummaryResponse(
                 result.id(),
@@ -140,9 +170,31 @@ public final class EventRestMapper {
                 result.maxTeamSize(), result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
     }
 
+    public static CallForApplicationsSummaryResponse toResponse(CallForApplicationsSummaryResult result) {
+        return new CallForApplicationsSummaryResponse(result.id(), result.editionId(), result.title(), result.description(),
+                result.startDate(), result.endDate(), result.status(), result.rules(), result.requirements(),
+                result.maxTeamSize(), toResponse(result.edition()), result.createdBy(), toResponse(result.createdByUser()),
+                result.updatedBy(), toResponse(result.updatedByUser()), result.createdAt(), result.updatedAt());
+    }
+
     public static ChallengeResponse toResponse(ChallengeResult result) {
         return new ChallengeResponse(result.id(), result.editionId(), result.title(), result.description(),
                 result.problemStatement(), result.expectedOutcome(), result.sponsor(), result.innovationLineCode(),
                 result.status(), result.createdBy(), result.updatedBy(), result.createdAt(), result.updatedAt());
+    }
+
+    public static ChallengeSummaryResponse toResponse(ChallengeSummaryResult result) {
+        return new ChallengeSummaryResponse(result.id(), result.editionId(), result.title(), result.description(),
+                result.problemStatement(), result.expectedOutcome(), result.sponsor(), result.innovationLineCode(),
+                result.status(), toResponse(result.edition()), result.createdBy(), toResponse(result.createdByUser()),
+                result.updatedBy(), toResponse(result.updatedByUser()), result.createdAt(), result.updatedAt());
+    }
+
+    public static EventUserSummaryResponse toResponse(EventUserSummaryResult result) {
+        if (result == null) {
+            return null;
+        }
+        return new EventUserSummaryResponse(result.id(), result.fullName(), result.institutionalEmail(),
+                result.userType(), result.campusCode(), result.photoUrl());
     }
 }

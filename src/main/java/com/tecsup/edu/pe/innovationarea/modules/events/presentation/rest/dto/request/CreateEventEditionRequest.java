@@ -20,9 +20,9 @@ public record CreateEventEditionRequest(
                 allowableValues = {"MID_YEAR", "END_YEAR"}
         )
         @NotBlank @Size(max = 30) String period,
-        @Schema(description = "Fecha de inicio de la edicion.", example = "2026-06-01")
+        @Schema(description = "Fecha de inicio de la edicion. MID_YEAR debe estar entre enero y junio; END_YEAR entre julio y diciembre.", example = "2026-05-01")
         @NotNull LocalDate startDate,
-        @Schema(description = "Fecha de fin de la edicion.", example = "2026-07-15")
+        @Schema(description = "Fecha de fin de la edicion. Debe pertenecer al mismo ano y periodo declarado.", example = "2026-06-30")
         @NotNull LocalDate endDate,
         @Schema(
                 description = "Estado inicial del ciclo de vida. En creacion solo se permite DRAFT; para abrir o cerrar usar PATCH /status.",

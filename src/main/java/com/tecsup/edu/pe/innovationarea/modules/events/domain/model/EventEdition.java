@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.events.domain.model;
 
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import com.tecsup.edu.pe.innovationarea.modules.events.domain.service.EventEditionPeriodPolicy;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,6 +43,7 @@ public class EventEdition {
 
     public static EventEdition create(UUID eventId, String name, int year, EventPeriod period, LocalDate startDate,
                                       LocalDate endDate, EventEditionStatus status, UUID actorId, Instant now) {
+        EventEditionPeriodPolicy.validate(year, period, startDate, endDate);
         return new EventEdition(UUID.randomUUID(), eventId, name, year, period, startDate, endDate, status, actorId, actorId, now, now);
     }
 
@@ -54,6 +56,7 @@ public class EventEdition {
         if (status != EventEditionStatus.DRAFT) {
             throw new BusinessException("EVENT_EDITION_NOT_EDITABLE", "Only DRAFT event editions can be edited");
         }
+        EventEditionPeriodPolicy.validate(year, period, startDate, endDate);
         return new EventEdition(id, eventId, name, year, period, startDate, endDate, status, createdBy, actorId, createdAt, now);
     }
 

@@ -32,7 +32,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/events/{eventId}/editions")
-@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales.")
+@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales. MID_YEAR corresponde a enero-junio y END_YEAR a julio-diciembre.")
 public class EventEditionController {
 
     private final ListEventEditionsUseCase listEventEditionsUseCase;
@@ -62,7 +62,10 @@ public class EventEditionController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('EVENT_MANAGE')")
-    @Operation(summary = "Crear edicion de evento")
+    @Operation(
+            summary = "Crear edicion de evento",
+            description = "Crea una edicion en estado DRAFT. El periodo MID_YEAR solo acepta fechas de enero a junio del ano declarado; END_YEAR solo acepta fechas de julio a diciembre del ano declarado."
+    )
     public ResponseEntity<ApiResponse<EventEditionResponse>> create(@PathVariable UUID eventId,
                                                                     @Valid @RequestBody CreateEventEditionRequest request,
                                                                     @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -81,6 +84,8 @@ public class EventEditionController {
                     - No cambia el estado de la edicion; los cambios de estado se realizan con PATCH /status.
                     - No puede existir otra edicion del mismo evento con el mismo ano y periodo.
                     - period solo acepta MID_YEAR o END_YEAR.
+                    - MID_YEAR solo permite fechas entre enero y junio del ano declarado.
+                    - END_YEAR solo permite fechas entre julio y diciembre del ano declarado.
                     """
     )
     public ResponseEntity<ApiResponse<EventEditionResponse>> update(@PathVariable UUID eventId,
