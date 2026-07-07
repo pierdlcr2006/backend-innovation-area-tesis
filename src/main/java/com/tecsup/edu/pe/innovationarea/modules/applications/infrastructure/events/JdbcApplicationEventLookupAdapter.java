@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,15 +45,14 @@ public class JdbcApplicationEventLookupAdapter implements ApplicationEventLookup
     }
 
     @Override
-    public Optional<UUID> findOpenChallengeIdForEdition(UUID editionId) {
+    public List<UUID> findOpenChallengeIdsForEdition(UUID editionId) {
         return jdbcTemplate.query("""
                 SELECT id
                   FROM events.challenges
                  WHERE edition_id = ?
                    AND status = 'OPEN'
                  ORDER BY created_at DESC
-                 LIMIT 1
-                """, rs -> rs.next() ? Optional.of(rs.getObject("id", UUID.class)) : Optional.empty(), editionId);
+                """, (rs, rowNum) -> rs.getObject("id", UUID.class), editionId);
     }
 
     @Override

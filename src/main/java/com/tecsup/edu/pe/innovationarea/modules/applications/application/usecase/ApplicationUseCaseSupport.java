@@ -71,13 +71,25 @@ final class ApplicationUseCaseSupport {
             throw new BusinessException("APPLICATION_CALL_NOT_ALLOWED", "Innovation Challenge applications cannot include a call");
         }
         UUID resolvedChallengeId = challengeId == null
-                ? eventLookup.findOpenChallengeIdForEdition(eventEditionId).orElseThrow(() ->
-                new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "No open challenge is active for this Innovation Challenge edition"))
+                ? resolveOpenChallengeId(eventEditionId, eventLookup)
                 : challengeId;
         if (!eventLookup.existsOpenChallengeForEdition(resolvedChallengeId, eventEditionId)) {
             throw new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN", "Challenge does not exist, is not open or does not belong to the event edition");
         }
         return new ApplicationEventScope(null, resolvedChallengeId);
+    }
+
+    private static UUID resolveOpenChallengeId(UUID eventEditionId, ApplicationEventLookupPort eventLookup) {
+        List<UUID> openChallengeIds = eventLookup.findOpenChallengeIdsForEdition(eventEditionId);
+        if (openChallengeIds.isEmpty()) {
+            throw new BusinessException("APPLICATION_CHALLENGE_NOT_OPEN",
+                    "No open challenge is active for this Innovation Challenge edition");
+        }
+        if (openChallengeIds.size() > 1) {
+            throw new BusinessException("APPLICATION_CHALLENGE_REQUIRED",
+                    "Challenge id is required when the Innovation Challenge edition has multiple open challenges");
+        }
+        return openChallengeIds.getFirst();
     }
 
     record ApplicationEventScope(UUID callId, UUID challengeId) {

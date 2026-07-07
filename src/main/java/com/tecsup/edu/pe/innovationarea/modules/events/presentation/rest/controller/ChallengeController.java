@@ -4,8 +4,10 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.pri
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ChangeChallengeStatusUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.CreateChallengeUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ListChallengesUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.UpdateChallengeUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeChallengeStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateChallengeRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateChallengeRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper.EventRestMapper;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -29,18 +31,24 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions/{editionId}/challenges")
-@Tag(name = "Retos De Eventos", description = "Retos definidos para ediciones de Innovation Challenge.")
+@Tag(
+        name = "Retos De Eventos",
+        description = "Retos definidos para ediciones de Innovation Challenge. Una edicion puede tener varios retos abiertos porque cada reto representa una problematica distinta."
+)
 public class ChallengeController {
 
     private final ListChallengesUseCase listChallengesUseCase;
     private final CreateChallengeUseCase createChallengeUseCase;
     private final ChangeChallengeStatusUseCase changeChallengeStatusUseCase;
+    private final UpdateChallengeUseCase updateChallengeUseCase;
 
     public ChallengeController(ListChallengesUseCase listChallengesUseCase, CreateChallengeUseCase createChallengeUseCase,
-                               ChangeChallengeStatusUseCase changeChallengeStatusUseCase) {
+                               ChangeChallengeStatusUseCase changeChallengeStatusUseCase,
+                               UpdateChallengeUseCase updateChallengeUseCase) {
         this.listChallengesUseCase = listChallengesUseCase;
         this.createChallengeUseCase = createChallengeUseCase;
         this.changeChallengeStatusUseCase = changeChallengeStatusUseCase;
+        this.updateChallengeUseCase = updateChallengeUseCase;
     }
 
     @GetMapping
@@ -55,7 +63,10 @@ public class ChallengeController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('CHALLENGE_MANAGE')")
-    @Operation(summary = "Crear reto de evento")
+    @Operation(
+            summary = "Crear reto de evento",
+            description = "Crea un reto para una edicion de tipo INNOVATION_CHALLENGE. Estado inicial permitido: DRAFT. Para abrir, cerrar o archivar use PATCH /status."
+    )
     public ResponseEntity<ApiResponse<ChallengeResponse>> create(@PathVariable UUID editionId,
                                                                  @Valid @RequestBody CreateChallengeRequest request,
                                                                  @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -63,9 +74,26 @@ public class ChallengeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 
+    @PatchMapping("/{challengeId}")
+    @PreAuthorize("hasAuthority('CHALLENGE_MANAGE')")
+    @Operation(
+            summary = "Editar reto de evento",
+            description = "Edita el contenido de un reto sin cambiar su estado. Reglas: DRAFT permite editar todos los campos; OPEN sin postulaciones permite editar todos los campos; OPEN con postulaciones solo permite ajustes no estructurales en description, expectedOutcome y sponsor; CLOSED y ARCHIVED no son editables. Estados del enum ChallengeStatus: DRAFT, OPEN, CLOSED, ARCHIVED."
+    )
+    public ResponseEntity<ApiResponse<ChallengeResponse>> update(@PathVariable UUID editionId,
+                                                                 @PathVariable UUID challengeId,
+                                                                 @Valid @RequestBody UpdateChallengeRequest request,
+                                                                 @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = updateChallengeUseCase.update(EventRestMapper.toCommand(editionId, challengeId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
     @PatchMapping("/{challengeId}/status")
     @PreAuthorize("hasAuthority('CHALLENGE_MANAGE')")
-    @Operation(summary = "Cambiar estado del reto")
+    @Operation(
+            summary = "Cambiar estado del reto",
+            description = "Cambia el estado del reto. Estados permitidos del enum ChallengeStatus: DRAFT, OPEN, CLOSED y ARCHIVED. Transicion valida: DRAFT -> OPEN -> CLOSED -> ARCHIVED. Un reto solo puede abrirse cuando la edicion del evento esta OPEN."
+    )
     public ResponseEntity<ApiResponse<ChallengeResponse>> changeStatus(@PathVariable UUID editionId,
                                                                        @PathVariable UUID challengeId,
                                                                        @Valid @RequestBody ChangeChallengeStatusRequest request,

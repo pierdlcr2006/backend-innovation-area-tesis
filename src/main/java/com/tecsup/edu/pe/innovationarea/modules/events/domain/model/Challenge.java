@@ -50,6 +50,13 @@ public class Challenge {
                 innovationLineCode, nextStatus, createdBy, actorId, createdAt, now);
     }
 
+    public Challenge updateDetails(String title, String description, String problemStatement,
+                                   String expectedOutcome, String sponsor, String innovationLineCode,
+                                   UUID actorId, Instant now) {
+        return new Challenge(id, editionId, title, description, problemStatement, expectedOutcome, sponsor,
+                innovationLineCode, status, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }
