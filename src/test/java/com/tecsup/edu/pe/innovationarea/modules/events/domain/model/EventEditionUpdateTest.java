@@ -20,8 +20,8 @@ class EventEditionUpdateTest {
                 "Pitch 2026-I",
                 2026,
                 EventPeriod.MID_YEAR,
-                LocalDate.parse("2026-06-01"),
-                LocalDate.parse("2026-07-15"),
+                LocalDate.parse("2026-05-01"),
+                LocalDate.parse("2026-06-30"),
                 EventEditionStatus.DRAFT,
                 actorId,
                 Instant.parse("2026-01-01T00:00:00Z")
@@ -51,8 +51,8 @@ class EventEditionUpdateTest {
                 "Pitch 2026-I",
                 2026,
                 EventPeriod.MID_YEAR,
-                LocalDate.parse("2026-06-01"),
-                LocalDate.parse("2026-07-15"),
+                LocalDate.parse("2026-05-01"),
+                LocalDate.parse("2026-06-30"),
                 EventEditionStatus.DRAFT,
                 UUID.randomUUID(),
                 Instant.parse("2026-01-01T00:00:00Z")
@@ -69,5 +69,88 @@ class EventEditionUpdateTest {
         ))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Only DRAFT event editions can be edited");
+    }
+
+    @Test
+    void acceptsDatesInsideDeclaredPeriod() {
+        EventEdition midYear = EventEdition.create(
+                UUID.randomUUID(),
+                "Pitch 2026-I",
+                2026,
+                EventPeriod.MID_YEAR,
+                LocalDate.parse("2026-01-01"),
+                LocalDate.parse("2026-06-30"),
+                EventEditionStatus.DRAFT,
+                UUID.randomUUID(),
+                Instant.parse("2026-01-01T00:00:00Z")
+        );
+        EventEdition endYear = EventEdition.create(
+                UUID.randomUUID(),
+                "Pitch 2026-II",
+                2026,
+                EventPeriod.END_YEAR,
+                LocalDate.parse("2026-07-01"),
+                LocalDate.parse("2026-12-31"),
+                EventEditionStatus.DRAFT,
+                UUID.randomUUID(),
+                Instant.parse("2026-01-01T00:00:00Z")
+        );
+
+        assertThat(midYear.period()).isEqualTo(EventPeriod.MID_YEAR);
+        assertThat(endYear.period()).isEqualTo(EventPeriod.END_YEAR);
+    }
+
+    @Test
+    void rejectsMidYearEditionThatCrossesToSecondSemester() {
+        assertThatThrownBy(() -> EventEdition.create(
+                UUID.randomUUID(),
+                "Pitch 2026-I",
+                2026,
+                EventPeriod.MID_YEAR,
+                LocalDate.parse("2026-06-01"),
+                LocalDate.parse("2026-07-01"),
+                EventEditionStatus.DRAFT,
+                UUID.randomUUID(),
+                Instant.parse("2026-01-01T00:00:00Z")
+        ))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo("EVENT_EDITION_DATES_OUT_OF_PERIOD");
+    }
+
+    @Test
+    void rejectsEndYearEditionThatStartsBeforeSecondSemester() {
+        assertThatThrownBy(() -> EventEdition.create(
+                UUID.randomUUID(),
+                "Pitch 2026-II",
+                2026,
+                EventPeriod.END_YEAR,
+                LocalDate.parse("2026-06-30"),
+                LocalDate.parse("2026-12-31"),
+                EventEditionStatus.DRAFT,
+                UUID.randomUUID(),
+                Instant.parse("2026-01-01T00:00:00Z")
+        ))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo("EVENT_EDITION_DATES_OUT_OF_PERIOD");
+    }
+
+    @Test
+    void rejectsEditionDatesOutsideDeclaredYear() {
+        assertThatThrownBy(() -> EventEdition.create(
+                UUID.randomUUID(),
+                "Pitch 2026-I",
+                2026,
+                EventPeriod.MID_YEAR,
+                LocalDate.parse("2025-12-31"),
+                LocalDate.parse("2026-06-30"),
+                EventEditionStatus.DRAFT,
+                UUID.randomUUID(),
+                Instant.parse("2026-01-01T00:00:00Z")
+        ))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo("EVENT_EDITION_DATES_OUT_OF_YEAR");
     }
 }

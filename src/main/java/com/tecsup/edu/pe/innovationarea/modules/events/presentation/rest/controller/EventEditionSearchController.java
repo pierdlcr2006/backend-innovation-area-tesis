@@ -22,7 +22,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/event-editions")
-@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales.")
+@Tag(name = "Ediciones De Eventos", description = "Ediciones semestrales de eventos institucionales. MID_YEAR corresponde a enero-junio y END_YEAR a julio-diciembre.")
 public class EventEditionSearchController {
 
     private final SearchEventEditionsUseCase searchEventEditionsUseCase;
