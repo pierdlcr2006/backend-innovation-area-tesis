@@ -56,6 +56,13 @@ public class CallForApplications {
                 requirements, maxTeamSize, createdBy, actorId, createdAt, now);
     }
 
+    public CallForApplications updateDetails(String title, String description, LocalDate startDate, LocalDate endDate,
+                                             String rules, String requirements, Integer maxTeamSize, UUID actorId,
+                                             Instant now) {
+        return new CallForApplications(id, editionId, title, description, startDate, endDate, status, rules,
+                requirements, maxTeamSize, createdBy, actorId, createdAt, now);
+    }
+
     public UUID id() {
         return id;
     }
