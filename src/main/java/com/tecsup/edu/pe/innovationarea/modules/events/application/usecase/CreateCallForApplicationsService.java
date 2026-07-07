@@ -11,6 +11,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForAppli
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallStatus;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.EventEdition;
 import com.tecsup.edu.pe.innovationarea.modules.events.domain.service.CallLifecyclePolicy;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,10 @@ public class CreateCallForApplicationsService implements CreateCallForApplicatio
                 command.startDate(), command.endDate(), status, command.rules(), command.requirements(),
                 command.maxTeamSize(), command.actorId(), clock.instant());
         CallLifecyclePolicy.validateCreation(call, edition, LocalDate.now(clock));
+        if (callRepository.existsOverlappingByEditionIdExcludingId(call.editionId(), null, call.startDate(), call.endDate())) {
+            throw new BusinessException("EVENT_CALL_DATE_OVERLAP",
+                    "Call dates overlap with another call in the same event edition");
+        }
         return EventApplicationMapper.toResult(callRepository.save(call));
     }
 }

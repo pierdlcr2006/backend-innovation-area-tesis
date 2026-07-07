@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistenc
 import com.tecsup.edu.pe.innovationarea.modules.events.infrastructure.persistence.repository.SpringDataCallForApplicationsRepository;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +35,11 @@ public class CallForApplicationsPersistenceAdapter implements CallForApplication
     @Override
     public boolean existsOpenByEditionId(UUID editionId) {
         return callRepository.existsByEditionIdAndStatus(editionId, "OPEN");
+    }
+
+    @Override
+    public boolean existsOverlappingByEditionIdExcludingId(UUID editionId, UUID excludedCallId, LocalDate startDate, LocalDate endDate) {
+        return callRepository.existsOverlappingByEditionIdExcludingId(editionId, excludedCallId, startDate, endDate);
     }
 
     @Override

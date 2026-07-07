@@ -4,8 +4,10 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.pri
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ChangeCallStatusUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.CreateCallForApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.ListCallsForApplicationsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.in.UpdateCallForApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.ChangeCallStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateCallForApplicationsRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateCallForApplicationsRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.mapper.EventRestMapper;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -38,13 +40,16 @@ public class CallForApplicationsController {
     private final ListCallsForApplicationsUseCase listCallsForApplicationsUseCase;
     private final CreateCallForApplicationsUseCase createCallForApplicationsUseCase;
     private final ChangeCallStatusUseCase changeCallStatusUseCase;
+    private final UpdateCallForApplicationsUseCase updateCallForApplicationsUseCase;
 
     public CallForApplicationsController(ListCallsForApplicationsUseCase listCallsForApplicationsUseCase,
                                          CreateCallForApplicationsUseCase createCallForApplicationsUseCase,
-                                         ChangeCallStatusUseCase changeCallStatusUseCase) {
+                                         ChangeCallStatusUseCase changeCallStatusUseCase,
+                                         UpdateCallForApplicationsUseCase updateCallForApplicationsUseCase) {
         this.listCallsForApplicationsUseCase = listCallsForApplicationsUseCase;
         this.createCallForApplicationsUseCase = createCallForApplicationsUseCase;
         this.changeCallStatusUseCase = changeCallStatusUseCase;
+        this.updateCallForApplicationsUseCase = updateCallForApplicationsUseCase;
     }
 
     @GetMapping
@@ -68,6 +73,20 @@ public class CallForApplicationsController {
                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createCallForApplicationsUseCase.create(EventRestMapper.toCommand(editionId, request, actor.id()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
+    @PatchMapping("/{callId}")
+    @PreAuthorize("hasAuthority('CALL_MANAGE')")
+    @Operation(
+            summary = "Editar convocatoria de postulacion",
+            description = "Edita terminos y fechas de una convocatoria sin cambiar su estado. Reglas: DRAFT permite editar todos los campos; OPEN permite editar textos, extender endDate y aumentar maxTeamSize; CLOSED y ARCHIVED no son editables. Las fechas deben estar dentro de la edicion y no pueden solaparse con otra convocatoria."
+    )
+    public ResponseEntity<ApiResponse<CallForApplicationsResponse>> update(@PathVariable UUID editionId,
+                                                                           @PathVariable UUID callId,
+                                                                           @Valid @RequestBody UpdateCallForApplicationsRequest request,
+                                                                           @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = updateCallForApplicationsUseCase.update(EventRestMapper.toCommand(editionId, callId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 
     @PatchMapping("/{callId}/status")

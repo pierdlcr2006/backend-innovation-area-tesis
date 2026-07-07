@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.domain.model.CallForAppli
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.LocalDate;
 
 public interface CallForApplicationsRepositoryPort {
 
@@ -13,6 +14,8 @@ public interface CallForApplicationsRepositoryPort {
     List<CallForApplications> findAllByEditionId(UUID editionId);
 
     boolean existsOpenByEditionId(UUID editionId);
+
+    boolean existsOverlappingByEditionIdExcludingId(UUID editionId, UUID excludedCallId, LocalDate startDate, LocalDate endDate);
 
     CallForApplications save(CallForApplications call);
 }

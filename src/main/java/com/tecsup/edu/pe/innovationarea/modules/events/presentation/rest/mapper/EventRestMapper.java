@@ -9,6 +9,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.C
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.CreateInnovationEventCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateEventEditionCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateInnovationEventCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateCallForApplicationsCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
@@ -24,6 +25,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.req
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.CreateInnovationEventRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateEventEditionRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateInnovationEventRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateCallForApplicationsRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionEventResponse;
@@ -60,6 +62,11 @@ public final class EventRestMapper {
     public static CreateCallForApplicationsCommand toCommand(UUID editionId, CreateCallForApplicationsRequest request, UUID actorId) {
         return new CreateCallForApplicationsCommand(editionId, request.title(), request.description(), request.startDate(),
                 request.endDate(), request.status(), request.rules(), request.requirements(), request.maxTeamSize(), actorId);
+    }
+
+    public static UpdateCallForApplicationsCommand toCommand(UUID editionId, UUID callId, UpdateCallForApplicationsRequest request, UUID actorId) {
+        return new UpdateCallForApplicationsCommand(editionId, callId, request.title(), request.description(), request.startDate(),
+                request.endDate(), request.rules(), request.requirements(), request.maxTeamSize(), actorId);
     }
 
     public static CreateChallengeCommand toCommand(UUID editionId, CreateChallengeRequest request, UUID actorId) {
