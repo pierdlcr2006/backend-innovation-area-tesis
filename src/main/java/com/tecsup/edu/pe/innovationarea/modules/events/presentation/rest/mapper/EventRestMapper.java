@@ -10,6 +10,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.C
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateEventEditionCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateInnovationEventCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateCallForApplicationsCommand;
+import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.command.UpdateChallengeCommand;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.CallForApplicationsResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.ChallengeResult;
 import com.tecsup.edu.pe.innovationarea.modules.events.application.dto.result.EventEditionResult;
@@ -26,6 +27,7 @@ import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.req
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateEventEditionRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateInnovationEventRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateCallForApplicationsRequest;
+import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.request.UpdateChallengeRequest;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.CallForApplicationsResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.ChallengeResponse;
 import com.tecsup.edu.pe.innovationarea.modules.events.presentation.rest.dto.response.EventEditionEventResponse;
@@ -72,6 +74,12 @@ public final class EventRestMapper {
     public static CreateChallengeCommand toCommand(UUID editionId, CreateChallengeRequest request, UUID actorId) {
         return new CreateChallengeCommand(editionId, request.title(), request.description(), request.problemStatement(),
                 request.expectedOutcome(), request.sponsor(), request.innovationLineCode(), request.status(), actorId);
+    }
+
+    public static UpdateChallengeCommand toCommand(UUID editionId, UUID challengeId, UpdateChallengeRequest request, UUID actorId) {
+        return new UpdateChallengeCommand(editionId, challengeId, request.title(), request.description(),
+                request.problemStatement(), request.expectedOutcome(), request.sponsor(), request.innovationLineCode(),
+                actorId);
     }
 
     public static ChangeEventEditionStatusCommand toCommand(UUID eventId, UUID editionId, ChangeEventEditionStatusRequest request, UUID actorId) {

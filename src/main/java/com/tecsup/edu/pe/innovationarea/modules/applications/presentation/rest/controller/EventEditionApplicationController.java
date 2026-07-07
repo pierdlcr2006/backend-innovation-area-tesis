@@ -83,7 +83,10 @@ public class EventEditionApplicationController {
 
     @PostMapping(value = "/innovation-challenge", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('APPLICATION_CREATE')")
-    @Operation(summary = "Submit Innovation Challenge application with proposal document")
+    @Operation(
+            summary = "Enviar postulacion a Innovation Challenge con documento de propuesta",
+            description = "Registra una postulacion para una edicion abierta de Innovation Challenge. Si la edicion tiene un solo reto OPEN, el backend lo resuelve automaticamente; si tiene varios retos OPEN, el request debe enviar challengeId para indicar a que reto postula."
+    )
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> createInnovationChallenge(
             @PathVariable UUID editionId,
             @Valid @RequestPart("application") CreateInnovationChallengeApplicationRequest request,

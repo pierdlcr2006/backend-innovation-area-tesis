@@ -60,7 +60,7 @@ public final class ApplicationRestMapper {
     public static CreateProjectApplicationCommand toCommand(CreateInnovationChallengeApplicationRequest request,
                                                             UUID editionId, MultipartFile file, UUID actorId) {
         return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
-                CHALLENGE, editionId, null, null, null,
+                CHALLENGE, editionId, null, request.challengeId(), null,
                 request.campusCode(), request.careerCode(), null, request.members(), file, actorId);
     }
 
