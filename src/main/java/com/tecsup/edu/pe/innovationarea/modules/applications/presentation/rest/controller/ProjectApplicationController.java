@@ -1,10 +1,12 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.controller;
 
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UpdateProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UploadApplicationDocumentUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.WithdrawProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.ReviewProjectApplicationRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.request.UpdateProjectApplicationRequest;
@@ -17,8 +19,11 @@ import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,35 +34,44 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/applications")
-@Tag(name = "Project Applications", description = "Institutional project applications and proposal review workflow.")
+@Tag(name = "Postulaciones", description = "Consulta, edicion, documentos, retiro y evaluacion de postulaciones.")
+@SecurityRequirement(name = "bearerAuth")
 public class ProjectApplicationController {
 
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
+    private final GetMyProjectApplicationUseCase getMyProjectApplicationUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
     private final UpdateProjectApplicationUseCase updateProjectApplicationUseCase;
     private final ReviewProjectApplicationUseCase reviewProjectApplicationUseCase;
     private final WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase;
+    private final UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase;
 
     public ProjectApplicationController(GetProjectApplicationUseCase getProjectApplicationUseCase,
+                                        GetMyProjectApplicationUseCase getMyProjectApplicationUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
                                         UpdateProjectApplicationUseCase updateProjectApplicationUseCase,
                                         ReviewProjectApplicationUseCase reviewProjectApplicationUseCase,
-                                        WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase) {
+                                        WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase,
+                                        UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase) {
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
+        this.getMyProjectApplicationUseCase = getMyProjectApplicationUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
         this.updateProjectApplicationUseCase = updateProjectApplicationUseCase;
         this.reviewProjectApplicationUseCase = reviewProjectApplicationUseCase;
         this.withdrawProjectApplicationUseCase = withdrawProjectApplicationUseCase;
+        this.uploadApplicationDocumentUseCase = uploadApplicationDocumentUseCase;
     }
 
     @GetMapping
@@ -92,6 +106,48 @@ public class ProjectApplicationController {
                 .map(ApplicationRestMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(result));
+    }
+
+    @GetMapping("/me/{applicationId:[0-9a-fA-F\\-]{36}}")
+    @PreAuthorize("hasAuthority('APPLICATION_READ_OWN')")
+    @Operation(summary = "Ver el detalle de mi postulacion",
+            description = "Devuelve campos de la propuesta, estado, integrantes, documentos y revisiones. Solo el postulante o el docente referente puede consultarla.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Detalle recuperado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "La postulacion no pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada")
+    })
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> getMine(
+            @PathVariable UUID applicationId,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = getMyProjectApplicationUseCase.getById(applicationId, actor.id());
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+    }
+
+    @PostMapping(value = "/{applicationId:[0-9a-fA-F\\-]{36}}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
+    @Operation(summary = "Adjuntar un documento a mi postulacion",
+            description = "Agrega un anexo o evidencia a una postulacion editable. Limite: 10 MB. ANNEX admite PDF, DOCX y XLSX; EVIDENCE admite PDF, PNG y JPEG.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Documento almacenado y asociado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Archivo vacio, formato no permitido o postulacion no editable"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "La postulacion no pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "413", description = "Archivo demasiado grande")
+    })
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> uploadDocument(
+            @PathVariable UUID applicationId,
+            @Parameter(description = "Tipo logico del documento", required = true,
+                    schema = @Schema(allowableValues = {"ANNEX", "EVIDENCE"}, example = "ANNEX"))
+            @RequestParam String documentType,
+            @Parameter(description = "Archivo compatible con el tipo indicado", required = true)
+            @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = uploadApplicationDocumentUseCase.upload(
+                ApplicationRestMapper.toCommand(applicationId, file, documentType, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 
     @GetMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")

@@ -39,7 +39,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiErrorResponse> handleBusiness(BusinessException exception, HttpServletRequest request) {
-        HttpStatus status = exception.code().startsWith("AUTH_") ? HttpStatus.UNAUTHORIZED : HttpStatus.BAD_REQUEST;
+        HttpStatus status;
+        if ("APPLICATION_DOCUMENT_TOO_LARGE".equals(exception.code())) {
+            status = HttpStatus.PAYLOAD_TOO_LARGE;
+        } else if (exception.code().endsWith("_FORBIDDEN")) {
+            status = HttpStatus.FORBIDDEN;
+        } else if (exception.code().startsWith("AUTH_")) {
+            status = HttpStatus.UNAUTHORIZED;
+        } else {
+            status = HttpStatus.BAD_REQUEST;
+        }
         return build(status, exception.code(), exception.getMessage(), request);
     }
 

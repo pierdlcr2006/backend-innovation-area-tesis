@@ -118,6 +118,13 @@ final class ApplicationUseCaseSupport {
                 .toList();
     }
 
+    static void ensureTeamSize(int memberCount, Integer maxTeamSize) {
+        if (maxTeamSize != null && memberCount > maxTeamSize) {
+            throw new BusinessException("APPLICATION_TEAM_SIZE_EXCEEDED",
+                    "El equipo supera el maximo de " + maxTeamSize + " integrantes permitido por la convocatoria");
+        }
+    }
+
     static ApplicationMember toMember(UUID userId, Instant now, ApplicationUserLookupPort userLookup) {
         ensureUserExists(userId, userLookup);
         return ApplicationMember.create(userId, now);

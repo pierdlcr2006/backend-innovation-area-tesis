@@ -3,20 +3,30 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
 public record CreatePitchOpenCallApplicationRequest(
-        @NotBlank
+        @Schema(description = "Titulo de la propuesta", example = "Plataforma de eficiencia energetica")
+        @NotBlank @Size(max = 180)
         String title,
+        @Schema(description = "Problema que atiende la propuesta", example = "Consumo electrico sin trazabilidad en laboratorios")
+        @Size(max = 2000)
         String problem,
-        @NotBlank
+        @Schema(description = "Solucion planteada", example = "Sensores y tablero de recomendaciones en tiempo real")
+        @NotBlank @Size(max = 3000)
         String solution,
+        @Schema(description = "Resultado o impacto esperado", example = "Reducir el consumo electrico en 15 por ciento")
+        @Size(max = 2000)
         String expectedImpact,
-        @NotBlank
+        @Schema(description = "Codigo de sede", example = "LIMA")
+        @NotBlank @Size(max = 40)
         String campusCode,
+        @Schema(description = "Codigo de carrera", example = "SOFTWARE")
+        @Size(max = 80)
         String careerCode,
-        @Schema(description = "Registered system users that participate in the application. The authenticated applicant is added automatically and does not need to be sent here.")
+        @Schema(description = "Integrantes registrados. El participante autenticado se agrega automaticamente.")
         List<@Valid ApplicationMemberRequest> members
 ) {
 }

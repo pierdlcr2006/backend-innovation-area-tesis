@@ -3,20 +3,30 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
 public record CreatePitchTeacherReferralApplicationRequest(
-        @NotBlank
+        @Schema(description = "Titulo de la propuesta referida", example = "Sistema de alerta temprana para talleres")
+        @NotBlank @Size(max = 180)
         String title,
+        @Schema(description = "Problema identificado", example = "Incidentes operativos detectados de forma tardia")
+        @Size(max = 2000)
         String problem,
-        @NotBlank
+        @Schema(description = "Solucion propuesta", example = "Monitoreo preventivo mediante sensores")
+        @NotBlank @Size(max = 3000)
         String solution,
+        @Schema(description = "Impacto esperado")
+        @Size(max = 2000)
         String expectedImpact,
-        @NotBlank
+        @Schema(description = "Codigo de sede", example = "LIMA")
+        @NotBlank @Size(max = 40)
         String campusCode,
+        @Schema(description = "Codigo de carrera", example = "ELECTRONICA")
+        @Size(max = 80)
         String careerCode,
-        @Schema(description = "Registered system users referred by the authenticated teacher.")
+        @Schema(description = "Usuarios registrados referidos por el docente autenticado.")
         List<@Valid ApplicationMemberRequest> members
 ) {
 }
