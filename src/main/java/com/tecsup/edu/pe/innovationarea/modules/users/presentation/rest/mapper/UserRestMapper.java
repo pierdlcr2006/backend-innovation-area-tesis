@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.As
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.ChangeUserStatusCommand;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.CreateUserCommand;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.RemoveRoleCommand;
+import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.UpdateMyProfileCommand;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.UpdateUserCommand;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.query.SearchUsersQuery;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result.PagedResult;
@@ -14,6 +15,7 @@ import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result.Use
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.request.AssignRoleRequest;
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.request.ChangeUserStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.request.CreateUserRequest;
+import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.request.UpdateMyProfileRequest;
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.request.UpdateUserRequest;
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.response.RoleSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.dto.response.UserProfileResponse;
@@ -62,6 +64,17 @@ public final class UserRestMapper {
                 request.areaCode(),
                 request.userType(),
                 actorId
+        );
+    }
+
+    public static UpdateMyProfileCommand toCommand(UUID userId, UpdateMyProfileRequest request) {
+        return new UpdateMyProfileCommand(
+                userId,
+                request.firstName(),
+                request.lastName(),
+                request.personalEmail(),
+                request.phone(),
+                request.photoUrl()
         );
     }
 
@@ -121,7 +134,13 @@ public final class UserRestMapper {
                 result.careerCode(),
                 result.areaCode(),
                 result.userType(),
-                result.status()
+                result.status(),
+                result.provider(),
+                result.roles().stream().map(UserRestMapper::toResponse).collect(Collectors.toSet()),
+                result.permissions(),
+                result.createdAt(),
+                result.updatedAt(),
+                result.lastLoginAt()
         );
     }
 

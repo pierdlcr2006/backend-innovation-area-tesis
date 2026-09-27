@@ -1424,6 +1424,25 @@ PUT /api/v1/users/me/profile
 
 Requiere usuario autenticado.
 
+La consulta devuelve los datos personales e institucionales, roles activos, permisos efectivos,
+proveedor de autenticacion y fechas relevantes de la cuenta.
+
+El participante solo puede editar sus datos personales:
+
+```json
+{
+  "firstName": "Piero",
+  "lastName": "De la Cruz",
+  "personalEmail": "piero.personal@gmail.com",
+  "phone": "987654321",
+  "photoUrl": "https://cdn.tecsup.edu.pe/perfiles/piero.jpg"
+}
+```
+
+El correo institucional, DNI, sede, carrera, area, tipo de usuario, estado, proveedor y roles son
+datos institucionales de solo lectura. Para modificarlos se deben usar los endpoints administrativos
+con los permisos correspondientes.
+
 ### Roles Del Usuario
 
 Listar roles:

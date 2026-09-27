@@ -1,5 +1,8 @@
 package com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result;
 
+import java.time.Instant;
+import java.util.Set;
+
 public record UserProfileResult(
         String id,
         String firstName,
@@ -14,6 +17,12 @@ public record UserProfileResult(
         String careerCode,
         String areaCode,
         String userType,
-        String status
+        String status,
+        String provider,
+        Set<RoleSummaryResult> roles,
+        Set<String> permissions,
+        Instant createdAt,
+        Instant updatedAt,
+        Instant lastLoginAt
 ) {
 }

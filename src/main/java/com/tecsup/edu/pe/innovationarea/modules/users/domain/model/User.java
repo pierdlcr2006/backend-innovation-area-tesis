@@ -119,6 +119,19 @@ public class User {
         return new User(id, firstName, lastName, institutionalEmail, passwordHash, personalEmail, dni, phone, photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles, createdAt, now, lastLoginAt);
     }
 
+    public User updatePersonalProfile(
+            String firstName,
+            String lastName,
+            Email personalEmail,
+            PhoneNumber phone,
+            String photoUrl,
+            Instant now
+    ) {
+        return new User(id, firstName, lastName, institutionalEmail, passwordHash, personalEmail, dni, phone,
+                photoUrl, campusCode, careerCode, areaCode, userType, status, provider, providerId, roles,
+                createdAt, now, lastLoginAt);
+    }
+
     public User changeStatus(UserStatus nextStatus, Instant now) {
         if (nextStatus == UserStatus.PENDING) {
             throw new InvalidUserStatusException("Pending status is reserved for local account activation");
