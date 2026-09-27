@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record ApplicationMemberRequest(
         @NotNull
-        @Schema(description = "Registered system user id. Personal data such as DNI, phone, names and emails are read from User Management.")
+        @Schema(description = "Identificador de un usuario activo que integra el equipo. Sus datos personales se obtienen del modulo de usuarios.", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
         UUID userId
 ) {
 }

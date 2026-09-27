@@ -187,6 +187,10 @@ public class ProjectApplication {
         ensureEditable(actorId);
     }
 
+    public void ensureVisibleByParticipant(UUID actorId) {
+        ensureApplicant(actorId);
+    }
+
     public UUID id() {
         return id;
     }

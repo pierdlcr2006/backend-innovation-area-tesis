@@ -12,6 +12,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.res
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberCandidateResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationReviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationRequirementsResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
@@ -25,6 +26,8 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.d
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberCandidateResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationMemberResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationReviewResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationRequirementsResponse;
+import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ApplicationDocumentRequirementResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationResponse;
 import com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.dto.response.ProjectApplicationSummaryResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
@@ -131,6 +134,18 @@ public final class ApplicationRestMapper {
                 result.members().stream().map(ApplicationRestMapper::toResponse).toList(),
                 result.documents().stream().map(ApplicationRestMapper::toResponse).toList(),
                 result.reviews().stream().map(ApplicationRestMapper::toResponse).toList());
+    }
+
+    public static ApplicationRequirementsResponse toResponse(ApplicationRequirementsResult result) {
+        return new ApplicationRequirementsResponse(result.eligible(), result.blockingReasons(), result.originType(),
+                result.eventType(), result.eventName(), result.editionId(), result.editionName(),
+                result.editionStartDate(), result.editionEndDate(), result.callId(), result.callTitle(),
+                result.callRules(), result.callRequirements(), result.maxTeamSize(), result.challengeId(),
+                result.challengeTitle(), result.challengeProblem(), result.challengeExpectedOutcome(),
+                result.challengeSponsor(), result.innovationLineCode(), result.documentRequirements().stream()
+                .map(document -> new ApplicationDocumentRequirementResponse(document.documentType(),
+                        document.maxFileSizeBytes(), document.allowedExtensions(), document.allowedContentTypes()))
+                .toList());
     }
 
     public static PageResponse<ProjectApplicationSummaryResponse> toPageResponse(PagedResult<ProjectApplicationSummaryResult> result) {

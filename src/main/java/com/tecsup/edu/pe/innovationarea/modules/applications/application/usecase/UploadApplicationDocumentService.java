@@ -8,7 +8,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ProjectApplicationRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.exception.ProjectApplicationNotFoundException;
-import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.service.ApplicationDocumentPolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,16 +32,21 @@ public class UploadApplicationDocumentService implements UploadApplicationDocume
     @Override
     @Transactional
     public ProjectApplicationResult upload(UploadApplicationDocumentCommand command) {
-        if (command.content() == null || command.size() <= 0) {
-            throw new BusinessException("APPLICATION_EMPTY_DOCUMENT", "Application document file is required");
+        var documentType = ApplicationUseCaseSupport.parseDocumentType(command.documentType());
+        if (documentType == com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType.PROPOSAL) {
+            throw new com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException(
+                    "APPLICATION_PROPOSAL_REPLACEMENT_NOT_ALLOWED",
+                    "La propuesta inicial no puede reemplazarse mediante el endpoint de documentos adicionales");
         }
+        ApplicationDocumentPolicy.validate(documentType, command.fileName(), command.contentType(), command.size(),
+                command.content());
         var application = applicationRepository.findById(command.applicationId())
                 .orElseThrow(() -> new ProjectApplicationNotFoundException(command.applicationId()));
         application.ensureEditableBy(command.actorId());
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(command.applicationId(),
                 command.fileName(), command.contentType(), command.size(), command.content()));
         application.addDocument(stored.fileName(), stored.fileUrl(), stored.contentType(), stored.size(),
-                ApplicationUseCaseSupport.parseDocumentType(command.documentType()), command.actorId(), clock.instant());
+                documentType, command.actorId(), clock.instant());
         return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
     }
 }

@@ -509,10 +509,13 @@ POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/open-ca
 POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/teacher-referral   multipart/form-data: application + file
 POST   /api/v1/event-editions/{editionId}/applications/innovation-challenge                 multipart/form-data: application + file
 GET    /api/v1/applications/me
+GET    /api/v1/applications/me/{applicationId}
 GET    /api/v1/event-editions/{editionId}/applications/me
+GET    /api/v1/event-editions/{editionId}/applications/requirements?originType=OPEN_CALL|TEACHER_REFERRAL|CHALLENGE
 GET    /api/v1/event-editions/{editionId}/applications/member-candidates
 GET    /api/v1/applications/{applicationId}
 PATCH  /api/v1/applications/{applicationId}
+POST   /api/v1/applications/{applicationId}/documents                               multipart/form-data: documentType + file
 
 POST   /api/v1/applications/{applicationId}/review
 POST   /api/v1/applications/{applicationId}/withdraw
@@ -534,8 +537,11 @@ Reglas principales:
 - `/pitch-competition/teacher-referral` fija internamente `TEACHER_REFERRAL`, solo acepta ediciones `PITCH_COMPETITION`, no usa convocatoria ni reto, y el usuario autenticado debe ser docente (`user_type = TEACHER` o rol `TEACHER`).
 - `/innovation-challenge` fija internamente `CHALLENGE`, solo acepta ediciones `INNOVATION_CHALLENGE` y resuelve automaticamente el reto abierto de esa edicion.
 - Cada `EventEdition` puede tener como maximo una sola convocatoria (`Call`). Si se intenta crear una segunda convocatoria para la misma edicion, el backend responde `EVENT_CALL_ALREADY_EXISTS`.
-- `callId`, `challengeId` e `innovationLineCode` no forman parte del request de creacion para el MVP. Se mantienen en la entidad como trazabilidad interna: `callId` y `challengeId` se calculan desde `events`; `innovationLineCode` puede asignarse luego durante revision o conversion a proyecto.
-- El archivo enviado en `file` se registra como documento `PROPOSAL` obligatorio.
+- `callId` no forma parte del request de creacion y se resuelve desde `events`. En Innovation Challenge, `challengeId` solo se envia cuando hay varios retos abiertos; `innovationLineCode` se copia automaticamente del reto seleccionado.
+- `GET .../requirements` permite validar antes del envio la modalidad, duplicados activos, convocatoria/reto, reglas, requisitos, maximo de integrantes y formatos documentales. Su respuesta enriquecida esta pensada para el formulario multi-step.
+- El archivo inicial enviado en `file` se registra como `PROPOSAL`: admite PDF o DOCX y un maximo de 10 MB. El backend contrasta extension y MIME.
+- `POST .../{applicationId}/documents` agrega documentos a una postulacion propia editable. `ANNEX` admite PDF, DOCX o XLSX; `EVIDENCE` admite PDF, PNG o JPEG; todos con limite de 10 MB. La propuesta inicial no se reemplaza por este endpoint.
+- El numero de integrantes, incluyendo al postulante autenticado, no puede superar `maxTeamSize` de la convocatoria.
 - Para postulaciones propias de participante (`OPEN_CALL` y `CHALLENGE`), el backend bloquea una nueva postulacion a la misma edicion si el usuario ya tiene una postulacion activa en `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED` o `CONVERTED_TO_PROJECT`. El error de negocio es `APPLICATION_ALREADY_EXISTS`. No se aplica a `TEACHER_REFERRAL` porque un docente puede referir mas de un equipo.
 - `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status`; si no existe, `data` llega como `null`.
 - `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`SUPER_ADMIN`, `ADMIN`, `INNOVATION_ADMIN`, `INNOVATION_COORDINATOR`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
@@ -546,13 +552,14 @@ Mientras una postulacion esta en revision, sus integrantes viven como `Applicati
 Flujo recomendado para el frontend:
 
 ```text
-1. Buscar integrantes elegibles con `GET /api/v1/event-editions/{editionId}/applications/member-candidates?q=...`.
-2. Verificar que los perfiles devueltos tengan DNI, celular, carrera y sede completos.
-3. Seleccionar la edicion del evento abierta.
-4. Consultar `GET /api/v1/event-editions/{editionId}/applications/me` para saber si debe mostrar `Postular`, `Ver postulacion`, `En revision`, `Aceptada`, `Rechazada` o `Retirada`.
-5. Si no existe postulacion activa, enviar el endpoint especifico usando el `{editionId}` en el path, como multipart con `application` JSON y `file` propuesta.
-6. El backend valida si la edicion pertenece a `PITCH_COMPETITION` o `INNOVATION_CHALLENGE`, resuelve la convocatoria/reto activo cuando corresponda y bloquea duplicados activos.
-7. Si la postulacion sigue en `SUBMITTED`, el frontend puede mostrar `Editar postulacion` y llamar `PATCH /api/v1/applications/{applicationId}`. Cuando el area la marca `UNDER_REVIEW`, la edicion queda bloqueada.
+1. Seleccionar la edicion y consultar `GET .../requirements?originType=...` para construir los pasos y mostrar las reglas vigentes.
+2. Buscar integrantes elegibles con `GET /api/v1/event-editions/{editionId}/applications/member-candidates?q=...` y respetar `maxTeamSize`.
+3. Verificar que los perfiles devueltos tengan DNI, celular, carrera y sede completos.
+4. Consultar `GET /api/v1/event-editions/{editionId}/applications/me` para decidir si muestra `Postular`, `Ver postulacion`, `En revision`, `Aceptada`, `Rechazada` o `Retirada`.
+5. Si es elegible, enviar el endpoint especifico como multipart con `application` JSON y `file` propuesta.
+6. El backend vuelve a validar edicion, convocatoria/reto, equipo, duplicados y documento para evitar que el cliente omita reglas.
+7. Consultar el expediente propio con `GET /api/v1/applications/me/{applicationId}` y adjuntar anexos/evidencias con `POST /api/v1/applications/{applicationId}/documents` mientras siga editable.
+8. Si la postulacion sigue en `SUBMITTED`, el frontend puede mostrar `Editar postulacion`. Cuando el area la marca `UNDER_REVIEW`, la edicion queda bloqueada.
 ```
 
 Los documentos de postulacion se almacenan por `ApplicationDocumentStoragePort`, con adapters local y S3 independientes de Projects. En dev se puede reutilizar el mismo bucket configurando:

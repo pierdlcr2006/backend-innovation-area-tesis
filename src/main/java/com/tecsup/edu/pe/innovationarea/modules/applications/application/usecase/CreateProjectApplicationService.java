@@ -10,7 +10,9 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationUserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ProjectApplicationRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationOriginType;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ProjectApplication;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.service.ApplicationDocumentPolicy;
 import com.tecsup.edu.pe.innovationarea.modules.applications.domain.service.ApplicationLifecyclePolicy;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
@@ -54,19 +56,28 @@ public class CreateProjectApplicationService implements CreateProjectApplication
     @Override
     @Transactional
     public ProjectApplicationResult create(CreateProjectApplicationCommand command) {
-        ApplicationUseCaseSupport.ensureDocumentPresent(command.content(), command.fileSize());
+        ApplicationDocumentPolicy.validate(ApplicationDocumentType.PROPOSAL, command.fileName(), command.contentType(),
+                command.fileSize(), command.content());
         ApplicationUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var originType = ApplicationUseCaseSupport.parseOriginType(command.originType());
         UUID teacherReferrerUserId = normalizeTeacherReferrer(command, originType);
         var eventScope = ApplicationUseCaseSupport.resolveEventScope(originType, command.eventEditionId(), command.callId(),
                 command.challengeId(), eventLookup);
+        var requirements = eventLookup.findRequirementsContext(command.eventEditionId(), eventScope.callId(),
+                        eventScope.challengeId())
+                .orElseThrow(() -> new BusinessException("APPLICATION_REQUIREMENTS_NOT_FOUND",
+                        "No se encontraron los requisitos de la edicion solicitada"));
         ensureNoActiveSelfApplication(command.actorId(), command.eventEditionId(), originType);
         var now = clock.instant();
+        var members = ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(), now, userLookup);
+        ApplicationUseCaseSupport.ensureTeamSize(members.size(), requirements.maxTeamSize());
+        String innovationLineCode = originType == ApplicationOriginType.CHALLENGE
+                ? requirements.challengeInnovationLineCode()
+                : command.innovationLineCode();
         var application = ProjectApplication.create(command.title(), command.problem(), command.solution(),
                 command.expectedImpact(), originType, command.eventEditionId(), eventScope.callId(), eventScope.challengeId(),
-                command.innovationLineCode(), command.campusCode(), command.careerCode(), command.actorId(),
-                teacherReferrerUserId, ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(),
-                now, userLookup), command.actorId(), now);
+                innovationLineCode, command.campusCode(), command.careerCode(), command.actorId(),
+                teacherReferrerUserId, members, command.actorId(), now);
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(application.id(), command.fileName(),
                 command.contentType(), command.fileSize(), command.content()));
         application.addInitialProposalDocument(stored.fileName(), stored.fileUrl(), stored.contentType(),
