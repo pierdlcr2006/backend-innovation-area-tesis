@@ -103,6 +103,21 @@ final class ApplicationUseCaseSupport {
 
     static List<ApplicationMember> toMembers(UUID applicantUserId, List<ApplicationMemberCommand> members, Instant now,
                                              ApplicationUserLookupPort userLookup) {
+        return toMembers(applicantUserId, members, List.of(), now, userLookup);
+    }
+
+    /**
+     * Reconstruye la lista de integrantes para guardar. Para un userId que ya
+     * estaba en {@code existingMembers}, conserva su {@code id}/{@code createdAt}
+     * en vez de generar uno nuevo: si se genera un id nuevo para un integrante
+     * que ya existe (misma fila logica de application_members), la capa de
+     * persistencia lo trata como una fila distinta e intenta insertarla antes de
+     * eliminar la anterior (orphan removal), violando la restriccion unica
+     * (application_id, user_id). Solo los userIds realmente nuevos reciben un id nuevo.
+     */
+    static List<ApplicationMember> toMembers(UUID applicantUserId, List<ApplicationMemberCommand> members,
+                                             List<ApplicationMember> existingMembers, Instant now,
+                                             ApplicationUserLookupPort userLookup) {
         var userIds = new LinkedHashSet<UUID>();
         userIds.add(applicantUserId);
         if (members != null) {
@@ -113,8 +128,14 @@ final class ApplicationUseCaseSupport {
                 userIds.add(member.userId());
             });
         }
+        var existingByUserId = existingMembers.stream()
+                .collect(java.util.stream.Collectors.toMap(ApplicationMember::userId, member -> member, (first, duplicate) -> first));
         return userIds.stream()
-                .map(userId -> toMember(userId, now, userLookup))
+                .map(userId -> {
+                    ensureUserExists(userId, userLookup);
+                    ApplicationMember existing = existingByUserId.get(userId);
+                    return existing != null ? existing : ApplicationMember.create(userId, now);
+                })
                 .toList();
     }
 
@@ -123,11 +144,6 @@ final class ApplicationUseCaseSupport {
             throw new BusinessException("APPLICATION_TEAM_SIZE_EXCEEDED",
                     "El equipo supera el maximo de " + maxTeamSize + " integrantes permitido por la convocatoria");
         }
-    }
-
-    static ApplicationMember toMember(UUID userId, Instant now, ApplicationUserLookupPort userLookup) {
-        ensureUserExists(userId, userLookup);
-        return ApplicationMember.create(userId, now);
     }
 
     static ApplicationOriginType parseOriginType(String value) {

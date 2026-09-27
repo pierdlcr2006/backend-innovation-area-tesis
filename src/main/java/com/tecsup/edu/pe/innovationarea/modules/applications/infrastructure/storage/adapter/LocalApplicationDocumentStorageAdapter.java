@@ -5,8 +5,6 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.storage.config.ApplicationDocumentStorageProperties;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,8 +13,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
-@Component
-@ConditionalOnProperty(prefix = "applications.documents.storage", name = "provider", havingValue = "local", matchIfMissing = true)
+/**
+ * Sin {@code @Component}: se usa como estrategia interna de
+ * {@link FallbackApplicationDocumentStorageAdapter}, que es el único bean
+ * de {@link ApplicationDocumentStoragePort} registrado (respaldo cuando S3 falla).
+ */
 public class LocalApplicationDocumentStorageAdapter implements ApplicationDocumentStoragePort {
 
     private final ApplicationDocumentStorageProperties properties;

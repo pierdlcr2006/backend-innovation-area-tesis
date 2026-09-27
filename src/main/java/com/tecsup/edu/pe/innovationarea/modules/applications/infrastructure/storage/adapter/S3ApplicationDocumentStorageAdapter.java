@@ -6,14 +6,16 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.storage.config.ApplicationDocumentStorageProperties;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
 import java.util.UUID;
 
-@Component
-@ConditionalOnProperty(prefix = "applications.documents.storage", name = "provider", havingValue = "s3")
+/**
+ * Sin {@code @Component}: se usa como estrategia interna de
+ * {@link FallbackApplicationDocumentStorageAdapter}, que es el único bean
+ * de {@link ApplicationDocumentStoragePort} registrado (intenta S3 y cae a
+ * almacenamiento local si falla).
+ */
 public class S3ApplicationDocumentStorageAdapter implements ApplicationDocumentStoragePort {
 
     private final ObjectStoragePort objectStorage;

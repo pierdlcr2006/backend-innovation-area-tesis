@@ -39,7 +39,8 @@ public class UpdateProjectApplicationService implements UpdateProjectApplication
                 .orElseThrow(() -> new ProjectApplicationNotFoundException(command.applicationId()));
         application.ensureEditableBy(command.actorId());
         var now = clock.instant();
-        var members = ApplicationUseCaseSupport.toMembers(application.applicantUserId(), command.members(), now, userLookup);
+        var members = ApplicationUseCaseSupport.toMembers(application.applicantUserId(), command.members(),
+                application.members(), now, userLookup);
         Integer maxTeamSize = eventLookup.findCallMaxTeamSize(application.callId()).orElse(null);
         ApplicationUseCaseSupport.ensureTeamSize(members.size(), maxTeamSize);
         application.updateProposal(command.title(), command.problem(), command.solution(), command.expectedImpact(),
