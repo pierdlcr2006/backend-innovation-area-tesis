@@ -91,5 +91,10 @@ class ApplicationUseCaseSupportTest {
                                                                                 UUID challengeId) {
             return Optional.empty();
         }
+
+        @Override
+        public Optional<Integer> findCallMaxTeamSize(UUID callId) {
+            return Optional.empty();
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.persistence.adapter;
 
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.GetMyApplicationHistoryQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
@@ -38,6 +39,9 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 params, Long.class);
         List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
+                       event.name AS event_name, edition.name AS edition_name,
+                       call.title AS call_title, challenge.title AS challenge_title,
+                       CONCAT_WS(' ', applicant.first_name, applicant.last_name) AS applicant_name,
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
@@ -45,6 +49,11 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
                   FROM applications.project_applications app
+             LEFT JOIN events.event_editions edition ON edition.id = app.event_edition_id
+             LEFT JOIN events.innovation_events event ON event.id = edition.event_id
+             LEFT JOIN events.calls_for_applications call ON call.id = app.call_id
+             LEFT JOIN events.challenges challenge ON challenge.id = app.challenge_id
+             LEFT JOIN auth.users applicant ON applicant.id = app.applicant_user_id
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS member_count
                          FROM applications.application_members
@@ -70,6 +79,9 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
         var params = new MapSqlParameterSource().addValue("applicantUserId", applicantUserId);
         return jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
+                       event.name AS event_name, edition.name AS edition_name,
+                       call.title AS call_title, challenge.title AS challenge_title,
+                       CONCAT_WS(' ', applicant.first_name, applicant.last_name) AS applicant_name,
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
@@ -77,6 +89,11 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
                   FROM applications.project_applications app
+             LEFT JOIN events.event_editions edition ON edition.id = app.event_edition_id
+             LEFT JOIN events.innovation_events event ON event.id = edition.event_id
+             LEFT JOIN events.calls_for_applications call ON call.id = app.call_id
+             LEFT JOIN events.challenges challenge ON challenge.id = app.challenge_id
+             LEFT JOIN auth.users applicant ON applicant.id = app.applicant_user_id
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS member_count
                          FROM applications.application_members
@@ -93,12 +110,25 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
     }
 
     @Override
-    public Optional<ProjectApplicationSummaryResult> findByApplicantUserIdAndEventEditionId(UUID applicantUserId, UUID eventEditionId) {
+    public PagedResult<ProjectApplicationSummaryResult> findHistoryByApplicantUserId(GetMyApplicationHistoryQuery query) {
+        int page = Math.max(query.page(), 0);
+        int size = Math.min(Math.max(query.size(), 1), MAX_PAGE_SIZE);
         var params = new MapSqlParameterSource()
-                .addValue("applicantUserId", applicantUserId)
-                .addValue("eventEditionId", eventEditionId);
-        var results = jdbcTemplate.query("""
+                .addValue("applicantUserId", query.applicantUserId())
+                .addValue("status", query.status())
+                .addValue("limit", size)
+                .addValue("offset", page * size);
+        String statusFilter = query.status() == null ? "" : " AND app.status = :status";
+        Long total = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                  FROM applications.project_applications app
+                 WHERE app.applicant_user_id = :applicantUserId
+                """ + statusFilter, params, Long.class);
+        List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
+                       event.name AS event_name, edition.name AS edition_name,
+                       call.title AS call_title, challenge.title AS challenge_title,
+                       CONCAT_WS(' ', applicant.first_name, applicant.last_name) AS applicant_name,
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
@@ -106,6 +136,54 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
                   FROM applications.project_applications app
+             LEFT JOIN events.event_editions edition ON edition.id = app.event_edition_id
+             LEFT JOIN events.innovation_events event ON event.id = edition.event_id
+             LEFT JOIN events.calls_for_applications call ON call.id = app.call_id
+             LEFT JOIN events.challenges challenge ON challenge.id = app.challenge_id
+             LEFT JOIN auth.users applicant ON applicant.id = app.applicant_user_id
+             LEFT JOIN (
+                       SELECT application_id, COUNT(*) AS member_count
+                         FROM applications.application_members
+                     GROUP BY application_id
+                       ) member_counts ON member_counts.application_id = app.id
+             LEFT JOIN (
+                       SELECT application_id, COUNT(*) AS document_count
+                         FROM applications.application_documents
+                     GROUP BY application_id
+                       ) document_counts ON document_counts.application_id = app.id
+                 WHERE app.applicant_user_id = :applicantUserId
+                """ + statusFilter + """
+              ORDER BY COALESCE(app.submitted_at, app.created_at) DESC, app.created_at DESC
+                 LIMIT :limit OFFSET :offset
+                """, params, (rs, rowNum) -> toSummary(rs));
+        long totalElements = total == null ? 0 : total;
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+        return new PagedResult<>(content, page, size, totalElements, totalPages, page == 0,
+                totalPages == 0 || page + 1 >= totalPages);
+    }
+
+    @Override
+    public Optional<ProjectApplicationSummaryResult> findByApplicantUserIdAndEventEditionId(UUID applicantUserId, UUID eventEditionId) {
+        var params = new MapSqlParameterSource()
+                .addValue("applicantUserId", applicantUserId)
+                .addValue("eventEditionId", eventEditionId);
+        var results = jdbcTemplate.query("""
+                SELECT app.id, app.title, app.origin_type, app.status,
+                       event.name AS event_name, edition.name AS edition_name,
+                       call.title AS call_title, challenge.title AS challenge_title,
+                       CONCAT_WS(' ', applicant.first_name, applicant.last_name) AS applicant_name,
+                       app.event_edition_id, app.call_id, app.challenge_id,
+                       app.innovation_line_code, app.campus_code, app.career_code,
+                       app.applicant_user_id, app.teacher_referrer_user_id,
+                       COALESCE(member_counts.member_count, 0) AS member_count,
+                       COALESCE(document_counts.document_count, 0) AS document_count,
+                       app.created_at, app.updated_at, app.submitted_at
+                  FROM applications.project_applications app
+             LEFT JOIN events.event_editions edition ON edition.id = app.event_edition_id
+             LEFT JOIN events.innovation_events event ON event.id = edition.event_id
+             LEFT JOIN events.calls_for_applications call ON call.id = app.call_id
+             LEFT JOIN events.challenges challenge ON challenge.id = app.challenge_id
+             LEFT JOIN auth.users applicant ON applicant.id = app.applicant_user_id
              LEFT JOIN (
                        SELECT application_id, COUNT(*) AS member_count
                          FROM applications.application_members
@@ -164,6 +242,11 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 rs.getString("title"),
                 rs.getString("origin_type"),
                 rs.getString("status"),
+                rs.getString("event_name"),
+                rs.getString("edition_name"),
+                rs.getString("call_title"),
+                rs.getString("challenge_title"),
+                rs.getString("applicant_name"),
                 rs.getObject("event_edition_id", UUID.class),
                 rs.getObject("call_id", UUID.class),
                 rs.getObject("challenge_id", UUID.class),

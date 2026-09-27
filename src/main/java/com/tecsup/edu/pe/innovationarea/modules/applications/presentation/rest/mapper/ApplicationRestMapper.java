@@ -8,6 +8,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.com
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UploadApplicationDocumentCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchApplicationMemberCandidatesQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.GetMyApplicationHistoryQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationDocumentResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberCandidateResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ApplicationMemberResult;
@@ -109,6 +110,10 @@ public final class ApplicationRestMapper {
                 campusCode, innovationLineCode, page, size);
     }
 
+    public static GetMyApplicationHistoryQuery toHistoryQuery(UUID actorId, String status, int page, int size) {
+        return new GetMyApplicationHistoryQuery(actorId, status, page, size);
+    }
+
     public static SearchApplicationMemberCandidatesQuery toMemberCandidateQuery(UUID editionId, UUID actorId, String q,
                                                                                 String campusCode, String careerCode,
                                                                                 int page, int size, String sort) {
@@ -162,9 +167,18 @@ public final class ApplicationRestMapper {
 
     public static ProjectApplicationSummaryResponse toResponse(ProjectApplicationSummaryResult result) {
         return new ProjectApplicationSummaryResponse(result.id(), result.title(), result.originType(), result.status(),
+                result.eventName(), result.editionName(), result.callTitle(), result.challengeTitle(), result.applicantName(),
                 result.eventEditionId(), result.callId(), result.challengeId(), result.innovationLineCode(),
                 result.campusCode(), result.careerCode(), result.applicantUserId(), result.teacherReferrerUserId(),
-                result.memberCount(), result.documentCount(), result.createdAt(), result.updatedAt(), result.submittedAt());
+                result.memberCount(), result.documentCount(), result.createdAt(), result.updatedAt(), result.submittedAt(),
+                availableActions(result.status()));
+    }
+
+    private static List<String> availableActions(String status) {
+        if ("SUBMITTED".equals(status)) {
+            return List.of("VIEW", "EDIT", "WITHDRAW", "ATTACH_DOCUMENT");
+        }
+        return List.of("VIEW");
     }
 
     public static PageResponse<ApplicationMemberCandidateResponse> toMemberCandidatePageResponse(PagedResult<ApplicationMemberCandidateResult> result) {

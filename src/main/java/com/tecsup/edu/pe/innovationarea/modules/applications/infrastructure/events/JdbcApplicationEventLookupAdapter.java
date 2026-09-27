@@ -137,4 +137,17 @@ public class JdbcApplicationEventLookupAdapter implements ApplicationEventLookup
                         rs.getString("innovation_line_code")
                 )) : Optional.empty(), callId, challengeId, editionId);
     }
+
+    @Override
+    public Optional<Integer> findCallMaxTeamSize(UUID callId) {
+        if (callId == null) {
+            return Optional.empty();
+        }
+        return jdbcTemplate.query("""
+                SELECT max_team_size
+                  FROM events.calls_for_applications
+                 WHERE id = ?
+                """, rs -> rs.next() ? Optional.ofNullable(rs.getObject("max_team_size", Integer.class))
+                : Optional.empty(), callId);
+    }
 }

@@ -2,6 +2,7 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.
 
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyApplicationHistoryUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
@@ -28,6 +29,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,6 +51,7 @@ public class ProjectApplicationController {
 
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
     private final GetMyProjectApplicationUseCase getMyProjectApplicationUseCase;
+    private final GetMyApplicationHistoryUseCase getMyApplicationHistoryUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
     private final UpdateProjectApplicationUseCase updateProjectApplicationUseCase;
@@ -58,6 +61,7 @@ public class ProjectApplicationController {
 
     public ProjectApplicationController(GetProjectApplicationUseCase getProjectApplicationUseCase,
                                         GetMyProjectApplicationUseCase getMyProjectApplicationUseCase,
+                                        GetMyApplicationHistoryUseCase getMyApplicationHistoryUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
                                         UpdateProjectApplicationUseCase updateProjectApplicationUseCase,
@@ -66,6 +70,7 @@ public class ProjectApplicationController {
                                         UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase) {
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
         this.getMyProjectApplicationUseCase = getMyProjectApplicationUseCase;
+        this.getMyApplicationHistoryUseCase = getMyApplicationHistoryUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
         this.updateProjectApplicationUseCase = updateProjectApplicationUseCase;
@@ -106,6 +111,28 @@ public class ProjectApplicationController {
                 .map(ApplicationRestMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(result));
+    }
+
+    @GetMapping("/me/history")
+    @PreAuthorize("hasAuthority('APPLICATION_READ_OWN')")
+    @Operation(summary = "Ver el historial de mis postulaciones",
+            description = "Devuelve una pagina ordenada desde la postulacion mas reciente, enriquecida con evento, edicion, convocatoria o reto y las acciones que la interfaz puede habilitar segun el estado.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Historial recuperado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado o paginacion no validos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Permiso insuficiente")
+    })
+    public ResponseEntity<ApiResponse<PageResponse<ProjectApplicationSummaryResponse>>> history(
+            @Parameter(description = "Filtra por un estado del ciclo de vida", schema = @Schema(allowableValues = {
+                    "DRAFT", "SUBMITTED", "UNDER_REVIEW", "PRE_SELECTED", "ACCEPTED", "REJECTED", "WITHDRAWN", "CONVERTED_TO_PROJECT"
+            })) @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = getMyApplicationHistoryUseCase.get(
+                ApplicationRestMapper.toHistoryQuery(actor.id(), status, page, size));
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toPageResponse(result)));
     }
 
     @GetMapping("/me/{applicationId:[0-9a-fA-F\\-]{36}}")
@@ -160,7 +187,15 @@ public class ProjectApplicationController {
 
     @PatchMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
-    @Operation(summary = "Edit authenticated user's submitted application")
+    @Operation(summary = "Editar mi postulacion",
+            description = "Actualiza la propuesta y sus integrantes solo mientras permanece en SUBMITTED. Conserva al postulante original y vuelve a validar usuarios activos y limite del equipo.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Postulacion actualizada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Campos, integrantes o estado no validos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "La postulacion no pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada")
+    })
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> update(@PathVariable UUID applicationId,
                                                                           @Valid @RequestBody UpdateProjectApplicationRequest request,
                                                                           @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -180,9 +215,35 @@ public class ProjectApplicationController {
 
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/withdraw")
     @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
-    @Operation(summary = "Withdraw authenticated user's application")
+    @Operation(summary = "Retirar mi postulacion",
+            description = "Realiza un retiro logico: cambia el estado de SUBMITTED a WITHDRAWN sin eliminar el expediente, integrantes, documentos ni trazabilidad. No se permite retirar una postulacion que ya entro en revision.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Postulacion retirada y conservada en el historial"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "El estado actual no permite el retiro"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "La postulacion no pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada")
+    })
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> withdraw(@PathVariable UUID applicationId,
                                                                             @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = withdrawProjectApplicationUseCase.withdraw(ApplicationRestMapper.toCommand(applicationId, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+    }
+
+    @DeleteMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
+    @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
+    @Operation(summary = "Retirar mi postulacion mediante borrado logico",
+            description = "Alternativa REST al endpoint /withdraw. No elimina filas ni archivos: cambia el estado a WITHDRAWN y mantiene el expediente disponible en el historial.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Postulacion retirada logicamente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "El estado actual no permite el retiro"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Autenticacion requerida"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "La postulacion no pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada")
+    })
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> withdrawByDelete(
+            @PathVariable UUID applicationId,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = withdrawProjectApplicationUseCase.withdraw(ApplicationRestMapper.toCommand(applicationId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }

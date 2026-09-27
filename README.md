@@ -509,12 +509,14 @@ POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/open-ca
 POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/teacher-referral   multipart/form-data: application + file
 POST   /api/v1/event-editions/{editionId}/applications/innovation-challenge                 multipart/form-data: application + file
 GET    /api/v1/applications/me
+GET    /api/v1/applications/me/history?status=&page=0&size=20
 GET    /api/v1/applications/me/{applicationId}
 GET    /api/v1/event-editions/{editionId}/applications/me
 GET    /api/v1/event-editions/{editionId}/applications/requirements?originType=OPEN_CALL|TEACHER_REFERRAL|CHALLENGE
 GET    /api/v1/event-editions/{editionId}/applications/member-candidates
 GET    /api/v1/applications/{applicationId}
 PATCH  /api/v1/applications/{applicationId}
+DELETE /api/v1/applications/{applicationId}                                             retiro logico
 POST   /api/v1/applications/{applicationId}/documents                               multipart/form-data: documentType + file
 
 POST   /api/v1/applications/{applicationId}/review
@@ -546,6 +548,9 @@ Reglas principales:
 - `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status`; si no existe, `data` llega como `null`.
 - `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`SUPER_ADMIN`, `ADMIN`, `INNOVATION_ADMIN`, `INNOVATION_COORDINATOR`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
 - `PATCH /api/v1/applications/{applicationId}` permite corregir una postulacion propia solo cuando su estado es `SUBMITTED`. Si ya paso a `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` o `CONVERTED_TO_PROJECT`, el dominio responde `APPLICATION_NOT_EDITABLE`.
+- La edicion vuelve a validar que todos los integrantes esten activos y que el equipo, incluido el postulante, no supere `maxTeamSize` de la convocatoria.
+- `DELETE /api/v1/applications/{applicationId}` realiza un retiro logico: cambia `SUBMITTED` a `WITHDRAWN` y conserva propuesta, integrantes, documentos y fechas. `POST .../withdraw` se mantiene como alias compatible. Una postulacion en revision o cerrada no puede retirarse.
+- `GET /api/v1/applications/me/history` devuelve historial paginado y permite filtrar por `status`. Cada fila incluye nombres de evento, edicion, convocatoria o reto, nombre del postulante, conteos y `availableActions` para que la tabla habilite acciones sin duplicar reglas de estado.
 
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
 
