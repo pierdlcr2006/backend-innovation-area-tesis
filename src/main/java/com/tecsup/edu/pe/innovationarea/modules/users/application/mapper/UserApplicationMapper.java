@@ -57,6 +57,10 @@ public final class UserApplicationMapper {
     }
 
     public static UserProfileResult toProfile(User user) {
+        Set<RoleSummaryResult> roles = user.roles().stream()
+                .filter(UserRole::active)
+                .map(UserApplicationMapper::toRoleSummary)
+                .collect(Collectors.toSet());
         return new UserProfileResult(
                 user.id().value().toString(),
                 user.firstName(),
@@ -71,7 +75,13 @@ public final class UserApplicationMapper {
                 user.careerCode() == null ? null : user.careerCode().value(),
                 user.areaCode() == null ? null : user.areaCode().value(),
                 user.userType().name(),
-                user.status().name()
+                user.status().name(),
+                user.provider().name(),
+                roles,
+                user.permissionCodes(),
+                user.createdAt(),
+                user.updatedAt(),
+                user.lastLoginAt()
         );
     }
 
