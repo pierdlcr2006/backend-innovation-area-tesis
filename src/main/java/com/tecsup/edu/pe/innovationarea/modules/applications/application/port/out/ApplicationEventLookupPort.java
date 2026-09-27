@@ -17,4 +17,6 @@ public interface ApplicationEventLookupPort {
     boolean existsOpenChallengeForEdition(UUID challengeId, UUID editionId);
 
     Optional<ApplicationRequirementsContext> findRequirementsContext(UUID editionId, UUID callId, UUID challengeId);
+
+    Optional<Integer> findCallMaxTeamSize(UUID callId);
 }
