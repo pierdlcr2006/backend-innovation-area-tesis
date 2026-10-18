@@ -87,7 +87,7 @@ auth:
 projects:
   documents:
     storage:
-      provider: ${PROJECT_DOCUMENT_STORAGE_PROVIDER:s3}
+      provider: ${DOCUMENT_STORAGE_PROVIDER:local}
       root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:./data/project-documents}
       public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
       bucket: ${PROJECT_DOCUMENT_S3_BUCKET:}
@@ -97,7 +97,7 @@ projects:
 applications:
   documents:
     storage:
-      provider: ${APPLICATION_DOCUMENT_STORAGE_PROVIDER:${PROJECT_DOCUMENT_STORAGE_PROVIDER:s3}}
+      provider: ${DOCUMENT_STORAGE_PROVIDER:local}
       root-path: ${APPLICATION_DOCUMENT_STORAGE_ROOT:./data/application-documents}
       public-base-url: ${APPLICATION_DOCUMENT_PUBLIC_BASE_URL:/api/files/application-documents}
       bucket: ${APPLICATION_DOCUMENT_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}

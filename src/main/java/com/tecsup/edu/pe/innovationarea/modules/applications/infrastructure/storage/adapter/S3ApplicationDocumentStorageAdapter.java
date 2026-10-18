@@ -4,17 +4,19 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageRequest;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.storage.config.ApplicationDocumentStorageProperties;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.UUID;
 
 /**
  * Sin {@code @Component}: se usa como estrategia interna de
- * {@link FallbackApplicationDocumentStorageAdapter}, que es el único bean
- * de {@link ApplicationDocumentStoragePort} registrado (intenta S3 y cae a
- * almacenamiento local si falla).
+ * {@link ConfiguredApplicationDocumentStorageAdapter}, que es el unico bean
+ * de {@link ApplicationDocumentStoragePort} registrado.
  */
 public class S3ApplicationDocumentStorageAdapter implements ApplicationDocumentStoragePort {
 
@@ -30,9 +32,13 @@ public class S3ApplicationDocumentStorageAdapter implements ApplicationDocumentS
     public ApplicationDocumentStorageResult store(ApplicationDocumentStorageRequest request) {
         String storedFileName = UUID.randomUUID() + "-" + sanitize(request.originalFileName());
         String objectKey = trimSlashes(properties.keyPrefix()) + "/applications/" + request.applicationId() + "/documents/" + storedFileName;
-        var stored = objectStorage.store(new StoreObjectRequest(properties.bucket(), objectKey, request.contentType(),
-                request.size(), request.content()));
-        return new ApplicationDocumentStorageResult(storedFileName, stored.url(), stored.contentType(), stored.contentLength());
+        try (InputStream content = request.content()) {
+            var stored = objectStorage.store(new StoreObjectRequest(properties.bucket(), objectKey, request.contentType(),
+                    request.size(), content));
+            return new ApplicationDocumentStorageResult(storedFileName, stored.url(), stored.contentType(), stored.contentLength());
+        } catch (IOException exception) {
+            throw new BusinessException("APPLICATION_DOCUMENT_READ_ERROR", "No se pudo leer el documento de la postulacion");
+        }
     }
 
     private static String sanitize(String fileName) {

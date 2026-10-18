@@ -585,26 +585,28 @@ Flujo recomendado para el frontend:
 8. Si la postulacion sigue en `SUBMITTED`, el frontend puede mostrar `Editar postulacion`. Cuando el area la marca `UNDER_REVIEW`, la edicion queda bloqueada.
 ```
 
-Los documentos de postulacion se almacenan por `ApplicationDocumentStoragePort`, con adapters local y S3 independientes de Projects. En dev se puede reutilizar el mismo bucket configurando:
+Los documentos de postulacion y proyectos tienen adaptadores independientes, pero
+comparten un unico selector de proveedor. En `dev`, agregue una sola linea al
+`.env` de la raiz o defina la misma variable en el sistema:
 
 ```env
-APPLICATION_DOCUMENT_STORAGE_PROVIDER=s3
-APPLICATION_DOCUMENT_S3_BUCKET=<bucket>
-APPLICATION_DOCUMENT_S3_KEY_PREFIX=innovation-area-dev
+DOCUMENT_STORAGE_PROVIDER=local
 ```
 
-Para guardar los documentos de postulacion directamente en disco, sin intentar
-S3, configure:
+Cambie unicamente el valor a `s3` para usar S3 en ambos modulos. En `dev`,
+`local` es el valor predeterminado. Al arrancar desde la raiz del repositorio,
+el backend lee solo `DOCUMENT_STORAGE_PROVIDER` del `.env`; una variable del
+sistema tiene prioridad y el resto del `.env` no se importa a Spring.
+Docker Compose tambien lee ese `.env` y pasa la variable al contenedor.
 
-```env
-APPLICATION_DOCUMENT_STORAGE_PROVIDER=local
-APPLICATION_DOCUMENT_STORAGE_ROOT=./data/application-documents
-```
-
-El directorio se crea al subir el primer archivo. Si se elige `s3` y falla la
-subida, se usa esa misma ruta local como respaldo. Los documentos de proyectos
-se configuran por separado con `PROJECT_DOCUMENT_STORAGE_PROVIDER=local` y
-`PROJECT_DOCUMENT_STORAGE_ROOT=./data/project-documents`.
+En modo local los archivos se guardan en `./data/project-documents` y
+`./data/application-documents` (o en los volumenes `/app/data/...` de Docker).
+Los directorios se crean al subir el primer archivo. Para S3 tambien se
+requieren credenciales AWS y los buckets `PROJECT_DOCUMENT_S3_BUCKET` y
+`APPLICATION_DOCUMENT_S3_BUCKET`. Si falla el proveedor seleccionado, la
+subida devuelve error; nunca cambia silenciosamente al otro destino.
+Al ejecutar con Maven, los buckets y las credenciales AWS deben estar en el
+entorno del proceso; Docker Compose si los toma del `.env` y los pasa al backend.
 
 Permisos principales:
 
@@ -2147,10 +2149,10 @@ curl -X POST "http://localhost:8080/api/v1/projects/{projectId}/documents/upload
   -F "file=@evidencia.pdf"
 ```
 
-Configuracion de storage local:
+Configuracion de storage local para ambos modulos:
 
 ```text
-PROJECT_DOCUMENT_STORAGE_PROVIDER=local
+DOCUMENT_STORAGE_PROVIDER=local
 PROJECT_DOCUMENT_STORAGE_ROOT=/app/data/project-documents
 PROJECT_DOCUMENT_PUBLIC_BASE_URL=/api/files/project-documents
 ```
@@ -2169,11 +2171,13 @@ El archivo queda disponible bajo:
 
 ### Storage S3 en Dev
 
-En profile `dev`, Projects puede usar S3 sin tocar dominio ni casos de uso. El provider por defecto sigue siendo `local`; para activar S3:
+En el perfil `dev`, cambie el selector compartido a `s3` para activar S3 en
+proyectos y postulaciones:
 
 ```text
-PROJECT_DOCUMENT_STORAGE_PROVIDER=s3
+DOCUMENT_STORAGE_PROVIDER=s3
 PROJECT_DOCUMENT_S3_BUCKET=innovation-area-dev
+APPLICATION_DOCUMENT_S3_BUCKET=innovation-area-dev
 PROJECT_DOCUMENT_S3_KEY_PREFIX=innovation-area-dev
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=replace-me
