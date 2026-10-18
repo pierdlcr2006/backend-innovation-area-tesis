@@ -3,7 +3,9 @@ package com.tecsup.edu.pe.innovationarea.modules.users.presentation.rest.control
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.command.UpdateMyProfileCommand;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result.RoleSummaryResult;
+import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result.PublicUserProfileResult;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.dto.result.UserProfileResult;
+import com.tecsup.edu.pe.innovationarea.modules.users.application.port.in.GetPublicUserProfileUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.port.in.GetUserProfileUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.users.application.port.in.UpdateUserProfileUseCase;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,9 @@ class UserProfileOpenApiTest {
     @MockitoBean
     private UpdateUserProfileUseCase updateUserProfileUseCase;
 
+    @MockitoBean
+    private GetPublicUserProfileUseCase getPublicUserProfileUseCase;
+
     @Test
     void documentsProfileOperationsAndSafeUpdateContractInSpanish() throws Exception {
         mockMvc.perform(get("/v3/api-docs/user-management"))
@@ -65,6 +70,30 @@ class UserProfileOpenApiTest {
                 .andExpect(jsonPath("$.components.schemas.UpdateMyProfileRequest.properties.roles").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.UserProfileResponse.properties.roles").exists())
                 .andExpect(jsonPath("$.components.schemas.UserProfileResponse.properties.permissions").exists());
+    }
+
+    @Test
+    void publicProfileOmitsPrivateDataAndRequiresAuthentication() throws Exception {
+        UUID otherUserId = UUID.randomUUID();
+        when(getPublicUserProfileUseCase.getProfile(otherUserId)).thenReturn(new PublicUserProfileResult(
+                otherUserId, "Ana", "Torres", "Ana Torres", null, "LIMA", "SOFTWARE", null, "STUDENT"));
+
+        mockMvc.perform(get("/v1/users/" + otherUserId + "/profile"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v1/users/" + otherUserId + "/profile")
+                        .with(authentication(authenticationToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fullName").value("Ana Torres"))
+                .andExpect(jsonPath("$.data.dni").doesNotExist())
+                .andExpect(jsonPath("$.data.personalEmail").doesNotExist())
+                .andExpect(jsonPath("$.data.phone").doesNotExist())
+                .andExpect(jsonPath("$.data.roles").doesNotExist())
+                .andExpect(jsonPath("$.data.permissions").doesNotExist());
+
+        mockMvc.perform(get("/v3/api-docs/user-management"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/v1/users/{userId}/profile'].get.summary")
+                        .value("Ver perfil de otro participante"));
     }
 
     @Test

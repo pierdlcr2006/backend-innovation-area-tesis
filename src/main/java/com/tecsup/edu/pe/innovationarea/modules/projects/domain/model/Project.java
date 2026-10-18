@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.domain.model;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectAccessDeniedException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectDocumentNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.InvalidProjectScheduleException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectMemberAlreadyExistsException;
@@ -302,6 +303,17 @@ public class Project {
         addTimeline(ProjectTimelineEventType.COMMENT_ADDED, "Project comment added", actorId, now);
         updatedBy = actorId;
         updatedAt = now;
+    }
+
+    public void addMentorFeedback(String content, UserId actorId, Instant now) {
+        ensureNotDeleted();
+        if (!hasActiveMember(actorId, ProjectMemberRole.MENTOR)) {
+            throw new ProjectAccessDeniedException(
+                    "Solo un mentor activo del proyecto puede registrar feedback");
+        }
+        comments.add(ProjectComment.mentorFeedback(actorId, content, now));
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.COMMENT_ADDED, "Feedback del mentor registrado", actorId, now);
     }
 
     public void addEvaluation(UserId reviewerId, BigDecimal score, String comments, Instant now) {

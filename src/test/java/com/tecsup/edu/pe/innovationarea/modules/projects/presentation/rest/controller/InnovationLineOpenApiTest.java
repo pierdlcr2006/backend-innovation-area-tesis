@@ -51,6 +51,10 @@ class InnovationLineOpenApiTest {
                 .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/documents/upload'].post.summary")
                         .value("Subir entregable"))
                 .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentor'].put.summary")
-                        .value("Asignar mentor"));
+                        .value("Asignar mentor"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring'].get.summary")
+                        .value("Consultar seguimiento de mentoría"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring/feedback'].post.summary")
+                        .value("Registrar feedback del mentor"));
     }
 }

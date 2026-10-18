@@ -115,7 +115,7 @@ public final class ProjectPersistenceMapper {
     }
 
     private static ProjectComment toDomain(ProjectCommentJpaEntity entity) {
-        return new ProjectComment(entity.getId(), new UserId(entity.getAuthorId()), entity.getContent(), entity.getCreatedAt());
+        return new ProjectComment(entity.getId(), new UserId(entity.getAuthorId()), entity.getContent(), entity.getKind(), entity.getCreatedAt());
     }
 
     private static ProjectTimelineEvent toDomain(ProjectTimelineEventJpaEntity entity) {
@@ -185,6 +185,7 @@ public final class ProjectPersistenceMapper {
         entity.setProject(project);
         entity.setAuthorId(comment.authorId().value());
         entity.setContent(comment.content());
+        entity.setKind(comment.kind());
         entity.setCreatedAt(comment.createdAt());
         return entity;
     }

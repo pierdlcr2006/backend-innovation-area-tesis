@@ -7,6 +7,7 @@ public record ProjectCommentResult(
         UUID id,
         UUID authorId,
         String content,
+        String kind,
         Instant createdAt
 ) {
 }
