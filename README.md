@@ -593,6 +593,19 @@ APPLICATION_DOCUMENT_S3_BUCKET=<bucket>
 APPLICATION_DOCUMENT_S3_KEY_PREFIX=innovation-area-dev
 ```
 
+Para guardar los documentos de postulacion directamente en disco, sin intentar
+S3, configure:
+
+```env
+APPLICATION_DOCUMENT_STORAGE_PROVIDER=local
+APPLICATION_DOCUMENT_STORAGE_ROOT=./data/application-documents
+```
+
+El directorio se crea al subir el primer archivo. Si se elige `s3` y falla la
+subida, se usa esa misma ruta local como respaldo. Los documentos de proyectos
+se configuran por separado con `PROJECT_DOCUMENT_STORAGE_PROVIDER=local` y
+`PROJECT_DOCUMENT_STORAGE_ROOT=./data/project-documents`.
+
 Permisos principales:
 
 ```text

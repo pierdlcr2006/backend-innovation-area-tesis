@@ -15,11 +15,10 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Unico bean de {@link ApplicationDocumentStoragePort}: intenta S3 primero y,
- * si falla (credenciales invalidas, bucket inexistente, sin red, etc.), cae
- * automaticamente a almacenamiento local en disco para no bloquear la subida.
- * El contenido se buferiza una sola vez porque el InputStream de origen solo
- * puede leerse una vez y ambos intentos lo necesitan.
+ * Unico bean de {@link ApplicationDocumentStoragePort}: usa directamente el
+ * disco cuando el proveedor es local. Con S3, conserva el respaldo local si
+ * falla la subida. Solo se buferiza el contenido cuando ambos destinos pueden
+ * necesitar el mismo InputStream.
  */
 @Component
 public class FallbackApplicationDocumentStorageAdapter implements ApplicationDocumentStoragePort {
@@ -28,14 +27,23 @@ public class FallbackApplicationDocumentStorageAdapter implements ApplicationDoc
 
     private final S3ApplicationDocumentStorageAdapter s3Adapter;
     private final LocalApplicationDocumentStorageAdapter localAdapter;
+    private final String provider;
 
     public FallbackApplicationDocumentStorageAdapter(ObjectStoragePort objectStorage, ApplicationDocumentStorageProperties properties) {
         this.s3Adapter = new S3ApplicationDocumentStorageAdapter(objectStorage, properties);
         this.localAdapter = new LocalApplicationDocumentStorageAdapter(properties);
+        this.provider = properties.provider();
     }
 
     @Override
     public ApplicationDocumentStorageResult store(ApplicationDocumentStorageRequest request) {
+        if ("local".equals(provider)) {
+            return localAdapter.store(request);
+        }
+        if (!"s3".equals(provider)) {
+            throw new BusinessException("APPLICATION_DOCUMENT_STORAGE_PROVIDER_INVALID",
+                    "El proveedor de documentos de postulacion debe ser local o s3");
+        }
         byte[] content = readAllBytes(request.content());
         try {
             return s3Adapter.store(withContent(request, content));
