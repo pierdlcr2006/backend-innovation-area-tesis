@@ -29,7 +29,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/projects/{projectId:[0-9a-fA-F\\-]{36}}/stages")
-@Tag(name = "Project Roadmap", description = "Project roadmap stages and milestone tracking.")
+@Tag(name = "Cronograma de proyectos", description = "Hitos del proyecto, sus fechas y su avance.")
 public class ProjectStageController {
 
     private final GetProjectUseCase getProjectUseCase;
@@ -44,7 +44,7 @@ public class ProjectStageController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "List project roadmap stages")
+    @Operation(summary = "Listar hitos", description = "Devuelve los hitos ordenados por el índice del cronograma.")
     public ResponseEntity<ApiResponse<List<ProjectStageResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));
         var stages = project.stages().stream()
@@ -54,16 +54,16 @@ public class ProjectStageController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE')")
-    @Operation(summary = "Add project roadmap stage")
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Agregar hito", description = "Registra un hito con fechas dentro del rango del proyecto y un índice de orden único.")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectStageRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectStageUseCase.addStage(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
     @PatchMapping("/{stageId:[0-9a-fA-F\\-]{36}}/complete")
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE')")
-    @Operation(summary = "Complete project roadmap stage")
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Completar hito", description = "Marca un hito pendiente como completado y registra el evento en la línea de tiempo.")
     public ResponseEntity<ApiResponse<ProjectResponse>> complete(@PathVariable UUID projectId, @PathVariable UUID stageId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = completeProjectStageUseCase.completeStage(ProjectRestMapper.toCompleteStageCommand(projectId, stageId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));

@@ -35,4 +35,22 @@ class InnovationLineOpenApiTest {
                         .value("Sugerir estudiantes para agrupar"))
                 .andExpect(jsonPath("$.components.schemas.InnovationLineResponse.properties.updatedAt").exists());
     }
+
+    @Test
+    void documentsProjectManagementInSpanish() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/v1/projects'].post.summary").value("Crear proyecto"))
+                .andExpect(jsonPath("$.paths['/v1/projects'].get.summary").value("Buscar proyectos"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}'].get.summary")
+                        .value("Ver detalle del proyecto"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/status'].patch.summary")
+                        .value("Cambiar estado del proyecto"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/stages'].post.summary")
+                        .value("Agregar hito"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/documents/upload'].post.summary")
+                        .value("Subir entregable"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentor'].put.summary")
+                        .value("Asignar mentor"));
+    }
 }

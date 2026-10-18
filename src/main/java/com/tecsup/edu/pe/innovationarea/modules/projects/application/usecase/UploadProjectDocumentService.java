@@ -11,6 +11,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.service.ProjectDocumentPolicy;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
@@ -41,9 +42,10 @@ public class UploadProjectDocumentService implements UploadProjectDocumentUseCas
     @Transactional
     public ProjectResult uploadDocument(UploadProjectDocumentCommand command) {
         ProjectUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
-        if (command.content() == null || command.size() <= 0) {
+        if (command.content() == null) {
             throw new BusinessException("PROJECT_EMPTY_DOCUMENT", "Project document file is required");
         }
+        ProjectDocumentPolicy.validate(command.fileName(), command.contentType(), command.size());
         var project = projectRepository.findById(command.projectId())
                 .orElseThrow(() -> new ProjectNotFoundException(command.projectId()));
 

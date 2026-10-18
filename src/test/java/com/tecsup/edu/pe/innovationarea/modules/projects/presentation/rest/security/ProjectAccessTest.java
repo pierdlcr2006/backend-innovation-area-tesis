@@ -1,0 +1,65 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.security;
+
+import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CampusCode;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CareerCode;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.InnovationLineId;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.ProjectId;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class ProjectAccessTest {
+
+    private final UUID ownerId = UUID.randomUUID();
+    private final Project project = Project.create(ProjectId.newId(), "Proyecto", "Descripción",
+            null, new InnovationLineId(UUID.randomUUID()), ProjectVisibility.INTERNAL,
+            new CampusCode("LIMA"), new CareerCode("SOFTWARE"), null, null, Set.of(),
+            new UserId(ownerId), Instant.parse("2026-10-17T10:00:00Z"));
+    private final ProjectRepositoryPort repository = mock(ProjectRepositoryPort.class);
+    private final ProjectAccess access = new ProjectAccess(repository);
+
+    @Test
+    void ownerCanEditAndSubmitButOtherStudentCannot() {
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        Authentication owner = auth(ownerId, "PROJECT_UPDATE", "PROJECT_SUBMIT");
+        Authentication other = auth(UUID.randomUUID(), "PROJECT_UPDATE", "PROJECT_SUBMIT");
+
+        assertThat(access.canEdit(project.id().value(), owner)).isTrue();
+        assertThat(access.canChangeStatus(project.id().value(), "SUBMITTED", owner)).isTrue();
+        assertThat(access.canEdit(project.id().value(), other)).isFalse();
+        assertThat(access.canChangeStatus(project.id().value(), "SUBMITTED", other)).isFalse();
+    }
+
+    @Test
+    void reviewAndApprovalRequireTheirSpecificPermission() {
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        Authentication student = auth(ownerId, "PROJECT_UPDATE", "PROJECT_SUBMIT");
+        Authentication reviewer = auth(UUID.randomUUID(), "PROJECT_REVIEW");
+        Authentication coordinator = auth(UUID.randomUUID(), "PROJECT_APPROVE");
+
+        assertThat(access.canChangeStatus(project.id().value(), "APPROVED", student)).isFalse();
+        assertThat(access.canChangeStatus(project.id().value(), "IN_REVIEW", reviewer)).isTrue();
+        assertThat(access.canChangeStatus(project.id().value(), "APPROVED", coordinator)).isTrue();
+        assertThat(access.canEdit(project.id().value(), coordinator)).isTrue();
+        assertThat(access.canChangeStatus(project.id().value(), "INVALID", coordinator)).isFalse();
+    }
+
+    private Authentication auth(UUID id, String... permissions) {
+        AuthenticatedUser user = new AuthenticatedUser(id, "user@example.com", "session", Set.of(), Set.of(permissions));
+        return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+    }
+}

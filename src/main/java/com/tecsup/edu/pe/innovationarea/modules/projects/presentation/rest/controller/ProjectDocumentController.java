@@ -33,7 +33,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/projects/{projectId:[0-9a-fA-F\\-]{36}}/documents")
-@Tag(name = "Project Documents", description = "Project documents and evidence metadata management.")
+@Tag(name = "Entregables de proyectos", description = "Consulta, carga y eliminación de documentos y evidencias del proyecto.")
 public class ProjectDocumentController {
 
     private final GetProjectUseCase getProjectUseCase;
@@ -50,23 +50,23 @@ public class ProjectDocumentController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "List project documents")
+    @Operation(summary = "Listar entregables", description = "Devuelve los metadatos de los documentos registrados en el proyecto.")
     public ResponseEntity<ApiResponse<List<ProjectDocumentResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));
         return ResponseEntity.ok(ApiResponse.ok(project.documents()));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE')")
-    @Operation(summary = "Register project document metadata")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Registrar metadatos de entregable", description = "Registra la referencia a un documento previamente alojado; para cargar un archivo nuevo use /upload.")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectDocumentRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectDocumentUseCase.addDocument(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE')")
-    @Operation(summary = "Upload project document file")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Subir entregable", description = "Carga un archivo de hasta 25 MB en el almacenamiento configurado (local o S3) y registra sus metadatos. Se admiten PDF, PNG, JPEG, DOCX, XLSX y ZIP.")
     public ResponseEntity<ApiResponse<ProjectResponse>> upload(
             @PathVariable UUID projectId,
             @RequestPart("file") MultipartFile file,
@@ -78,8 +78,8 @@ public class ProjectDocumentController {
     }
 
     @DeleteMapping("/{documentId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE')")
-    @Operation(summary = "Remove project document metadata")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Eliminar entregable", description = "Quita el documento del proyecto y solicita su eliminación en el almacenamiento configurado.")
     public ResponseEntity<ApiResponse<ProjectResponse>> remove(@PathVariable UUID projectId, @PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = removeProjectDocumentUseCase.removeDocument(ProjectRestMapper.toRemoveDocumentCommand(projectId, documentId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
