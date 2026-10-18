@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Add
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectAuditPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorFeedbackNotificationPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
@@ -21,14 +22,17 @@ public class AddMentorFeedbackService implements AddMentorFeedbackUseCase {
     private final UserLookupPort users;
     private final ProjectAuditPort audit;
     private final ProjectEventPublisherPort events;
+    private final MentorFeedbackNotificationPort notification;
     private final Clock clock;
 
     public AddMentorFeedbackService(ProjectRepositoryPort projects, UserLookupPort users, ProjectAuditPort audit,
-                                    ProjectEventPublisherPort events, Clock clock) {
+                                    ProjectEventPublisherPort events, MentorFeedbackNotificationPort notification,
+                                    Clock clock) {
         this.projects = projects;
         this.users = users;
         this.audit = audit;
         this.events = events;
+        this.notification = notification;
         this.clock = clock;
     }
 
@@ -43,6 +47,7 @@ public class AddMentorFeedbackService implements AddMentorFeedbackUseCase {
         projects.save(project);
         audit.recordProjectUpdated(project.id().value(), command.actorId());
         events.publishProjectChanged(project.id().value(), "PROJECT_MENTOR_FEEDBACK_ADDED");
+        notification.notifyOwner(project.id().value(), project.createdBy().value(), project.name());
         return new ProjectCommentResult(comment.id(), comment.authorId().value(), comment.content(),
                 comment.kind().name(), comment.createdAt());
     }
