@@ -71,6 +71,15 @@ public class OpenApiConfig {
     }
 
     @Bean
+    public GroupedOpenApi reportsApiGroup() {
+        return GroupedOpenApi.builder()
+                .group("reports-indicators")
+                .displayName("Reportes e indicadores")
+                .pathsToMatch("/v1/reports", "/v1/reports/**")
+                .build();
+    }
+
+    @Bean
     public GroupedOpenApi teamsApiGroup() {
         return GroupedOpenApi.builder()
                 .group("teams-collaboration")
