@@ -82,7 +82,9 @@ public final class TeamPersistenceMapper {
     }
 
     private static TeamParticipation toDomain(TeamParticipationJpaEntity entity) {
-        return new TeamParticipation(entity.getId(), new UserId(entity.getActorId()), entity.getType(), entity.getDescription(), entity.getOccurredAt());
+        return new TeamParticipation(entity.getId(), new UserId(entity.getActorId()),
+                entity.getTargetUserId() == null ? null : new UserId(entity.getTargetUserId()),
+                entity.getType(), entity.getDescription(), entity.getOccurredAt());
     }
 
     private static TeamMemberJpaEntity toEntity(TeamMember member, TeamJpaEntity team) {
@@ -129,6 +131,7 @@ public final class TeamPersistenceMapper {
         entity.setId(participation.id());
         entity.setTeam(team);
         entity.setActorId(participation.actorId().value());
+        entity.setTargetUserId(participation.targetUserId() == null ? null : participation.targetUserId().value());
         entity.setType(participation.type());
         entity.setDescription(participation.description());
         entity.setOccurredAt(participation.occurredAt());

@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record SearchTeamInvitationCandidatesQuery(
         UUID teamId,
+        UUID actorId,
         String search,
         String userType,
         String campusCode,

@@ -67,8 +67,9 @@ public class TeamInvitationController {
     @PreAuthorize("hasAuthority('TEAM_READ')")
     @Operation(summary = "Listar invitaciones de un equipo",
             description = "Muestra invitaciones pendientes y resueltas con su fecha de vencimiento y respuesta.")
-    public ResponseEntity<ApiResponse<List<TeamInvitationResponse>>> list(@PathVariable UUID teamId) {
-        var invitations = listTeamInvitationsUseCase.list(teamId).stream()
+    public ResponseEntity<ApiResponse<List<TeamInvitationResponse>>> list(@PathVariable UUID teamId,
+                                                                          @AuthenticationPrincipal AuthenticatedUser actor) {
+        var invitations = listTeamInvitationsUseCase.list(teamId, actor.id()).stream()
                 .map(TeamRestMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(invitations));
@@ -87,9 +88,11 @@ public class TeamInvitationController {
             @RequestParam(required = false) String areaCode,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "fullName,asc") String sort
+            @RequestParam(defaultValue = "fullName,asc") String sort,
+            @AuthenticationPrincipal AuthenticatedUser actor
     ) {
-        var result = searchTeamInvitationCandidatesUseCase.search(new SearchTeamInvitationCandidatesQuery(teamId, search, userType, campusCode, careerCode, areaCode, page, size, sort));
+        var result = searchTeamInvitationCandidatesUseCase.search(new SearchTeamInvitationCandidatesQuery(teamId,
+                actor.id(), search, userType, campusCode, careerCode, areaCode, page, size, sort));
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toInvitationCandidateResponse(result)));
     }
 

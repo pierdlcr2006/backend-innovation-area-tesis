@@ -57,6 +57,7 @@ public class BulkInviteTeamMembersService implements BulkInviteTeamMembersUseCas
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findById(command.teamId())
                 .orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
 
         Instant now = clock.instant();
         Instant expiresAt = now.plus(Duration.ofDays(Math.max(command.expiresInDays(), 1)));
@@ -92,6 +93,9 @@ public class BulkInviteTeamMembersService implements BulkInviteTeamMembersUseCas
             }
 
             TeamRole role = TeamUseCaseSupport.parseRole(item.role(), TeamRole.MEMBER);
+            if (role == TeamRole.OWNER || role == TeamRole.CO_OWNER) {
+                TeamUseCaseSupport.ensureOwner(team, command.actorId());
+            }
             membershipPolicy.ensureAssignableRole(role);
             TeamInvitation invitation = team.inviteMember(invitedUserId, actorId, role, command.message(), expiresAt, now);
             createdInvitations.add(invitation);

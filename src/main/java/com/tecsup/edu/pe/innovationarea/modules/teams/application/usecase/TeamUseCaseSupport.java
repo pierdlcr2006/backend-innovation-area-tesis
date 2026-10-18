@@ -4,8 +4,11 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.Campu
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.ProjectLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.teams.domain.model.TeamRole;
+import com.tecsup.edu.pe.innovationarea.modules.teams.domain.model.Team;
 import com.tecsup.edu.pe.innovationarea.modules.teams.domain.model.TeamStatus;
+import com.tecsup.edu.pe.innovationarea.modules.teams.domain.valueobject.UserId;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.UUID;
 
@@ -29,6 +32,20 @@ final class TeamUseCaseSupport {
     static void ensureCampusExists(String campusCode, CampusLookupPort campusLookup) {
         if (campusCode != null && !campusCode.isBlank() && !campusLookup.existsByCode(campusCode)) {
             throw new BusinessException("TEAM_INVALID_CAMPUS", "Campus code is not valid");
+        }
+    }
+
+    static void ensureManager(Team team, UUID actorId) {
+        var userId = new UserId(actorId);
+        if (!team.hasActiveMember(userId, TeamRole.OWNER)
+                && !team.hasActiveMember(userId, TeamRole.CO_OWNER)) {
+            throw new AccessDeniedException("Solo un propietario o copropietario puede gestionar el equipo");
+        }
+    }
+
+    static void ensureOwner(Team team, UUID actorId) {
+        if (!team.hasActiveMember(new UserId(actorId), TeamRole.OWNER)) {
+            throw new AccessDeniedException("Solo un propietario puede realizar esta accion");
         }
     }
 

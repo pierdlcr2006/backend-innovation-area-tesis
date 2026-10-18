@@ -6,6 +6,7 @@ import java.util.UUID;
 public record TeamActivityResult(
         UUID id,
         TeamActivityActorResult actor,
+        UUID targetUserId,
         String type,
         String description,
         Instant occurredAt

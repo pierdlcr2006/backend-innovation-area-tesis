@@ -36,6 +36,7 @@ public class RemoveTeamMemberService implements RemoveTeamMemberUseCase {
     public TeamResult removeMember(RemoveTeamMemberCommand command) {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         var userId = new UserId(command.userId());
         ownershipPolicy.ensureCanRemoveMember(team, userId);
         team.removeMember(userId, new UserId(command.actorId()), clock.instant());

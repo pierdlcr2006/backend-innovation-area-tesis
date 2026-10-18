@@ -228,11 +228,13 @@ public final class TeamRestMapper {
     }
 
     public static TeamParticipationResponse toResponse(TeamParticipationResult result) {
-        return new TeamParticipationResponse(result.id(), result.actorId(), result.type(), result.description(), result.occurredAt());
+        return new TeamParticipationResponse(result.id(), result.actorId(), result.targetUserId(),
+                result.type(), result.description(), result.occurredAt());
     }
 
     public static TeamActivityResponse toResponse(TeamActivityResult result) {
-        return new TeamActivityResponse(result.id(), toResponse(result.actor()), result.type(), result.description(), result.occurredAt());
+        return new TeamActivityResponse(result.id(), toResponse(result.actor()), result.targetUserId(),
+                result.type(), result.description(), result.occurredAt());
     }
 
     private static TeamActivityActorResponse toResponse(TeamActivityActorResult result) {

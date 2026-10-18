@@ -2,6 +2,7 @@ package com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.user;
 
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamActivityActorResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.TeamActivityResult;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.TeamActivityQueryPort;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -27,6 +28,7 @@ public class JdbcTeamActivityQueryAdapter implements TeamActivityQueryPort {
         var params = new MapSqlParameterSource("teamId", teamId);
         return jdbcTemplate.query("""
                         SELECT tp.id,
+                               tp.target_user_id,
                                tp.type,
                                tp.description,
                                tp.occurred_at,
@@ -46,10 +48,37 @@ public class JdbcTeamActivityQueryAdapter implements TeamActivityQueryPort {
         );
     }
 
+    @Override
+    public PagedResult<TeamActivityResult> search(UUID teamId, UUID memberId, String type, int page, int size) {
+        var params = new MapSqlParameterSource("teamId", teamId)
+                .addValue("memberId", memberId)
+                .addValue("type", type)
+                .addValue("limit", size)
+                .addValue("offset", page * size);
+        String where = " WHERE tp.team_id = :teamId"
+                + (memberId == null ? "" : " AND (tp.target_user_id = :memberId OR tp.actor_id = :memberId)")
+                + (type == null ? "" : " AND tp.type = :type");
+        Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM teams.team_participations tp" + where,
+                params, Long.class);
+        var content = jdbcTemplate.query("""
+                SELECT tp.id, tp.target_user_id, tp.type, tp.description, tp.occurred_at,
+                       actor.id AS actor_id, actor.full_name AS actor_full_name,
+                       actor.email AS actor_email, actor.user_type AS actor_user_type,
+                       actor.campus_code AS actor_campus_code, actor.photo_url AS actor_photo_url
+                  FROM teams.team_participations tp
+                  JOIN auth.users actor ON actor.id = tp.actor_id
+                """ + where + " ORDER BY tp.occurred_at DESC, tp.id DESC LIMIT :limit OFFSET :offset",
+                params, (rs, rowNum) -> mapActivity(rs));
+        long count = total == null ? 0 : total;
+        int pages = count == 0 ? 0 : (int) Math.ceil((double) count / size);
+        return new PagedResult<>(content, page, size, count, pages, page == 0, pages == 0 || page + 1 >= pages);
+    }
+
     private TeamActivityResult mapActivity(ResultSet rs) throws SQLException {
         return new TeamActivityResult(
                 rs.getObject("id", UUID.class),
                 actor(rs),
+                rs.getObject("target_user_id", UUID.class),
                 rs.getString("type"),
                 rs.getString("description"),
                 instant(rs, "occurred_at")

@@ -35,6 +35,7 @@ public class CancelTeamInvitationService implements CancelTeamInvitationUseCase 
     public TeamResult cancel(CancelTeamInvitationCommand command) {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         team.cancelInvitation(new InvitationId(command.invitationId()), new UserId(command.actorId()), clock.instant());
         var saved = teamRepository.save(team);
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_INVITATION_CANCELLED");
