@@ -249,6 +249,9 @@ public class Project {
     public void addStage(String name, String description, LocalDate startDate, LocalDate endDate, int orderIndex, UserId actorId, Instant now) {
         ensureNotDeleted();
         validateStageWithinProjectRange(startDate, endDate);
+        if (stages.stream().anyMatch(stage -> stage.orderIndex() == orderIndex)) {
+            throw new BusinessException("PROJECT_STAGE_ORDER_DUPLICATED", "El índice del hito ya está ocupado en este proyecto");
+        }
         stages.add(ProjectStage.create(name, description, startDate, endDate, orderIndex, actorId, now));
         touch(actorId, now);
         addTimeline(ProjectTimelineEventType.STAGE_ADDED, "Project stage added: " + name, actorId, now);
@@ -259,6 +262,9 @@ public class Project {
         for (int index = 0; index < stages.size(); index++) {
             ProjectStage stage = stages.get(index);
             if (stage.id().equals(stageId)) {
+                if (stage.completed()) {
+                    throw new BusinessException("PROJECT_STAGE_ALREADY_COMPLETED", "El hito ya está completado");
+                }
                 stages.set(index, stage.complete(now));
                 touch(actorId, now);
                 addTimeline(ProjectTimelineEventType.STAGE_COMPLETED, "Project stage completed: " + stage.name(), actorId, now);

@@ -1,0 +1,74 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.security;
+
+import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
+
+import java.util.Locale;
+import java.util.UUID;
+
+/** Restringe las operaciones del proyecto, además del permiso general del endpoint. */
+@Component("projectAccess")
+public class ProjectAccess {
+
+    private final ProjectRepositoryPort projects;
+
+    public ProjectAccess(ProjectRepositoryPort projects) {
+        this.projects = projects;
+    }
+
+    public boolean canEdit(UUID projectId, Authentication authentication) {
+        if (actor(authentication) == null) {
+            return false;
+        }
+        return projects.findById(projectId)
+                .filter(project -> !project.deleted())
+                .map(project -> isCoordinator(authentication) || isOwner(project, authentication))
+                .orElse(false);
+    }
+
+    public boolean canChangeStatus(UUID projectId, String requestedStatus, Authentication authentication) {
+        if (actor(authentication) == null || requestedStatus == null) {
+            return false;
+        }
+        String status = requestedStatus.trim().toUpperCase(Locale.ROOT);
+        String permission = switch (status) {
+            case "DRAFT", "SUBMITTED" -> "PROJECT_SUBMIT";
+            case "IN_REVIEW" -> "PROJECT_REVIEW";
+            case "APPROVED", "INCUBATION", "COMPLETED" -> "PROJECT_APPROVE";
+            case "REJECTED" -> "PROJECT_REJECT";
+            case "ARCHIVED" -> "PROJECT_ARCHIVE";
+            default -> null;
+        };
+        if (permission == null || !hasPermission(authentication, permission)) {
+            return false;
+        }
+        return projects.findById(projectId)
+                .filter(project -> !project.deleted())
+                .map(project -> switch (status) {
+                    case "DRAFT", "SUBMITTED" -> isOwner(project, authentication);
+                    default -> true;
+                })
+                .orElse(false);
+    }
+
+    private boolean isOwner(Project project, Authentication authentication) {
+        return project.hasActiveMember(new UserId(actor(authentication).id()), ProjectMemberRole.OWNER);
+    }
+
+    private boolean isCoordinator(Authentication authentication) {
+        return hasPermission(authentication, "PROJECT_APPROVE");
+    }
+
+    private boolean hasPermission(Authentication authentication, String permission) {
+        return authentication.getAuthorities().stream().anyMatch(authority -> permission.equals(authority.getAuthority()));
+    }
+
+    private AuthenticatedUser actor(Authentication authentication) {
+        return authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user ? user : null;
+    }
+}

@@ -9,8 +9,12 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectAccessDeniedException;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectStatus;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.service.ProjectLifecyclePolicy;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +45,13 @@ public class ChangeProjectStatusService implements ChangeProjectStatusUseCase {
         var project = projectRepository.findById(command.projectId())
                 .orElseThrow(() -> new ProjectNotFoundException(command.projectId()));
         var nextStatus = ProjectUseCaseSupport.parseStatus(command.status());
+        if ((nextStatus == ProjectStatus.DRAFT || nextStatus == ProjectStatus.SUBMITTED)
+                && !project.hasActiveMember(new UserId(command.actorId()), ProjectMemberRole.OWNER)) {
+            throw new ProjectAccessDeniedException("Solo el propietario puede enviar o devolver su proyecto a borrador");
+        }
+        if (nextStatus == ProjectStatus.REJECTED && (command.reason() == null || command.reason().isBlank())) {
+            throw new BusinessException("PROJECT_STATUS_REASON_REQUIRED", "Debe indicar el motivo del rechazo");
+        }
         lifecyclePolicy.ensureTransitionAllowed(project.status(), nextStatus);
         project.changeStatus(nextStatus, command.reason(), new UserId(command.actorId()), clock.instant());
 

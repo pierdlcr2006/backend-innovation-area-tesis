@@ -39,7 +39,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/projects")
-@Tag(name = "Innovation Projects", description = "Project registration, lifecycle, roadmap foundation and institutional innovation tracking.")
+@Tag(name = "Proyectos de innovación", description = "Registro, consulta y seguimiento del ciclo de vida de los proyectos de innovación.")
 public class ProjectController {
 
     private final CreateProjectUseCase createProjectUseCase;
@@ -60,7 +60,7 @@ public class ProjectController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Search projects with advanced filters and pagination")
+    @Operation(summary = "Buscar proyectos", description = "Devuelve una página de proyectos. Permite combinar texto, estado, línea de innovación, sede, carrera, integrantes, mentor, etiquetas y fechas; sort usa campo,dirección (por ejemplo updatedAt,desc).")
     public ResponseEntity<ApiResponse<PageResponse<ProjectSummaryResponse>>> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -86,7 +86,7 @@ public class ProjectController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('PROJECT_CREATE')")
-    @Operation(summary = "Create innovation project")
+    @Operation(summary = "Crear proyecto", description = "Crea un proyecto en estado DRAFT y registra al usuario autenticado como propietario. La línea de innovación y la sede deben existir.")
     public ResponseEntity<ApiResponse<ProjectResponse>> create(@Valid @RequestBody CreateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createProjectUseCase.create(ProjectRestMapper.toCommand(request, actor.id()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
@@ -94,15 +94,15 @@ public class ProjectController {
 
     @GetMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Get project by id")
+    @Operation(summary = "Ver detalle del proyecto", description = "Incluye integrantes, cronograma, entregables, evaluaciones, comentarios, indicadores y línea de tiempo.")
     public ResponseEntity<ApiResponse<ProjectResponse>> getById(@PathVariable UUID projectId) {
         var result = getProjectUseCase.getById(projectId);
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
     @PutMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE')")
-    @Operation(summary = "Update project")
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Modificar proyecto", description = "Actualiza los datos generales de un proyecto propio o bajo coordinación. No permite dejar hitos existentes fuera de las nuevas fechas.")
     public ResponseEntity<ApiResponse<ProjectResponse>> update(@PathVariable UUID projectId, @Valid @RequestBody UpdateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateProjectUseCase.update(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
@@ -110,15 +110,15 @@ public class ProjectController {
 
     @DeleteMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('PROJECT_DELETE')")
-    @Operation(summary = "Logically delete project")
+    @Operation(summary = "Eliminar proyecto lógicamente", description = "Marca el proyecto como eliminado y conserva su trazabilidad para auditoría.")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser actor) {
         deleteProjectUseCase.delete(ProjectRestMapper.toDeleteCommand(projectId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 
     @PatchMapping("/{projectId:[0-9a-fA-F\\-]{36}}/status")
-    @PreAuthorize("hasAnyAuthority('PROJECT_SUBMIT','PROJECT_REVIEW','PROJECT_APPROVE','PROJECT_REJECT','PROJECT_ARCHIVE','PROJECT_UPDATE')")
-    @Operation(summary = "Change project status")
+    @PreAuthorize("@projectAccess.canChangeStatus(#projectId, #request.status(), authentication)")
+    @Operation(summary = "Cambiar estado del proyecto", description = "Aplica las transiciones permitidas. Enviar o devolver a borrador requiere ser propietario; revisión, aprobación, rechazo y archivo requieren el permiso correspondiente. Rechazar exige un motivo.")
     public ResponseEntity<ApiResponse<ProjectResponse>> changeStatus(@PathVariable UUID projectId, @Valid @RequestBody ChangeProjectStatusRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = changeProjectStatusUseCase.changeStatus(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
