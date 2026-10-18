@@ -555,6 +555,13 @@ Reglas principales:
 - `GET /api/v1/applications` es el listado de revision para personal con `APPLICATION_REVIEW`; combina `q`, `status`, `originType`, `eventEditionId`, `callId`, `challengeId`, `campusCode`, `innovationLineCode`, `page` y `size`. La busqueda textual considera titulo, solucion y nombre del postulante.
 - `POST /api/v1/applications/{applicationId}/review` registra transiciones y observaciones. La decision `OBSERVED` exige comentario, queda en el historial y se notifica por correo al postulante despues del commit.
 - Una postulacion observada admite correccion de campos o nuevos documentos. `POST /api/v1/applications/{applicationId}/resubmit` la devuelve a `SUBMITTED` solo tras un cambio del postulante posterior a la ultima observacion; revalida integrantes activos y maximo del equipo.
+- En la referencia docente, `members[0]` es el estudiante lider/postulante; el docente autenticado queda como referente, no como integrante. Se evita una segunda postulacion activa del estudiante para la misma edicion.
+
+Sprint S-10 - lineas y equipos:
+
+- `GET /api/v1/projects/innovation-lines` lista lineas activas con fechas; `POST` crea una linea y `PUT /api/v1/projects/innovation-lines/{lineId}` modifica nombre, descripcion y vigencia sin cambiar el codigo ya referenciado.
+- `POST /api/v1/applications/{applicationId}/team` crea de forma idempotente un equipo ligado a una postulacion enviada. El postulante es propietario; cada otro integrante recibe una invitacion de 14 dias y solo se vuelve miembro al aceptar. La operacion usa una transaccion y bloqueo por postulacion para evitar duplicados concurrentes.
+- `GET /api/v1/teams/{teamId}/grouping-suggestions?careerCode=...&areaCode=...&limit=20` propone estudiantes activos que no son integrantes ni tienen invitacion pendiente. Ordena por afinidad: misma sede (50), carrera solicitada (30) y area solicitada (20). Solo el propietario puede consultar; no incorpora ni invita automaticamente.
 
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
 

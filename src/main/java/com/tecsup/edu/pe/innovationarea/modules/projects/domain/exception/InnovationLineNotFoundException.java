@@ -5,6 +5,6 @@ import com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundExcepti
 public class InnovationLineNotFoundException extends ResourceNotFoundException {
 
     public InnovationLineNotFoundException(String code) {
-        super("PROJECT_INNOVATION_LINE_NOT_FOUND", "Innovation line was not found: " + code);
+        super("PROJECT_INNOVATION_LINE_NOT_FOUND", "No se encontro la linea de innovacion: " + code);
     }
 }

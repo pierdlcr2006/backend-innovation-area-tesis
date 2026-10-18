@@ -3,6 +3,7 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.application.usecas
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.ApplicationMemberCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.CreateProjectApplicationCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStoragePort;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationEventLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationRequirementsContext;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationUserLookupPort;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,6 +29,44 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CreateProjectApplicationServiceTest {
+
+    @Test
+    void teacherRefersStudentsWithoutBecomingApplicantOrTeamMember() {
+        UUID teacherId = UUID.randomUUID();
+        UUID leaderId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        UUID editionId = UUID.randomUUID();
+        ProjectApplicationRepositoryPort applications = mock(ProjectApplicationRepositoryPort.class);
+        ApplicationDocumentStoragePort storage = mock(ApplicationDocumentStoragePort.class);
+        ApplicationUserLookupPort users = mock(ApplicationUserLookupPort.class);
+        ApplicationEventLookupPort events = mock(ApplicationEventLookupPort.class);
+        when(users.existsActiveById(teacherId)).thenReturn(true);
+        when(users.existsActiveTeacherById(teacherId)).thenReturn(true);
+        when(users.existsActiveById(leaderId)).thenReturn(true);
+        when(users.existsActiveById(studentId)).thenReturn(true);
+        when(events.findOpenEditionEventType(editionId)).thenReturn(Optional.of("PITCH_COMPETITION"));
+        when(events.findRequirementsContext(editionId, null, null)).thenReturn(Optional.of(
+                new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
+                        "Edicion 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),
+                        null, null, null, null, 3,
+                        null, null, null, null, null, null)));
+        when(storage.store(any())).thenReturn(new ApplicationDocumentStorageResult("propuesta.pdf",
+                "https://files/propuesta.pdf", "application/pdf", 4));
+        when(applications.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var service = new CreateProjectApplicationService(applications, storage, users, events,
+                Clock.fixed(Instant.parse("2026-10-17T10:00:00Z"), ZoneOffset.UTC));
+        var command = new CreateProjectApplicationCommand("Propuesta", "Problema", "Solucion", "Impacto",
+                "TEACHER_REFERRAL", editionId, null, null, null, "LIMA", "SOFTWARE", teacherId,
+                List.of(new ApplicationMemberCommand(leaderId), new ApplicationMemberCommand(studentId)),
+                "propuesta.pdf", "application/pdf", 4, new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), teacherId);
+
+        var result = service.create(command);
+
+        assertThat(result.applicantUserId()).isEqualTo(leaderId);
+        assertThat(result.teacherReferrerUserId()).isEqualTo(teacherId);
+        assertThat(result.status()).isEqualTo("PRE_SELECTED");
+        assertThat(result.members()).extracting(member -> member.userId()).containsExactly(leaderId, studentId);
+    }
 
     @Test
     void validatesCallTeamLimitBeforeStoringTheProposal() {

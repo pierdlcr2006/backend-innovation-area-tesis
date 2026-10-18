@@ -26,7 +26,7 @@ public record CreatePitchTeacherReferralApplicationRequest(
         @Schema(description = "Codigo de carrera", example = "ELECTRONICA")
         @Size(max = 80)
         String careerCode,
-        @Schema(description = "Usuarios registrados referidos por el docente autenticado.")
+        @Schema(description = "Estudiantes registrados que forman el grupo referido. El primero sera el lider y postulante; el docente no se incluye.")
         List<@Valid ApplicationMemberRequest> members
 ) {
 }

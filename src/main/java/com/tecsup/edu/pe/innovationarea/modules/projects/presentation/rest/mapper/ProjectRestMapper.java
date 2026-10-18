@@ -10,6 +10,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.CompleteProjectStageCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.CreateProjectCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.CreateInnovationLineCommand;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.UpdateInnovationLineCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.DeleteProjectCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.EvaluateProjectCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.RemoveProjectDocumentCommand;
@@ -39,6 +40,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.r
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.ChangeProjectStatusRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.CreateProjectRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.CreateInnovationLineRequest;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.UpdateInnovationLineRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.EvaluateProjectRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.UpdateProjectRequest;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.InnovationLineResponse;
@@ -72,6 +74,10 @@ public final class ProjectRestMapper {
 
     public static CreateInnovationLineCommand toCommand(CreateInnovationLineRequest request, UUID actorId) {
         return new CreateInnovationLineCommand(request.code(), request.name(), request.description(), actorId);
+    }
+
+    public static UpdateInnovationLineCommand toCommand(UUID id, UpdateInnovationLineRequest request, UUID actorId) {
+        return new UpdateInnovationLineCommand(id, request.name(), request.description(), request.active(), actorId);
     }
 
     public static UpdateProjectCommand toCommand(UUID projectId, UpdateProjectRequest request, UUID actorId) {
@@ -193,7 +199,8 @@ public final class ProjectRestMapper {
     }
 
     public static InnovationLineResponse toResponse(InnovationLineResult result) {
-        return new InnovationLineResponse(result.id(), result.code(), result.name(), result.description(), result.active());
+        return new InnovationLineResponse(result.id(), result.code(), result.name(), result.description(),
+                result.active(), result.createdAt(), result.updatedAt());
     }
 
     public static ProjectSummaryResponse toResponse(ProjectSummaryResult result) {

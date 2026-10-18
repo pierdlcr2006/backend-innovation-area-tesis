@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 public class InnovationLinePersistenceAdapter implements InnovationLineRepositoryPort {
@@ -35,6 +36,11 @@ public class InnovationLinePersistenceAdapter implements InnovationLineRepositor
         }
         return innovationLineRepository.findByCode(code.trim().toUpperCase(Locale.ROOT))
                 .map(InnovationLinePersistenceMapper::toDomain);
+    }
+
+    @Override
+    public Optional<InnovationLine> findById(UUID id) {
+        return innovationLineRepository.findById(id).map(InnovationLinePersistenceMapper::toDomain);
     }
 
     @Override

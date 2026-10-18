@@ -114,7 +114,7 @@ public class EventEditionApplicationController {
     @PostMapping(value = "/pitch-competition/teacher-referral", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('APPLICATION_CREATE')")
     @Operation(summary = "Enviar postulacion referida por un docente",
-            description = "Registra una propuesta referida por el docente autenticado y la deja preseleccionada. El archivo inicial debe ser PDF o DOCX de hasta 10 MB.")
+            description = "Refiere un grupo de estudiantes: el primero de members queda como lider/postulante y el docente autenticado como referente, sin ocupar plaza en el equipo. La propuesta queda preseleccionada. El archivo inicial debe ser PDF o DOCX de hasta 10 MB.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Postulacion referida enviada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos, docente, equipo o documento no validos"),

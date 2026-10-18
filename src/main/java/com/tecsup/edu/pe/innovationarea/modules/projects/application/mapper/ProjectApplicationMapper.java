@@ -81,7 +81,9 @@ public final class ProjectApplicationMapper {
                 innovationLine.code(),
                 innovationLine.name(),
                 innovationLine.description(),
-                innovationLine.active()
+                innovationLine.active(),
+                innovationLine.createdAt(),
+                innovationLine.updatedAt()
         );
     }
 
