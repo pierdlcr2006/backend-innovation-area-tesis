@@ -1,0 +1,42 @@
+package com.tecsup.edu.pe.innovationarea.modules.notifications.infrastructure.events;
+
+import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.notification.ApplicationStatusNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.notifications.application.port.in.NotificationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.NotificationEventType;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notification.TeamInvitationNotificationEvent;
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+class NotificationEventListenersTest {
+
+    @Test
+    void routesExistingBusinessEventsToUserNotifications() {
+        NotificationUseCase notifications = mock(NotificationUseCase.class);
+        var listener = new NotificationEventListeners(notifications);
+        UUID applicationId = UUID.randomUUID();
+        UUID teamId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID applicantId = UUID.randomUUID();
+        UUID invitedId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+
+        listener.applicationStatus(new ApplicationStatusNotificationEvent(applicationId, applicantId,
+                "Propuesta", "ACCEPTED", "Bien"));
+        listener.teamInvitation(new TeamInvitationNotificationEvent(teamId, UUID.randomUUID(), invitedId));
+        listener.mentorFeedback(new MentorFeedbackNotificationEvent(projectId, ownerId, "Proyecto"));
+
+        verify(notifications).create(eq(applicantId), eq(NotificationEventType.APPLICATION_STATUS),
+                eq("Estado de postulación actualizado"), contains("ACCEPTED"), eq("APPLICATION"), eq(applicationId));
+        verify(notifications).create(eq(invitedId), eq(NotificationEventType.TEAM_INVITATION),
+                eq("Invitación a un equipo"), contains("invitación"), eq("TEAM"), eq(teamId));
+        verify(notifications).create(eq(ownerId), eq(NotificationEventType.PROJECT_FEEDBACK),
+                eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
+    }
+}

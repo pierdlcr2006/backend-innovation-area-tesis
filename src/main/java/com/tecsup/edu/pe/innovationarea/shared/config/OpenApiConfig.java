@@ -80,6 +80,15 @@ public class OpenApiConfig {
     }
 
     @Bean
+    public GroupedOpenApi notificationsApiGroup() {
+        return GroupedOpenApi.builder()
+                .group("notifications")
+                .displayName("Notificaciones")
+                .pathsToMatch("/v1/notifications", "/v1/notifications/**")
+                .build();
+    }
+
+    @Bean
     public GroupedOpenApi teamsApiGroup() {
         return GroupedOpenApi.builder()
                 .group("teams-collaboration")
