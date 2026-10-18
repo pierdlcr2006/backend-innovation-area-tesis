@@ -35,6 +35,7 @@ public class UnlinkTeamProjectService implements UnlinkTeamProjectUseCase {
     public TeamResult unlinkProject(LinkTeamProjectCommand command) {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         team.unlinkProject(new ProjectId(command.projectId()), new UserId(command.actorId()), clock.instant());
         var saved = teamRepository.save(team);
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_PROJECT_UNLINKED");

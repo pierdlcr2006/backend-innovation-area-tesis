@@ -131,7 +131,7 @@ public class Team {
         TeamInvitation invitation = TeamInvitation.create(invitedUserId, invitedBy, role, message, expiresAt, now);
         invitations.add(invitation);
         touch(invitedBy, now);
-        record(invitedBy, TeamParticipationType.MEMBER_INVITED, "Team member invited as " + role, now);
+        record(invitedBy, invitedUserId, TeamParticipationType.MEMBER_INVITED, "Team member invited as " + role, now);
         return invitation;
     }
 
@@ -146,7 +146,7 @@ public class Team {
                     members.add(TeamMember.create(accepted.invitedUserId(), accepted.role(), now));
                 }
                 touch(actorId, now);
-                record(actorId, TeamParticipationType.INVITATION_ACCEPTED, "Team invitation accepted", now);
+                record(actorId, accepted.invitedUserId(), TeamParticipationType.INVITATION_ACCEPTED, "Team invitation accepted", now);
                 return;
             }
         }
@@ -164,7 +164,7 @@ public class Team {
             if (invitation.id().equals(invitationId)) {
                 invitations.set(index, invitation.cancel(now));
                 touch(actorId, now);
-                record(actorId, TeamParticipationType.INVITATION_CANCELLED, "Team invitation cancelled", now);
+                record(actorId, invitation.invitedUserId(), TeamParticipationType.INVITATION_CANCELLED, "Team invitation cancelled", now);
                 return;
             }
         }
@@ -176,9 +176,13 @@ public class Team {
         for (int index = 0; index < members.size(); index++) {
             TeamMember member = members.get(index);
             if (member.active() && member.userId().equals(userId)) {
+                if (member.role() == TeamRole.OWNER && activeOwnersCount() <= 1) {
+                    throw new BusinessException("TEAM_LAST_OWNER_REQUIRED",
+                            "No se puede retirar al ultimo propietario del equipo");
+                }
                 members.set(index, member.deactivate(now));
                 touch(actorId, now);
-                record(actorId, TeamParticipationType.MEMBER_REMOVED, "Team member removed", now);
+                record(actorId, userId, TeamParticipationType.MEMBER_REMOVED, "Team member removed", now);
                 return;
             }
         }
@@ -187,7 +191,7 @@ public class Team {
 
     public void leave(UserId actorId, Instant now) {
         removeMember(actorId, actorId, now);
-        record(actorId, TeamParticipationType.MEMBER_LEFT, "Team member left", now);
+        record(actorId, actorId, TeamParticipationType.MEMBER_LEFT, "Team member left", now);
     }
 
     public void changeMemberRole(UserId userId, TeamRole nextRole, UserId actorId, Instant now) {
@@ -195,9 +199,13 @@ public class Team {
         for (int index = 0; index < members.size(); index++) {
             TeamMember member = members.get(index);
             if (member.active() && member.userId().equals(userId)) {
+                if (member.role() == TeamRole.OWNER && nextRole != TeamRole.OWNER && activeOwnersCount() <= 1) {
+                    throw new BusinessException("TEAM_LAST_OWNER_REQUIRED",
+                            "No se puede cambiar el rol del ultimo propietario del equipo");
+                }
                 members.set(index, member.withRole(nextRole));
                 touch(actorId, now);
-                record(actorId, TeamParticipationType.ROLE_CHANGED, "Team member role changed to " + nextRole, now);
+                record(actorId, userId, TeamParticipationType.ROLE_CHANGED, "Team member role changed to " + nextRole, now);
                 return;
             }
         }
@@ -315,7 +323,7 @@ public class Team {
             if (invitation.id().equals(invitationId)) {
                 invitations.set(index, accepted ? invitation.accept(now) : invitation.reject(now));
                 touch(actorId, now);
-                record(actorId, accepted ? TeamParticipationType.INVITATION_ACCEPTED : TeamParticipationType.INVITATION_REJECTED, accepted ? "Team invitation accepted" : "Team invitation rejected", now);
+                record(actorId, invitation.invitedUserId(), accepted ? TeamParticipationType.INVITATION_ACCEPTED : TeamParticipationType.INVITATION_REJECTED, accepted ? "Team invitation accepted" : "Team invitation rejected", now);
                 return;
             }
         }
@@ -330,6 +338,11 @@ public class Team {
 
     private void record(UserId actorId, TeamParticipationType type, String description, Instant now) {
         participations.add(TeamParticipation.create(actorId, type, description, now));
+    }
+
+    private void record(UserId actorId, UserId targetUserId, TeamParticipationType type,
+                        String description, Instant now) {
+        participations.add(TeamParticipation.create(actorId, targetUserId, type, description, now));
     }
 
     private void ensureMutable() {

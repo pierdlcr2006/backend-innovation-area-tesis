@@ -29,6 +29,7 @@ public class SearchTeamInvitationCandidatesService implements SearchTeamInvitati
         if (team.deleted()) {
             throw new TeamNotFoundException(query.teamId());
         }
+        TeamUseCaseSupport.ensureManager(team, query.actorId());
         return candidateQueryPort.search(query);
     }
 }

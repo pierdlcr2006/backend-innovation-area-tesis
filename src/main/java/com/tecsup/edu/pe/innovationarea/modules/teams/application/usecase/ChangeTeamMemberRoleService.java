@@ -39,6 +39,7 @@ public class ChangeTeamMemberRoleService implements ChangeTeamMemberRoleUseCase 
     public TeamResult changeRole(ChangeTeamMemberRoleCommand command) {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureOwner(team, command.actorId());
         var userId = new UserId(command.userId());
         TeamRole nextRole = TeamUseCaseSupport.parseRole(command.role(), TeamRole.MEMBER);
         membershipPolicy.ensureAssignableRole(nextRole);

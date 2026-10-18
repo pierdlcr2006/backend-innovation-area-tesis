@@ -24,12 +24,13 @@ public class ListTeamInvitationsService implements ListTeamInvitationsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TeamInvitationDetailsResult> list(UUID teamId) {
+    public List<TeamInvitationDetailsResult> list(UUID teamId, UUID actorId) {
         var team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new TeamNotFoundException(teamId));
         if (team.deleted()) {
             throw new TeamNotFoundException(teamId);
         }
+        TeamUseCaseSupport.ensureManager(team, actorId);
         return invitationQueryPort.listByTeamId(teamId);
     }
 }

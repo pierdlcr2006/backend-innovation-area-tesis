@@ -44,10 +44,14 @@ public class InviteTeamMemberService implements InviteTeamMemberUseCase {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         TeamUseCaseSupport.ensureUserExists(command.invitedUserId(), userLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         var now = clock.instant();
         var invitedUserId = new UserId(command.invitedUserId());
         invitationPolicy.ensureCanInvite(team, invitedUserId, now);
         TeamRole role = TeamUseCaseSupport.parseRole(command.role(), TeamRole.MEMBER);
+        if (role == TeamRole.OWNER || role == TeamRole.CO_OWNER) {
+            TeamUseCaseSupport.ensureOwner(team, command.actorId());
+        }
         membershipPolicy.ensureAssignableRole(role);
         var invitation = team.inviteMember(invitedUserId, new UserId(command.actorId()), role, command.message(), now.plus(Duration.ofDays(Math.max(command.expiresInDays(), 1))), now);
         var saved = teamRepository.save(team);

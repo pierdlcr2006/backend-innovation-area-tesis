@@ -66,6 +66,8 @@ public final class TeamApplicationMapper {
     }
 
     public static TeamParticipationResult toResult(TeamParticipation participation) {
-        return new TeamParticipationResult(participation.id(), participation.actorId().value(), participation.type().name(), participation.description(), participation.occurredAt());
+        return new TeamParticipationResult(participation.id(), participation.actorId().value(),
+                participation.targetUserId() == null ? null : participation.targetUserId().value(),
+                participation.type().name(), participation.description(), participation.occurredAt());
     }
 }

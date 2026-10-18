@@ -39,6 +39,7 @@ public class LinkTeamProjectService implements LinkTeamProjectUseCase {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         TeamUseCaseSupport.ensureProjectExists(command.projectId(), projectLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         team.linkProject(new ProjectId(command.projectId()), new UserId(command.actorId()), clock.instant());
         var saved = teamRepository.save(team);
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_PROJECT_LINKED");

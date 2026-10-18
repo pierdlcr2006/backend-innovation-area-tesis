@@ -28,6 +28,9 @@ public class TeamParticipationJpaEntity {
     @Column(name = "actor_id", nullable = false)
     private UUID actorId;
 
+    @Column(name = "target_user_id")
+    private UUID targetUserId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private TeamParticipationType type;
@@ -60,6 +63,14 @@ public class TeamParticipationJpaEntity {
 
     public void setActorId(UUID actorId) {
         this.actorId = actorId;
+    }
+
+    public UUID getTargetUserId() {
+        return targetUserId;
+    }
+
+    public void setTargetUserId(UUID targetUserId) {
+        this.targetUserId = targetUserId;
     }
 
     public TeamParticipationType getType() {

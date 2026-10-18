@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface ListTeamInvitationsUseCase {
 
-    List<TeamInvitationDetailsResult> list(UUID teamId);
+    List<TeamInvitationDetailsResult> list(UUID teamId, UUID actorId);
 }

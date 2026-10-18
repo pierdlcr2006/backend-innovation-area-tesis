@@ -42,6 +42,7 @@ public class UpdateTeamService implements UpdateTeamUseCase {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         TeamUseCaseSupport.ensureCampusExists(command.campusCode(), campusLookup);
         var team = teamRepository.findById(command.teamId()).orElseThrow(() -> new TeamNotFoundException(command.teamId()));
+        TeamUseCaseSupport.ensureManager(team, command.actorId());
         team.updateDetails(command.name(), command.description(), new CampusCode(command.campusCode()), command.tags(), new UserId(command.actorId()), clock.instant());
         var saved = teamRepository.save(team);
         teamAudit.recordTeamUpdated(saved.id().value(), command.actorId());

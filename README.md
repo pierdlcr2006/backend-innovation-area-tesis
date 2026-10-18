@@ -563,6 +563,13 @@ Sprint S-10 - lineas y equipos:
 - `POST /api/v1/applications/{applicationId}/team` crea de forma idempotente un equipo ligado a una postulacion enviada. El postulante es propietario; cada otro integrante recibe una invitacion de 14 dias y solo se vuelve miembro al aceptar. La operacion usa una transaccion y bloqueo por postulacion para evitar duplicados concurrentes.
 - `GET /api/v1/teams/{teamId}/grouping-suggestions?careerCode=...&areaCode=...&limit=20` propone estudiantes activos que no son integrantes ni tienen invitacion pendiente. Ordena por afinidad: misma sede (50), carrera solicitada (30) y area solicitada (20). Solo el propietario puede consultar; no incorpora ni invita automaticamente.
 
+Sprint S-11 - seguimiento de equipos:
+
+- `GET /api/v1/teams/{teamId}/timeline?page=0&size=20&type=MEMBER_INVITED` devuelve actividad paginada y ordenada por fecha. `GET /api/v1/teams/{teamId}/members/{userId}/history` filtra acciones donde el estudiante fue actor o usuario afectado.
+- Cada nueva participacion de equipo registra `targetUserId` cuando la accion afecta a un integrante; los registros anteriores conservan ese campo nulo. El detalle y la linea de tiempo lo devuelven para facilitar la interfaz.
+- Un filtro audita automaticamente operaciones `POST`, `PUT`, `PATCH` y `DELETE` del modulo de equipos, incluyendo creacion desde postulacion. Guarda actor, metodo, ruta, estado, duracion y fecha; nunca guarda cuerpos de solicitud. La auditoria de peticiones complementa el historial de dominio y un fallo de escritura de auditoria no invalida la operacion principal.
+- La gestion de un equipo exige ser propietario o copropietario ademas del permiso global correspondiente; los cambios de rol y la concesion de roles de propietario exigen propietario. No se permite retirar ni degradar al ultimo propietario. El historial solo lo consultan integrantes historicos y administradores.
+
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
 
 Flujo recomendado para el frontend:
