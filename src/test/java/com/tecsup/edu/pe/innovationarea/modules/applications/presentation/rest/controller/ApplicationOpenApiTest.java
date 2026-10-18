@@ -57,6 +57,12 @@ class ApplicationOpenApiTest {
                         .value("Retirar mi postulacion"))
                 .andExpect(jsonPath("$.paths['/v1/applications/{applicationId}'].delete.summary")
                         .value("Retirar mi postulacion mediante borrado logico"))
+                .andExpect(jsonPath("$.paths['/v1/applications'].get.summary")
+                        .value("Listar y filtrar postulaciones para revision"))
+                .andExpect(jsonPath("$.paths['/v1/applications/{applicationId}/review'].post.summary")
+                        .value("Cambiar estado u observar una postulacion"))
+                .andExpect(jsonPath("$.paths['/v1/applications/{applicationId}/resubmit'].post.summary")
+                        .value("Reenviar mi postulacion observada"))
                 .andExpect(jsonPath("$.components.schemas.ApplicationRequirementsResponse.properties.maxTeamSize").exists())
                 .andExpect(jsonPath("$.components.schemas.ApplicationRequirementsResponse.properties.documentRequirements").exists())
                 .andExpect(jsonPath("$.components.schemas.ProjectApplicationSummaryResponse.properties.availableActions").exists());

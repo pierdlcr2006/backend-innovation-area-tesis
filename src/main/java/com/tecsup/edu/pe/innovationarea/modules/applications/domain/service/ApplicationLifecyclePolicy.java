@@ -14,8 +14,9 @@ public class ApplicationLifecyclePolicy {
 
     static {
         ALLOWED.put(ApplicationStatus.DRAFT, EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.PRE_SELECTED, ApplicationStatus.WITHDRAWN));
-        ALLOWED.put(ApplicationStatus.SUBMITTED, EnumSet.of(ApplicationStatus.UNDER_REVIEW, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN));
-        ALLOWED.put(ApplicationStatus.UNDER_REVIEW, EnumSet.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.PRE_SELECTED));
+        ALLOWED.put(ApplicationStatus.SUBMITTED, EnumSet.of(ApplicationStatus.UNDER_REVIEW, ApplicationStatus.OBSERVED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN));
+        ALLOWED.put(ApplicationStatus.UNDER_REVIEW, EnumSet.of(ApplicationStatus.OBSERVED, ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.PRE_SELECTED));
+        ALLOWED.put(ApplicationStatus.OBSERVED, EnumSet.of(ApplicationStatus.SUBMITTED));
         ALLOWED.put(ApplicationStatus.PRE_SELECTED, EnumSet.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.CONVERTED_TO_PROJECT));
         ALLOWED.put(ApplicationStatus.ACCEPTED, EnumSet.of(ApplicationStatus.CONVERTED_TO_PROJECT));
         ALLOWED.put(ApplicationStatus.REJECTED, EnumSet.noneOf(ApplicationStatus.class));

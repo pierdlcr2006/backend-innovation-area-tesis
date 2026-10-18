@@ -4,6 +4,7 @@ public enum ApplicationStatus {
     DRAFT,
     SUBMITTED,
     UNDER_REVIEW,
+    OBSERVED,
     PRE_SELECTED,
     ACCEPTED,
     REJECTED,
