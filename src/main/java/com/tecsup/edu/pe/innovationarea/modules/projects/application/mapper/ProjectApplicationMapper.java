@@ -141,6 +141,7 @@ public final class ProjectApplicationMapper {
                 comment.id(),
                 comment.authorId().value(),
                 comment.content(),
+                comment.kind().name(),
                 comment.createdAt()
         );
     }

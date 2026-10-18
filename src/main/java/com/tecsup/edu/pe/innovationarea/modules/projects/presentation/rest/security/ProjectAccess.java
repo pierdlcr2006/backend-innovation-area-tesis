@@ -56,6 +56,27 @@ public class ProjectAccess {
                 .orElse(false);
     }
 
+    public boolean canViewMentoring(UUID projectId, Authentication authentication) {
+        if (actor(authentication) == null) {
+            return false;
+        }
+        return projects.findById(projectId)
+                .filter(project -> !project.deleted())
+                .map(project -> isCoordinator(authentication) || project.members().stream()
+                        .anyMatch(member -> member.active() && member.userId().value().equals(actor(authentication).id())))
+                .orElse(false);
+    }
+
+    public boolean isMentor(UUID projectId, Authentication authentication) {
+        if (actor(authentication) == null) {
+            return false;
+        }
+        return projects.findById(projectId)
+                .filter(project -> !project.deleted())
+                .map(project -> project.hasActiveMember(new UserId(actor(authentication).id()), ProjectMemberRole.MENTOR))
+                .orElse(false);
+    }
+
     private boolean isOwner(Project project, Authentication authentication) {
         return project.hasActiveMember(new UserId(actor(authentication).id()), ProjectMemberRole.OWNER);
     }

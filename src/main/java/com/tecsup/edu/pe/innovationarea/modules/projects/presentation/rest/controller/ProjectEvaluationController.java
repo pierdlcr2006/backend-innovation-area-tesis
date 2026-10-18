@@ -26,7 +26,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/projects/{projectId:[0-9a-fA-F\\-]{36}}/evaluations")
-@Tag(name = "Project Evaluations", description = "Project review and evaluation records.")
+@Tag(name = "Evaluaciones de proyectos", description = "Calificaciones y observaciones de evaluación de proyectos.")
 public class ProjectEvaluationController {
 
     private final GetProjectUseCase getProjectUseCase;
@@ -39,7 +39,7 @@ public class ProjectEvaluationController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "List project evaluations")
+    @Operation(summary = "Listar evaluaciones", description = "Devuelve el historial de calificaciones y observaciones del proyecto.")
     public ResponseEntity<ApiResponse<List<ProjectEvaluationResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));
         return ResponseEntity.ok(ApiResponse.ok(project.evaluations()));
@@ -47,7 +47,7 @@ public class ProjectEvaluationController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('PROJECT_EVALUATE')")
-    @Operation(summary = "Evaluate project")
+    @Operation(summary = "Evaluar proyecto", description = "Registra una calificación institucional y sus observaciones. Esta operación no sustituye el feedback de mentoría.")
     public ResponseEntity<ApiResponse<ProjectResponse>> evaluate(@PathVariable UUID projectId, @Valid @RequestBody EvaluateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = evaluateProjectUseCase.evaluate(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));

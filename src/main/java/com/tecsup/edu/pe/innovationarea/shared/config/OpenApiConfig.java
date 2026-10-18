@@ -56,7 +56,7 @@ public class OpenApiConfig {
     public GroupedOpenApi userManagementApiGroup() {
         return GroupedOpenApi.builder()
                 .group("user-management")
-                .displayName("User Management")
+                .displayName("Gestión de usuarios")
                 .pathsToMatch("/v1/users", "/v1/users/**")
                 .build();
     }
@@ -65,7 +65,7 @@ public class OpenApiConfig {
     public GroupedOpenApi projectsApiGroup() {
         return GroupedOpenApi.builder()
                 .group("innovation-projects")
-                .displayName("Innovation Projects")
+                .displayName("Proyectos de innovación")
                 .pathsToMatch("/v1/projects", "/v1/projects/**")
                 .build();
     }

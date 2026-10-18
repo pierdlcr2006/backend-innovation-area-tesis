@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.pri
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CareerCode;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.InnovationLineId;
@@ -56,6 +57,20 @@ class ProjectAccessTest {
         assertThat(access.canChangeStatus(project.id().value(), "APPROVED", coordinator)).isTrue();
         assertThat(access.canEdit(project.id().value(), coordinator)).isTrue();
         assertThat(access.canChangeStatus(project.id().value(), "INVALID", coordinator)).isFalse();
+    }
+
+    @Test
+    void mentoringIsVisibleToMembersAndFeedbackOnlyToMentor() {
+        UUID mentorId = UUID.randomUUID();
+        project.addMember(new UserId(mentorId), ProjectMemberRole.MENTOR, new UserId(ownerId),
+                java.time.Instant.parse("2026-10-17T10:00:00Z"));
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+
+        assertThat(access.canViewMentoring(project.id().value(), auth(ownerId, "PROJECT_READ"))).isTrue();
+        assertThat(access.canViewMentoring(project.id().value(), auth(mentorId, "PROJECT_READ"))).isTrue();
+        assertThat(access.canViewMentoring(project.id().value(), auth(UUID.randomUUID(), "PROJECT_READ"))).isFalse();
+        assertThat(access.isMentor(project.id().value(), auth(mentorId, "PROJECT_COMMENT_CREATE"))).isTrue();
+        assertThat(access.isMentor(project.id().value(), auth(ownerId, "PROJECT_COMMENT_CREATE"))).isFalse();
     }
 
     private Authentication auth(UUID id, String... permissions) {

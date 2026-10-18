@@ -1,7 +1,10 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persistence.entity;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectCommentKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -27,6 +30,10 @@ public class ProjectCommentJpaEntity {
 
     @Column(name = "comment_text", nullable = false, length = 2000)
     private String content;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "comment_kind", nullable = false, length = 30)
+    private ProjectCommentKind kind;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -61,6 +68,14 @@ public class ProjectCommentJpaEntity {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public ProjectCommentKind getKind() {
+        return kind;
+    }
+
+    public void setKind(ProjectCommentKind kind) {
+        this.kind = kind;
     }
 
     public Instant getCreatedAt() {
