@@ -516,6 +516,7 @@ GET    /api/v1/event-editions/{editionId}/applications/requirements?originType=O
 GET    /api/v1/event-editions/{editionId}/applications/member-candidates
 GET    /api/v1/applications/{applicationId}
 PATCH  /api/v1/applications/{applicationId}
+POST   /api/v1/applications/{applicationId}/resubmit                              reenvio tras observacion
 DELETE /api/v1/applications/{applicationId}                                             retiro logico
 POST   /api/v1/applications/{applicationId}/documents                               multipart/form-data: documentType + file
 
@@ -551,6 +552,9 @@ Reglas principales:
 - La edicion vuelve a validar que todos los integrantes esten activos y que el equipo, incluido el postulante, no supere `maxTeamSize` de la convocatoria.
 - `DELETE /api/v1/applications/{applicationId}` realiza un retiro logico: cambia `SUBMITTED` a `WITHDRAWN` y conserva propuesta, integrantes, documentos y fechas. `POST .../withdraw` se mantiene como alias compatible. Una postulacion en revision o cerrada no puede retirarse.
 - `GET /api/v1/applications/me/history` devuelve historial paginado y permite filtrar por `status`. Cada fila incluye nombres de evento, edicion, convocatoria o reto, nombre del postulante, conteos y `availableActions` para que la tabla habilite acciones sin duplicar reglas de estado.
+- `GET /api/v1/applications` es el listado de revision para personal con `APPLICATION_REVIEW`; combina `q`, `status`, `originType`, `eventEditionId`, `callId`, `challengeId`, `campusCode`, `innovationLineCode`, `page` y `size`. La busqueda textual considera titulo, solucion y nombre del postulante.
+- `POST /api/v1/applications/{applicationId}/review` registra transiciones y observaciones. La decision `OBSERVED` exige comentario, queda en el historial y se notifica por correo al postulante despues del commit.
+- Una postulacion observada admite correccion de campos o nuevos documentos. `POST /api/v1/applications/{applicationId}/resubmit` la devuelve a `SUBMITTED` solo tras un cambio del postulante posterior a la ultima observacion; revalida integrantes activos y maximo del equipo.
 
 Mientras una postulacion esta en revision, sus integrantes viven como `ApplicationMember`, pero solo como relacion `applicationId + userId`. Los nombres, correos, DNI, celular, sede y carrera pertenecen a `User Management`, que sigue siendo la fuente oficial de datos personales. El usuario autenticado que crea la postulacion queda asociado automaticamente como postulante/lider implicito de negocio; no se maneja un rol interno dentro de la postulacion. El modulo `teams` entra despues: cuando una postulacion aceptada se convierta a proyecto, se debera crear/asociar un `Team` y asignar ahi los roles colaborativos formales como `OWNER`, `MEMBER` o `MENTOR`.
 

@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyApplicationHistoryUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ResubmitProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.SearchProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UpdateProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.UploadApplicationDocumentUseCase;
@@ -56,6 +57,7 @@ public class ProjectApplicationController {
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
     private final UpdateProjectApplicationUseCase updateProjectApplicationUseCase;
     private final ReviewProjectApplicationUseCase reviewProjectApplicationUseCase;
+    private final ResubmitProjectApplicationUseCase resubmitProjectApplicationUseCase;
     private final WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase;
     private final UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase;
 
@@ -66,6 +68,7 @@ public class ProjectApplicationController {
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
                                         UpdateProjectApplicationUseCase updateProjectApplicationUseCase,
                                         ReviewProjectApplicationUseCase reviewProjectApplicationUseCase,
+                                        ResubmitProjectApplicationUseCase resubmitProjectApplicationUseCase,
                                         WithdrawProjectApplicationUseCase withdrawProjectApplicationUseCase,
                                         UploadApplicationDocumentUseCase uploadApplicationDocumentUseCase) {
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
@@ -75,19 +78,21 @@ public class ProjectApplicationController {
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
         this.updateProjectApplicationUseCase = updateProjectApplicationUseCase;
         this.reviewProjectApplicationUseCase = reviewProjectApplicationUseCase;
+        this.resubmitProjectApplicationUseCase = resubmitProjectApplicationUseCase;
         this.withdrawProjectApplicationUseCase = withdrawProjectApplicationUseCase;
         this.uploadApplicationDocumentUseCase = uploadApplicationDocumentUseCase;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('APPLICATION_REVIEW')")
-    @Operation(summary = "Search project applications with filters and pagination")
+    @Operation(summary = "Listar y filtrar postulaciones para revision",
+            description = "Devuelve una pagina con nombres del evento, edicion, convocatoria o reto, postulante, conteos y estado. Combina libremente texto, estado, modalidad, edicion, convocatoria, reto, sede y linea de innovacion.")
     public ResponseEntity<ApiResponse<PageResponse<ProjectApplicationSummaryResponse>>> search(
-            @RequestParam(required = false) String q,
-            @Parameter(description = "Application lifecycle status", schema = @Schema(allowableValues = {
-                    "DRAFT", "SUBMITTED", "UNDER_REVIEW", "PRE_SELECTED", "ACCEPTED", "REJECTED", "WITHDRAWN", "CONVERTED_TO_PROJECT"
+            @Parameter(description = "Busca en titulo, solucion y nombre del postulante") @RequestParam(required = false) String q,
+            @Parameter(description = "Estado de la postulacion", schema = @Schema(allowableValues = {
+                    "DRAFT", "SUBMITTED", "UNDER_REVIEW", "OBSERVED", "PRE_SELECTED", "ACCEPTED", "REJECTED", "WITHDRAWN", "CONVERTED_TO_PROJECT"
             })) @RequestParam(required = false) String status,
-            @Parameter(description = "Application origin type", schema = @Schema(allowableValues = {
+            @Parameter(description = "Modalidad de origen", schema = @Schema(allowableValues = {
                     "OPEN_CALL", "TEACHER_REFERRAL", "CHALLENGE"
             })) @RequestParam(required = false) String originType,
             @RequestParam(required = false) UUID eventEditionId,
@@ -105,7 +110,8 @@ public class ProjectApplicationController {
 
     @GetMapping("/me")
     @PreAuthorize("hasAuthority('APPLICATION_READ_OWN')")
-    @Operation(summary = "List authenticated user's project applications")
+    @Operation(summary = "Listar mis postulaciones",
+            description = "Devuelve los resúmenes propios en orden descendente de creación. Para tablas grandes usa /me/history con paginación.")
     public ResponseEntity<ApiResponse<List<ProjectApplicationSummaryResponse>>> listMine(@AuthenticationPrincipal AuthenticatedUser actor) {
         var result = listMyProjectApplicationsUseCase.listByApplicant(actor.id()).stream()
                 .map(ApplicationRestMapper::toResponse)
@@ -125,7 +131,7 @@ public class ProjectApplicationController {
     })
     public ResponseEntity<ApiResponse<PageResponse<ProjectApplicationSummaryResponse>>> history(
             @Parameter(description = "Filtra por un estado del ciclo de vida", schema = @Schema(allowableValues = {
-                    "DRAFT", "SUBMITTED", "UNDER_REVIEW", "PRE_SELECTED", "ACCEPTED", "REJECTED", "WITHDRAWN", "CONVERTED_TO_PROJECT"
+                    "DRAFT", "SUBMITTED", "UNDER_REVIEW", "OBSERVED", "PRE_SELECTED", "ACCEPTED", "REJECTED", "WITHDRAWN", "CONVERTED_TO_PROJECT"
             })) @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -179,7 +185,8 @@ public class ProjectApplicationController {
 
     @GetMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('APPLICATION_REVIEW')")
-    @Operation(summary = "Get project application detail")
+    @Operation(summary = "Ver detalle de una postulacion para evaluacion",
+            description = "Muestra propuesta, integrantes, documentos y todas las decisiones de revision, incluidas observaciones y reenvios.")
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> get(@PathVariable UUID applicationId) {
         var result = getProjectApplicationUseCase.getById(applicationId);
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
@@ -188,7 +195,7 @@ public class ProjectApplicationController {
     @PatchMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
     @Operation(summary = "Editar mi postulacion",
-            description = "Actualiza la propuesta y sus integrantes solo mientras permanece en SUBMITTED. Conserva al postulante original y vuelve a validar usuarios activos y limite del equipo.")
+            description = "Actualiza la propuesta y sus integrantes mientras permanece en SUBMITTED u OBSERVED. Conserva al postulante original y vuelve a validar usuarios activos y limite del equipo.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Postulacion actualizada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Campos, integrantes o estado no validos"),
@@ -205,11 +212,28 @@ public class ProjectApplicationController {
 
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/review")
     @PreAuthorize("hasAuthority('APPLICATION_REVIEW') and (#request.decision == null or ((#request.decision.toUpperCase() != 'ACCEPTED' or hasAuthority('APPLICATION_ACCEPT')) and (#request.decision.toUpperCase() != 'REJECTED' or hasAuthority('APPLICATION_REJECT'))))")
-    @Operation(summary = "Review, preselect, accept or reject project application")
+    @Operation(summary = "Cambiar estado u observar una postulacion",
+            description = "Registra la decision en el historial de revision y notifica al postulante tras confirmar la transaccion. OBSERVED exige un comentario y permite corregir y reenviar; los demas estados siguen el flujo de evaluacion.")
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> review(@PathVariable UUID applicationId,
                                                                           @Valid @RequestBody ReviewProjectApplicationRequest request,
                                                                           @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = reviewProjectApplicationUseCase.review(ApplicationRestMapper.toCommand(applicationId, request, actor.id()));
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+    }
+
+    @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/resubmit")
+    @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
+    @Operation(summary = "Reenviar mi postulacion observada",
+            description = "Cambia OBSERVED a SUBMITTED cuando el postulante ya corrigio la propuesta o adjunto un documento despues de la ultima observacion. Revalida integrantes activos, limite de equipo y documento de propuesta.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Postulacion reenviada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "No esta observada o falta corregirla"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "No pertenece al usuario"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Postulacion no encontrada")
+    })
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> resubmit(@PathVariable UUID applicationId,
+                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = resubmitProjectApplicationUseCase.resubmit(ApplicationRestMapper.toCommand(applicationId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 

@@ -29,6 +29,7 @@ public class CreateProjectApplicationService implements CreateProjectApplication
             "DRAFT",
             "SUBMITTED",
             "UNDER_REVIEW",
+            "OBSERVED",
             "PRE_SELECTED",
             "ACCEPTED",
             "CONVERTED_TO_PROJECT"

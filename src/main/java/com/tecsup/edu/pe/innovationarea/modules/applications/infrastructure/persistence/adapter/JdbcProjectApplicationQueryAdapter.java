@@ -207,7 +207,13 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
 
         String q = blankToNull(query.q());
         if (q != null) {
-            where.append(" AND (LOWER(app.title) LIKE :qLike OR LOWER(app.solution) LIKE :qLike)");
+            where.append("""
+                     AND (LOWER(app.title) LIKE :qLike
+                       OR LOWER(app.solution) LIKE :qLike
+                       OR EXISTS (SELECT 1 FROM auth.users applicant_search
+                                   WHERE applicant_search.id = app.applicant_user_id
+                                     AND LOWER(CONCAT_WS(' ', applicant_search.first_name, applicant_search.last_name)) LIKE :qLike))
+                    """);
             params.addValue("qLike", "%" + q.toLowerCase() + "%");
         }
 

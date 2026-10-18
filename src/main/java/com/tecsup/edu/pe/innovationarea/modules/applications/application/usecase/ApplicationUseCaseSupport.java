@@ -157,14 +157,15 @@ final class ApplicationUseCaseSupport {
     static ApplicationStatus parseDecision(String value) {
         try {
             ApplicationStatus status = ApplicationStatus.valueOf(requiredEnum(value, "Application decision is required"));
-            if (status != ApplicationStatus.UNDER_REVIEW && status != ApplicationStatus.PRE_SELECTED
+            if (status != ApplicationStatus.UNDER_REVIEW && status != ApplicationStatus.OBSERVED
+                    && status != ApplicationStatus.PRE_SELECTED
                     && status != ApplicationStatus.ACCEPTED && status != ApplicationStatus.REJECTED) {
                 throw new IllegalArgumentException();
             }
             return status;
         } catch (IllegalArgumentException exception) {
             throw new BusinessException("APPLICATION_INVALID_REVIEW_DECISION",
-                    "Application decision must be UNDER_REVIEW, PRE_SELECTED, ACCEPTED or REJECTED");
+                    "La decision debe ser UNDER_REVIEW, OBSERVED, PRE_SELECTED, ACCEPTED o REJECTED");
         }
     }
 

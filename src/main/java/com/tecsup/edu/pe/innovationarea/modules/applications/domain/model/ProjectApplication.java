@@ -86,10 +86,29 @@ public class ProjectApplication {
         ensureApplicant(actorId);
         ensureHasMembers();
         ensureHasProposalDocument();
+        if (status == ApplicationStatus.OBSERVED) {
+            Instant lastObservation = reviews.stream()
+                    .filter(review -> review.decision() == ApplicationStatus.OBSERVED)
+                    .map(ApplicationReview::reviewedAt)
+                    .max(Instant::compareTo)
+                    .orElseThrow(() -> new BusinessException("APPLICATION_OBSERVATION_NOT_FOUND", "No existe una observacion para reenviar"));
+            if (!updatedAt.isAfter(lastObservation) || !Objects.equals(updatedBy, actorId)) {
+                throw new BusinessException("APPLICATION_CORRECTION_REQUIRED",
+                        "Corrige la propuesta o adjunta un documento antes de reenviar la postulacion");
+            }
+        }
         lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.SUBMITTED);
         this.status = ApplicationStatus.SUBMITTED;
         this.submittedAt = now;
         touch(actorId, now);
+    }
+
+    public void resubmit(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
+        ensureApplicant(actorId);
+        if (status != ApplicationStatus.OBSERVED) {
+            throw new BusinessException("APPLICATION_NOT_OBSERVED", "Solo se puede reenviar una postulacion observada");
+        }
+        submit(actorId, now, lifecyclePolicy);
     }
 
     public void sendOnCreate(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
@@ -112,6 +131,18 @@ public class ProjectApplication {
         lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.UNDER_REVIEW);
         this.status = ApplicationStatus.UNDER_REVIEW;
         addReview(reviewerId, ApplicationStatus.UNDER_REVIEW, score, comments, now);
+        touch(reviewerId, now);
+    }
+
+    public void observe(UUID reviewerId, String comments, Instant now,
+                        ApplicationLifecyclePolicy lifecyclePolicy) {
+        if (comments == null || comments.isBlank() || comments.length() > 2000) {
+            throw new BusinessException("APPLICATION_OBSERVATION_REQUIRED",
+                    "La observacion debe incluir un comentario de hasta 2000 caracteres");
+        }
+        lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.OBSERVED);
+        this.status = ApplicationStatus.OBSERVED;
+        addReview(reviewerId, ApplicationStatus.OBSERVED, null, comments, now);
         touch(reviewerId, now);
     }
 
@@ -171,15 +202,21 @@ public class ProjectApplication {
                                String campusCode, String careerCode, List<ApplicationMember> members,
                                UUID actorId, Instant now) {
         ensureEditable(actorId);
-        this.title = requireText(title, "Application title is required");
+        String newTitle = requireText(title, "Application title is required");
+        String newSolution = requireText(solution, "Application solution is required");
+        String newCampusCode = requireText(campusCode, "Application campus is required");
+        List<ApplicationMember> newMembers = List.copyOf(Objects.requireNonNullElse(members, List.of()));
+        if (newMembers.isEmpty()) {
+            throw new BusinessException("APPLICATION_MEMBERS_REQUIRED", "La postulacion debe tener integrantes");
+        }
+        this.title = newTitle;
         this.problem = blankToNull(problem);
-        this.solution = requireText(solution, "Application solution is required");
+        this.solution = newSolution;
         this.expectedImpact = blankToNull(expectedImpact);
-        this.campusCode = requireText(campusCode, "Application campus is required");
+        this.campusCode = newCampusCode;
         this.careerCode = blankToNull(careerCode);
         this.members.clear();
-        this.members.addAll(Objects.requireNonNullElse(members, List.of()));
-        ensureHasMembers();
+        this.members.addAll(newMembers);
         touch(actorId, now);
     }
 
@@ -310,7 +347,7 @@ public class ProjectApplication {
 
     private void ensureEditable(UUID actorId) {
         ensureApplicant(actorId);
-        if (status != ApplicationStatus.SUBMITTED) {
+        if (status != ApplicationStatus.SUBMITTED && status != ApplicationStatus.OBSERVED) {
             throw new BusinessException("APPLICATION_NOT_EDITABLE", "Application cannot be edited in status " + status);
         }
     }

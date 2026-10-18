@@ -178,6 +178,9 @@ public final class ApplicationRestMapper {
         if ("SUBMITTED".equals(status)) {
             return List.of("VIEW", "EDIT", "WITHDRAW", "ATTACH_DOCUMENT");
         }
+        if ("OBSERVED".equals(status)) {
+            return List.of("VIEW", "EDIT", "ATTACH_DOCUMENT", "RESUBMIT");
+        }
         return List.of("VIEW");
     }
 

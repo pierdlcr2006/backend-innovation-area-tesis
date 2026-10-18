@@ -22,7 +22,7 @@ import java.util.UUID;
 public class GetApplicationRequirementsService implements GetApplicationRequirementsUseCase {
 
     private static final Set<String> BLOCKING_STATUSES = Set.of(
-            "DRAFT", "SUBMITTED", "UNDER_REVIEW", "PRE_SELECTED", "ACCEPTED", "CONVERTED_TO_PROJECT");
+            "DRAFT", "SUBMITTED", "UNDER_REVIEW", "OBSERVED", "PRE_SELECTED", "ACCEPTED", "CONVERTED_TO_PROJECT");
 
     private final ApplicationEventLookupPort eventLookup;
     private final ApplicationUserLookupPort userLookup;
