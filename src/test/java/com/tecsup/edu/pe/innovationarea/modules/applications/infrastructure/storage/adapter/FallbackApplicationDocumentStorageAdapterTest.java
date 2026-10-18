@@ -15,12 +15,32 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class FallbackApplicationDocumentStorageAdapterTest {
+
+    @Test
+    void storesLocallyWithoutContactingS3WhenProviderIsLocal(@TempDir Path tempDir) throws Exception {
+        ObjectStoragePort objectStorage = mock(ObjectStoragePort.class);
+        var properties = new ApplicationDocumentStorageProperties("local", tempDir.toString(), null,
+                "postulaciones", "innovation-area-dev", 10);
+        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+        UUID applicationId = UUID.randomUUID();
+        byte[] content = {1, 2, 3};
+
+        var result = adapter.store(new ApplicationDocumentStorageRequest(applicationId, "propuesta.pdf",
+                "application/pdf", content.length, new ByteArrayInputStream(content)));
+
+        assertThat(result.fileUrl()).startsWith("/api/files/application-documents/" + applicationId + "/");
+        assertThat(Files.readAllBytes(tempDir.resolve(applicationId.toString()).resolve(result.fileName())))
+                .isEqualTo(content);
+        verifyNoInteractions(objectStorage);
+    }
 
     @Test
     void usesS3WhenUploadSucceeds() {
@@ -53,5 +73,20 @@ class FallbackApplicationDocumentStorageAdapterTest {
 
         assertThat(result.fileUrl()).contains("/files/application-documents/" + applicationId + "/");
         assertThat(Files.list(tempDir.resolve(applicationId.toString())).findFirst()).isPresent();
+        verify(objectStorage).store(any());
+    }
+
+    @Test
+    void rejectsUnknownProviderWithoutContactingS3(@TempDir Path tempDir) {
+        ObjectStoragePort objectStorage = mock(ObjectStoragePort.class);
+        var properties = new ApplicationDocumentStorageProperties("other", tempDir.toString(), null,
+                "postulaciones", "innovation-area-dev", 10);
+        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+
+        assertThatThrownBy(() -> adapter.store(new ApplicationDocumentStorageRequest(UUID.randomUUID(),
+                "propuesta.pdf", "application/pdf", 3, new ByteArrayInputStream(new byte[]{1, 2, 3}))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("local o s3");
+        verifyNoInteractions(objectStorage);
     }
 }

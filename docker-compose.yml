@@ -42,8 +42,9 @@ services:
       PROJECT_DOCUMENT_PUBLIC_BASE_URL: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:-/api/files/project-documents}
       PROJECT_DOCUMENT_S3_BUCKET: ${PROJECT_DOCUMENT_S3_BUCKET:-}
       PROJECT_DOCUMENT_S3_KEY_PREFIX: ${PROJECT_DOCUMENT_S3_KEY_PREFIX:-innovation-area-dev}
-      # Los documentos de postulaciones siempre intentan S3 primero y caen a esta
-      # ruta local si falla (ver FallbackApplicationDocumentStorageAdapter).
+      # Con provider=local se guardan directamente en disco; con S3, esta ruta
+      # sirve de respaldo si falla la subida.
+      APPLICATION_DOCUMENT_STORAGE_PROVIDER: ${APPLICATION_DOCUMENT_STORAGE_PROVIDER:-local}
       APPLICATION_DOCUMENT_STORAGE_ROOT: ${APPLICATION_DOCUMENT_STORAGE_ROOT:-/app/data/application-documents}
       APPLICATION_DOCUMENT_PUBLIC_BASE_URL: ${APPLICATION_DOCUMENT_PUBLIC_BASE_URL:-/api/files/application-documents}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
