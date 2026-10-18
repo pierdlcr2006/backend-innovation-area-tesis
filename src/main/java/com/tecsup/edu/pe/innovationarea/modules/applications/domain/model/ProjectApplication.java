@@ -112,7 +112,14 @@ public class ProjectApplication {
     }
 
     public void sendOnCreate(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
-        ensureApplicant(actorId);
+        if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
+            if (!Objects.equals(actorId, teacherReferrerUserId)) {
+                throw new BusinessException("APPLICATION_TEACHER_ACTOR_MISMATCH",
+                        "Solo el docente referente puede enviar esta postulacion");
+            }
+        } else {
+            ensureApplicant(actorId);
+        }
         ensureHasMembers();
         ensureHasProposalDocument();
         if (status == ApplicationStatus.DRAFT) {

@@ -68,16 +68,17 @@ public class CreateProjectApplicationService implements CreateProjectApplication
                         eventScope.challengeId())
                 .orElseThrow(() -> new BusinessException("APPLICATION_REQUIREMENTS_NOT_FOUND",
                         "No se encontraron los requisitos de la edicion solicitada"));
-        ensureNoActiveSelfApplication(command.actorId(), command.eventEditionId(), originType);
+        UUID applicantUserId = resolveApplicant(command, originType);
+        ensureNoActiveSelfApplication(applicantUserId, command.eventEditionId());
         var now = clock.instant();
-        var members = ApplicationUseCaseSupport.toMembers(command.actorId(), command.members(), now, userLookup);
+        var members = ApplicationUseCaseSupport.toMembers(applicantUserId, command.members(), now, userLookup);
         ApplicationUseCaseSupport.ensureTeamSize(members.size(), requirements.maxTeamSize());
         String innovationLineCode = originType == ApplicationOriginType.CHALLENGE
                 ? requirements.challengeInnovationLineCode()
                 : command.innovationLineCode();
         var application = ProjectApplication.create(command.title(), command.problem(), command.solution(),
                 command.expectedImpact(), originType, command.eventEditionId(), eventScope.callId(), eventScope.challengeId(),
-                innovationLineCode, command.campusCode(), command.careerCode(), command.actorId(),
+                innovationLineCode, command.campusCode(), command.careerCode(), applicantUserId,
                 teacherReferrerUserId, members, command.actorId(), now);
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(application.id(), command.fileName(),
                 command.contentType(), command.fileSize(), command.content()));
@@ -87,10 +88,24 @@ public class CreateProjectApplicationService implements CreateProjectApplication
         return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
     }
 
-    private void ensureNoActiveSelfApplication(UUID applicantUserId, UUID eventEditionId, ApplicationOriginType originType) {
-        if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
-            return;
+    private UUID resolveApplicant(CreateProjectApplicationCommand command, ApplicationOriginType originType) {
+        if (originType != ApplicationOriginType.TEACHER_REFERRAL) {
+            return command.actorId();
         }
+        if (command.members() == null || command.members().isEmpty() || command.members().getFirst().userId() == null) {
+            throw new BusinessException("APPLICATION_REFERRED_GROUP_REQUIRED",
+                    "La referencia del docente debe incluir al menos un estudiante; el primero sera el lider");
+        }
+        UUID applicantUserId = command.members().getFirst().userId();
+        if (applicantUserId.equals(command.actorId())) {
+            throw new BusinessException("APPLICATION_REFERRED_STUDENT_REQUIRED",
+                    "El docente referente no puede ser el lider del grupo referido");
+        }
+        ApplicationUseCaseSupport.ensureUserExists(applicantUserId, userLookup);
+        return applicantUserId;
+    }
+
+    private void ensureNoActiveSelfApplication(UUID applicantUserId, UUID eventEditionId) {
         boolean alreadyApplied = applicationRepository.existsByApplicantUserIdAndEventEditionIdAndStatuses(
                 applicantUserId,
                 eventEditionId,

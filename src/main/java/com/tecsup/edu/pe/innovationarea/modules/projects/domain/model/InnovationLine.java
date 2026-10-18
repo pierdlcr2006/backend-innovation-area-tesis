@@ -30,6 +30,13 @@ public class InnovationLine {
         return new InnovationLine(new InnovationLineId(UUID.randomUUID()), code, name, description, true, now, now);
     }
 
+    public InnovationLine update(String name, String description, boolean active, Instant now) {
+        if (now.isBefore(updatedAt)) {
+            throw new IllegalArgumentException("La fecha de actualizacion no puede ser anterior a la ultima modificacion");
+        }
+        return new InnovationLine(id, code, name, description, active, createdAt, now);
+    }
+
     public InnovationLineId id() {
         return id;
     }

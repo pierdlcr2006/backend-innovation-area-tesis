@@ -34,7 +34,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/teams")
-@Tag(name = "Teams & Collaboration", description = "Team lifecycle, collaboration, invitations and institutional participation management.")
+@Tag(name = "Equipos", description = "Gestion de equipos, integrantes y colaboracion institucional.")
 public class TeamController {
 
     private final CreateTeamUseCase createTeamUseCase;
@@ -53,7 +53,8 @@ public class TeamController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "Search teams with filters and pagination")
+    @Operation(summary = "Buscar equipos",
+            description = "Devuelve equipos paginados y filtrables por texto, sede, estado, integrante, proyecto y etiqueta.")
     public ResponseEntity<ApiResponse<PageResponse<TeamSummaryResponse>>> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String campusCode,
@@ -71,7 +72,8 @@ public class TeamController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('TEAM_CREATE')")
-    @Operation(summary = "Create collaboration team")
+    @Operation(summary = "Crear equipo de colaboracion",
+            description = "Crea un equipo independiente con el usuario autenticado como propietario. Para vincularlo a una propuesta usa POST /v1/applications/{applicationId}/team.")
     public ResponseEntity<ApiResponse<TeamResponse>> create(@Valid @RequestBody CreateTeamRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createTeamUseCase.create(TeamRestMapper.toCommand(request, actor.id()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(TeamRestMapper.toResponse(result)));
@@ -79,7 +81,8 @@ public class TeamController {
 
     @GetMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "Get team by id")
+    @Operation(summary = "Ver detalle de equipo",
+            description = "Devuelve datos del equipo, integrantes, invitaciones, proyectos vinculados y actividad registrada.")
     public ResponseEntity<ApiResponse<TeamResponse>> getById(@PathVariable UUID teamId) {
         var result = getTeamUseCase.getById(teamId);
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
@@ -87,7 +90,8 @@ public class TeamController {
 
     @PutMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_UPDATE')")
-    @Operation(summary = "Update team")
+    @Operation(summary = "Modificar equipo",
+            description = "Actualiza nombre, descripcion, sede y etiquetas del equipo si el usuario tiene permisos.")
     public ResponseEntity<ApiResponse<TeamResponse>> update(@PathVariable UUID teamId, @Valid @RequestBody UpdateTeamRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateTeamUseCase.update(TeamRestMapper.toCommand(teamId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
@@ -95,7 +99,8 @@ public class TeamController {
 
     @DeleteMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_DELETE')")
-    @Operation(summary = "Logically delete team")
+    @Operation(summary = "Archivar equipo",
+            description = "Realiza borrado logico: conserva historial y desactiva integrantes sin eliminar registros.")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID teamId, @AuthenticationPrincipal AuthenticatedUser actor) {
         deleteTeamUseCase.delete(TeamRestMapper.toDeleteCommand(teamId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(null));
