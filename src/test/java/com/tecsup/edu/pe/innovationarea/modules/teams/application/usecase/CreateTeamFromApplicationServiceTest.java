@@ -55,10 +55,10 @@ class CreateTeamFromApplicationServiceTest {
 
         assertThat(result.applicationId()).isEqualTo(applicationId);
         assertThat(result.team()).isSameAs(team);
-        verify(createTeam).create(new CreateTeamCommand("Propuesta", "Equipo de la postulacion " + applicationId,
+        verify(createTeam).create(new CreateTeamCommand("Propuesta", "Equipo de la propuesta 'Propuesta'",
                 "LIMA", java.util.Set.of(), ownerId));
         verify(inviteMember).invite(new InviteTeamMemberCommand(teamId, otherId, "MEMBER",
-                "Te invitamos al equipo de la postulacion Propuesta", 14, ownerId));
+                "Te invitamos al equipo de la propuesta 'Propuesta'", 14, ownerId));
         verify(link).link(applicationId, teamId, now);
     }
 

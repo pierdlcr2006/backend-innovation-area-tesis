@@ -32,7 +32,7 @@ public class ApplicationTeamController {
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/team")
     @PreAuthorize("hasAuthority('TEAM_CREATE') and hasAuthority('APPLICATION_READ_OWN')")
     @Operation(summary = "Crear equipo desde mi postulacion",
-            description = "Crea un unico equipo para una postulacion enviada o en evaluacion. El postulante es propietario; los demas integrantes reciben invitaciones de 14 dias y solo se incorporan al aceptar. Repetir la solicitud devuelve el mismo equipo.")
+            description = "Crea un único equipo para una postulación enviada o en evaluación, con el título de la propuesta en la descripción. El postulante es propietario; los demás integrantes reciben invitaciones de 14 días y solo se incorporan al aceptar. Repetir la solicitud devuelve el mismo equipo.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Equipo creado o recuperado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado no apto para crear equipo"),
