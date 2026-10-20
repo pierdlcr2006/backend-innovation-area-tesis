@@ -3,6 +3,9 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyApplicationHistoryUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyReferralUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyReferralsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.GetMyReferralsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ListMyProjectApplicationsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ReviewProjectApplicationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.ResubmitProjectApplicationUseCase;
@@ -53,6 +56,8 @@ public class ProjectApplicationController {
     private final GetProjectApplicationUseCase getProjectApplicationUseCase;
     private final GetMyProjectApplicationUseCase getMyProjectApplicationUseCase;
     private final GetMyApplicationHistoryUseCase getMyApplicationHistoryUseCase;
+    private final GetMyReferralsUseCase getMyReferralsUseCase;
+    private final GetMyReferralUseCase getMyReferralUseCase;
     private final SearchProjectApplicationsUseCase searchProjectApplicationsUseCase;
     private final ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase;
     private final UpdateProjectApplicationUseCase updateProjectApplicationUseCase;
@@ -64,6 +69,8 @@ public class ProjectApplicationController {
     public ProjectApplicationController(GetProjectApplicationUseCase getProjectApplicationUseCase,
                                         GetMyProjectApplicationUseCase getMyProjectApplicationUseCase,
                                         GetMyApplicationHistoryUseCase getMyApplicationHistoryUseCase,
+                                        GetMyReferralsUseCase getMyReferralsUseCase,
+                                        GetMyReferralUseCase getMyReferralUseCase,
                                         SearchProjectApplicationsUseCase searchProjectApplicationsUseCase,
                                         ListMyProjectApplicationsUseCase listMyProjectApplicationsUseCase,
                                         UpdateProjectApplicationUseCase updateProjectApplicationUseCase,
@@ -74,6 +81,8 @@ public class ProjectApplicationController {
         this.getProjectApplicationUseCase = getProjectApplicationUseCase;
         this.getMyProjectApplicationUseCase = getMyProjectApplicationUseCase;
         this.getMyApplicationHistoryUseCase = getMyApplicationHistoryUseCase;
+        this.getMyReferralsUseCase = getMyReferralsUseCase;
+        this.getMyReferralUseCase = getMyReferralUseCase;
         this.searchProjectApplicationsUseCase = searchProjectApplicationsUseCase;
         this.listMyProjectApplicationsUseCase = listMyProjectApplicationsUseCase;
         this.updateProjectApplicationUseCase = updateProjectApplicationUseCase;
@@ -139,6 +148,41 @@ public class ProjectApplicationController {
         var result = getMyApplicationHistoryUseCase.get(
                 ApplicationRestMapper.toHistoryQuery(actor.id(), status, page, size));
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toPageResponse(result)));
+    }
+
+    @GetMapping("/referrals/me")
+    @PreAuthorize("hasRole('TEACHER') and hasAuthority('APPLICATION_READ_OWN')")
+    @Operation(summary = "Listar mis postulaciones referidas",
+            description = "Devuelve exclusivamente los referidos cuyo docente referente es el usuario autenticado. "
+                    + "Incluye paginación, estado, datos de la convocatoria y availableActions para habilitar edición, reenvío o retiro según el ciclo de vida.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Referidos recuperados"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Estado o paginación no válidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Se requiere rol docente")
+    })
+    public ResponseEntity<ApiResponse<PageResponse<ProjectApplicationSummaryResponse>>> myReferrals(
+            @Parameter(description = "Estado del referido; omitir para obtener todos los estados") @RequestParam(required = false) String status,
+            @Parameter(description = "Página desde cero") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Cantidad de elementos, máximo 100") @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = getMyReferralsUseCase.get(new GetMyReferralsQuery(actor.id(), status, page, size));
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toPageResponse(result)));
+    }
+
+    @GetMapping("/referrals/{applicationId:[0-9a-fA-F\\-]{36}}")
+    @PreAuthorize("hasRole('TEACHER') and hasAuthority('APPLICATION_READ_OWN')")
+    @Operation(summary = "Ver el detalle de mi referido",
+            description = "Entrega la propuesta, integrantes, documentos y revisiones con observaciones. "
+                    + "Solo el docente referente asignado a esta postulación de tipo TEACHER_REFERRAL puede consultarla.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Detalle del referido recuperado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Se requiere rol docente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Referido no encontrado o ajeno al docente")
+    })
+    public ResponseEntity<ApiResponse<ProjectApplicationResponse>> myReferral(
+            @PathVariable UUID applicationId, @AuthenticationPrincipal AuthenticatedUser actor) {
+        var result = getMyReferralUseCase.getById(applicationId, actor.id());
+        return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
     }
 
     @GetMapping("/me/{applicationId:[0-9a-fA-F\\-]{36}}")

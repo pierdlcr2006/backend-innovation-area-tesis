@@ -510,6 +510,8 @@ POST   /api/v1/event-editions/{editionId}/applications/pitch-competition/teacher
 POST   /api/v1/event-editions/{editionId}/applications/innovation-challenge                 multipart/form-data: application + file
 GET    /api/v1/applications/me
 GET    /api/v1/applications/me/history?status=&page=0&size=20
+GET    /api/v1/applications/referrals/me?status=&page=0&size=20
+GET    /api/v1/applications/referrals/{applicationId}
 GET    /api/v1/applications/me/{applicationId}
 GET    /api/v1/event-editions/{editionId}/applications/me
 GET    /api/v1/event-editions/{editionId}/applications/requirements?originType=OPEN_CALL|TEACHER_REFERRAL|CHALLENGE
@@ -528,7 +530,7 @@ El modulo `applications` recibe propuestas antes de que existan como proyectos f
 
 ```text
 Pitch Competition abierto -> OPEN_CALL + editionId(path) -> backend resuelve call activo -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
-Pitch Competition referido -> TEACHER_REFERRAL + editionId(path) -> PRE_SELECTED -> ACCEPTED/REJECTED
+Pitch Competition referido -> TEACHER_REFERRAL + editionId(path) -> SUBMITTED -> UNDER_REVIEW/OBSERVED/PRE_SELECTED -> ACCEPTED/REJECTED
 Innovation Challenge -> CHALLENGE + editionId(path) -> backend resuelve challenge activo -> SUBMITTED -> UNDER_REVIEW -> ACCEPTED/REJECTED
 ```
 
@@ -548,12 +550,13 @@ Reglas principales:
 - Para postulaciones propias de participante (`OPEN_CALL` y `CHALLENGE`), el backend bloquea una nueva postulacion a la misma edicion si el usuario ya tiene una postulacion activa en `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED` o `CONVERTED_TO_PROJECT`. El error de negocio es `APPLICATION_ALREADY_EXISTS`. No se aplica a `TEACHER_REFERRAL` porque un docente puede referir mas de un equipo.
 - `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status`; si no existe, `data` llega como `null`.
 - `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`SUPER_ADMIN`, `ADMIN`, `INNOVATION_ADMIN`, `INNOVATION_COORDINATOR`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
-- `PATCH /api/v1/applications/{applicationId}` permite corregir una postulacion propia solo cuando su estado es `SUBMITTED`. Si ya paso a `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` o `CONVERTED_TO_PROJECT`, el dominio responde `APPLICATION_NOT_EDITABLE`.
+- `PATCH /api/v1/applications/{applicationId}` permite corregir una postulacion propia o referida en `SUBMITTED` u `OBSERVED`. En `OBSERVED`, el referente o postulante debe corregir antes de reenviar. Fuera de esos estados, el dominio responde `APPLICATION_NOT_EDITABLE`.
 - La edicion vuelve a validar que todos los integrantes esten activos y que el equipo, incluido el postulante, no supere `maxTeamSize` de la convocatoria.
 - `DELETE /api/v1/applications/{applicationId}` realiza un retiro logico: cambia `SUBMITTED` a `WITHDRAWN` y conserva propuesta, integrantes, documentos y fechas. `POST .../withdraw` se mantiene como alias compatible. Una postulacion en revision o cerrada no puede retirarse.
 - `GET /api/v1/applications/me/history` devuelve historial paginado y permite filtrar por `status`. Cada fila incluye nombres de evento, edicion, convocatoria o reto, nombre del postulante, conteos y `availableActions` para que la tabla habilite acciones sin duplicar reglas de estado.
+- `GET /api/v1/applications/referrals/me` entrega solo referidos del docente autenticado, con el mismo formato paginado y `availableActions`; `GET /api/v1/applications/referrals/{applicationId}` incluye integrantes, documentos y revisiones y oculta los referidos ajenos con `404`. El rol `TEACHER` no recibe `APPLICATION_REVIEW` ni acceso al listado institucional.
 - `GET /api/v1/applications` es el listado de revision para personal con `APPLICATION_REVIEW`; combina `q`, `status`, `originType`, `eventEditionId`, `callId`, `challengeId`, `campusCode`, `innovationLineCode`, `page` y `size`. La busqueda textual considera titulo, solucion y nombre del postulante.
-- `POST /api/v1/applications/{applicationId}/review` registra transiciones y observaciones. La decision `OBSERVED` exige comentario, queda en el historial y se notifica por correo al postulante despues del commit.
+- `POST /api/v1/applications/{applicationId}/review` registra transiciones y observaciones. La decision `OBSERVED` exige comentario, queda en el historial y se notifica por correo y en el centro de avisos al postulante y, si es distinto, al docente referente despues del commit.
 - Una postulacion observada admite correccion de campos o nuevos documentos. `POST /api/v1/applications/{applicationId}/resubmit` la devuelve a `SUBMITTED` solo tras un cambio del postulante posterior a la ultima observacion; revalida integrantes activos y maximo del equipo.
 - En la referencia docente, `members[0]` es el estudiante lider/postulante; el docente autenticado queda como referente, no como integrante. Se evita una segunda postulacion activa del estudiante para la misma edicion.
 

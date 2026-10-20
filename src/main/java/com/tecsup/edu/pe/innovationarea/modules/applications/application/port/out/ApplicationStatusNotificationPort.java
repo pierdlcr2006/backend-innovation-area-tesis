@@ -4,5 +4,5 @@ import java.util.UUID;
 
 public interface ApplicationStatusNotificationPort {
 
-    void notifyApplicant(UUID applicationId, UUID applicantUserId, String title, String status, String comments);
+    void notifyRecipient(UUID applicationId, UUID recipientUserId, String title, String status, String comments);
 }

@@ -29,7 +29,7 @@ public class GetMyApplicationHistoryService implements GetMyApplicationHistoryUs
                 new GetMyApplicationHistoryQuery(query.applicantUserId(), status, query.page(), query.size()));
     }
 
-    private String normalizeStatus(String value) {
+    static String normalizeStatus(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
