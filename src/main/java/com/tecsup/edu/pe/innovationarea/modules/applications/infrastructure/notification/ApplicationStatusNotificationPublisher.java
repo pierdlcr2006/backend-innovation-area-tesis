@@ -16,8 +16,8 @@ public class ApplicationStatusNotificationPublisher implements ApplicationStatus
     }
 
     @Override
-    public void notifyApplicant(UUID applicationId, UUID applicantUserId, String title, String status, String comments) {
-        publisher.publishEvent(new ApplicationStatusNotificationEvent(applicationId, applicantUserId,
+    public void notifyRecipient(UUID applicationId, UUID recipientUserId, String title, String status, String comments) {
+        publisher.publishEvent(new ApplicationStatusNotificationEvent(applicationId, recipientUserId,
                 title, status, comments));
     }
 }

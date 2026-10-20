@@ -4,7 +4,7 @@ import java.util.UUID;
 
 public record ApplicationStatusNotificationEvent(
         UUID applicationId,
-        UUID applicantUserId,
+        UUID recipientUserId,
         String title,
         String status,
         String comments

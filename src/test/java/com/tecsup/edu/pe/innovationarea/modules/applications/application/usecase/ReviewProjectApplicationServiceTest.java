@@ -25,6 +25,31 @@ import static org.mockito.Mockito.when;
 class ReviewProjectApplicationServiceTest {
 
     @Test
+    void notifiesBothApplicantAndTeacherReferrerWithoutDuplicates() {
+        Instant now = Instant.parse("2026-10-17T10:00:00Z");
+        UUID student = UUID.randomUUID();
+        UUID teacher = UUID.randomUUID();
+        var application = ProjectApplication.create("Propuesta", "Problema", "Solucion", "Impacto",
+                ApplicationOriginType.TEACHER_REFERRAL, UUID.randomUUID(), null, null, null,
+                "LIMA", "SOFTWARE", student, teacher,
+                List.of(ApplicationMember.create(student, now)), teacher, now);
+        application.addInitialProposalDocument("propuesta.pdf", "https://files/propuesta.pdf", "application/pdf",
+                3, teacher, now);
+        application.sendOnCreate(teacher, now, new ApplicationLifecyclePolicy());
+        var repository = mock(ProjectApplicationRepositoryPort.class);
+        var notification = mock(ApplicationStatusNotificationPort.class);
+        when(repository.findById(application.id())).thenReturn(Optional.of(application));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        new ReviewProjectApplicationService(repository, notification, Clock.fixed(now.plusSeconds(10), ZoneOffset.UTC))
+                .review(new ReviewProjectApplicationCommand(application.id(), "OBSERVED", null,
+                        "Adjunta el sustento", UUID.randomUUID()));
+
+        verify(notification).notifyRecipient(application.id(), student, "Propuesta", "OBSERVED", "Adjunta el sustento");
+        verify(notification).notifyRecipient(application.id(), teacher, "Propuesta", "OBSERVED", "Adjunta el sustento");
+    }
+
+    @Test
     void recordsObservationAndPublishesApplicantNotification() {
         Instant now = Instant.parse("2026-10-17T10:00:00Z");
         UUID applicantId = UUID.randomUUID();
@@ -51,7 +76,7 @@ class ReviewProjectApplicationServiceTest {
             assertThat(review.decision()).isEqualTo("OBSERVED");
             assertThat(review.comments()).isEqualTo("Adjunta el sustento");
         });
-        verify(notification).notifyApplicant(application.id(), applicantId, "Propuesta", "OBSERVED",
+        verify(notification).notifyRecipient(application.id(), applicantId, "Propuesta", "OBSERVED",
                 "Adjunta el sustento");
     }
 }

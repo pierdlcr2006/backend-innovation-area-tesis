@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.persistence.adapter;
 
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.GetMyApplicationHistoryQuery;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.GetMyReferralsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.query.SearchProjectApplicationsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
@@ -111,19 +112,32 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
 
     @Override
     public PagedResult<ProjectApplicationSummaryResult> findHistoryByApplicantUserId(GetMyApplicationHistoryQuery query) {
-        int page = Math.max(query.page(), 0);
-        int size = Math.min(Math.max(query.size(), 1), MAX_PAGE_SIZE);
+        return findOwnedHistory(query.applicantUserId(), query.status(), query.page(), query.size(), false);
+    }
+
+    @Override
+    public PagedResult<ProjectApplicationSummaryResult> findReferralsByTeacherUserId(GetMyReferralsQuery query) {
+        return findOwnedHistory(query.teacherUserId(), query.status(), query.page(), query.size(), true);
+    }
+
+    private PagedResult<ProjectApplicationSummaryResult> findOwnedHistory(UUID userId, String status,
+                                                                          int requestedPage, int requestedSize,
+                                                                          boolean referrals) {
+        int page = Math.max(requestedPage, 0);
+        int size = Math.min(Math.max(requestedSize, 1), MAX_PAGE_SIZE);
         var params = new MapSqlParameterSource()
-                .addValue("applicantUserId", query.applicantUserId())
-                .addValue("status", query.status())
+                .addValue("ownerUserId", userId)
+                .addValue("status", status)
                 .addValue("limit", size)
                 .addValue("offset", page * size);
-        String statusFilter = query.status() == null ? "" : " AND app.status = :status";
+        String ownerFilter = referrals
+                ? "app.origin_type = 'TEACHER_REFERRAL' AND app.teacher_referrer_user_id = :ownerUserId"
+                : "app.applicant_user_id = :ownerUserId";
+        String statusFilter = status == null ? "" : " AND app.status = :status";
         Long total = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                   FROM applications.project_applications app
-                 WHERE app.applicant_user_id = :applicantUserId
-                """ + statusFilter, params, Long.class);
+                 WHERE """ + ownerFilter + statusFilter, params, Long.class);
         List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
                        event.name AS event_name, edition.name AS edition_name,
@@ -151,8 +165,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                          FROM applications.application_documents
                      GROUP BY application_id
                        ) document_counts ON document_counts.application_id = app.id
-                 WHERE app.applicant_user_id = :applicantUserId
-                """ + statusFilter + """
+                 WHERE """ + ownerFilter + statusFilter + """
               ORDER BY COALESCE(app.submitted_at, app.created_at) DESC, app.created_at DESC
                  LIMIT :limit OFFSET :offset
                 """, params, (rs, rowNum) -> toSummary(rs));

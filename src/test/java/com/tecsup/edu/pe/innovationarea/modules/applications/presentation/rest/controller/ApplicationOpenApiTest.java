@@ -3,6 +3,7 @@ package com.tecsup.edu.pe.innovationarea.modules.applications.presentation.rest.
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationSummaryResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyApplicationHistoryUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.in.GetMyReferralsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ class ApplicationOpenApiTest {
     @MockitoBean
     private GetMyApplicationHistoryUseCase getMyApplicationHistoryUseCase;
 
+    @MockitoBean
+    private GetMyReferralsUseCase getMyReferralsUseCase;
+
     @Test
     void documentsSprintSevenOperationsInSpanish() throws Exception {
         mockMvc.perform(get("/v3/api-docs/project-applications"))
@@ -51,6 +55,10 @@ class ApplicationOpenApiTest {
                         .value("Ver el detalle de mi postulacion"))
                 .andExpect(jsonPath("$.paths['/v1/applications/me/history'].get.summary")
                         .value("Ver el historial de mis postulaciones"))
+                .andExpect(jsonPath("$.paths['/v1/applications/referrals/me'].get.summary")
+                        .value("Listar mis postulaciones referidas"))
+                .andExpect(jsonPath("$.paths['/v1/applications/referrals/{applicationId}'].get.summary")
+                        .value("Ver el detalle de mi referido"))
                 .andExpect(jsonPath("$.paths['/v1/applications/{applicationId}'].patch.summary")
                         .value("Editar mi postulacion"))
                 .andExpect(jsonPath("$.paths['/v1/applications/{applicationId}/withdraw'].post.summary")
@@ -88,6 +96,23 @@ class ApplicationOpenApiTest {
                 .andExpect(jsonPath("$.data.content[0].availableActions[0]").value("VIEW"))
                 .andExpect(jsonPath("$.data.content[0].availableActions[1]").value("EDIT"))
                 .andExpect(jsonPath("$.data.totalElements").value(1));
+    }
+
+    @Test
+    void teacherListsOnlyOwnReferralsAndStudentIsForbidden() throws Exception {
+        when(getMyReferralsUseCase.get(any())).thenReturn(new PagedResult<>(
+                List.of(summary()), 0, 20, 1, 1, true, true));
+
+        var teacher = new AuthenticatedUser(USER_ID, "docente@tecsup.edu.pe", "session-teacher",
+                Set.of("TEACHER"), Set.of("APPLICATION_READ_OWN"));
+        mockMvc.perform(get("/v1/applications/referrals/me")
+                        .with(authentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                                teacher, null, teacher.getAuthorities()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+
+        mockMvc.perform(get("/v1/applications/referrals/me").with(authentication(authenticationToken())))
+                .andExpect(status().isForbidden());
     }
 
     private org.springframework.security.authentication.UsernamePasswordAuthenticationToken authenticationToken() {

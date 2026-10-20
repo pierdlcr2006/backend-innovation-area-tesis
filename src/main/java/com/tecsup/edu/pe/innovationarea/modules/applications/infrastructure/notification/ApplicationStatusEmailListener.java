@@ -31,7 +31,7 @@ public class ApplicationStatusEmailListener {
                 SELECT COALESCE(NULLIF(email, ''), personal_email) AS recipient
                   FROM auth.users
                  WHERE id = ?
-                """, (rs, rowNum) -> rs.getString("recipient"), event.applicantUserId());
+                """, (rs, rowNum) -> rs.getString("recipient"), event.recipientUserId());
         if (addresses.isEmpty() || addresses.getFirst() == null) {
             LOGGER.warn("No se encontro correo para notificar la postulacion {}", event.applicationId());
             return;

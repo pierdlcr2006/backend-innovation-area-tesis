@@ -74,9 +74,7 @@ public class ProjectApplication {
                                             UUID challengeId, String innovationLineCode, String campusCode,
                                             String careerCode, UUID applicantUserId, UUID teacherReferrerUserId,
                                             List<ApplicationMember> members, UUID actorId, Instant now) {
-        ApplicationStatus initialStatus = originType == ApplicationOriginType.TEACHER_REFERRAL
-                ? ApplicationStatus.PRE_SELECTED
-                : ApplicationStatus.DRAFT;
+        ApplicationStatus initialStatus = ApplicationStatus.DRAFT;
         return new ProjectApplication(UUID.randomUUID(), title, problem, solution, expectedImpact, originType,
                 initialStatus, eventEditionId, callId, challengeId, innovationLineCode, campusCode, careerCode,
                 applicantUserId, teacherReferrerUserId, actorId, actorId, now, now, null, members, List.of(), List.of());
@@ -122,13 +120,12 @@ public class ProjectApplication {
         }
         ensureHasMembers();
         ensureHasProposalDocument();
-        if (status == ApplicationStatus.DRAFT) {
-            lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.SUBMITTED);
-            this.status = ApplicationStatus.SUBMITTED;
-        } else if (status != ApplicationStatus.PRE_SELECTED) {
+        if (status != ApplicationStatus.DRAFT) {
             throw new BusinessException("APPLICATION_INVALID_STATUS_TRANSITION",
                     "Application cannot be submitted from status " + status);
         }
+        lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.SUBMITTED);
+        this.status = ApplicationStatus.SUBMITTED;
         this.submittedAt = now;
         touch(actorId, now);
     }

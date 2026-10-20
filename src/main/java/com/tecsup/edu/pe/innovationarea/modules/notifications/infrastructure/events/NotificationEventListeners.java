@@ -25,7 +25,7 @@ public class NotificationEventListeners {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void applicationStatus(ApplicationStatusNotificationEvent event) {
-        safely(() -> notifications.create(event.applicantUserId(), NotificationEventType.APPLICATION_STATUS,
+        safely(() -> notifications.create(event.recipientUserId(), NotificationEventType.APPLICATION_STATUS,
                 "Estado de postulación actualizado", "Tu postulación '" + event.title() + "' cambió a "
                         + ApplicationStatus.valueOf(event.status()).label()
                         + (event.comments() == null ? "" : ". Observación: " + event.comments()),

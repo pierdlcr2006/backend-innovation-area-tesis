@@ -64,7 +64,7 @@ class CreateProjectApplicationServiceTest {
 
         assertThat(result.applicantUserId()).isEqualTo(leaderId);
         assertThat(result.teacherReferrerUserId()).isEqualTo(teacherId);
-        assertThat(result.status()).isEqualTo("PRE_SELECTED");
+        assertThat(result.status()).isEqualTo("SUBMITTED");
         assertThat(result.members()).extracting(member -> member.userId()).containsExactly(leaderId, studentId);
     }
 
