@@ -49,7 +49,7 @@ public class ProjectDocumentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Listar entregables", description = "Devuelve los metadatos de los documentos registrados en el proyecto.")
     public ResponseEntity<ApiResponse<List<ProjectDocumentResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));

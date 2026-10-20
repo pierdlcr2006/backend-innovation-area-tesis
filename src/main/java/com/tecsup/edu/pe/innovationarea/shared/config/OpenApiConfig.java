@@ -66,7 +66,7 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("innovation-projects")
                 .displayName("Proyectos de innovación")
-                .pathsToMatch("/v1/projects", "/v1/projects/**")
+                .pathsToMatch("/v1/projects", "/v1/projects/**", "/v1/mentors/me/**")
                 .build();
     }
 

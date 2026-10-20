@@ -42,7 +42,7 @@ public class ProjectMemberController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "List project members")
     public ResponseEntity<ApiResponse<List<ProjectMemberResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));

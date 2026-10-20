@@ -30,7 +30,7 @@ public class ProjectTeamCandidateController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Search teams available to assign to project")
     public ResponseEntity<ApiResponse<PageResponse<ProjectTeamCandidateResponse>>> search(
             @PathVariable UUID projectId,

@@ -38,7 +38,7 @@ public class ProjectEvaluationController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Listar evaluaciones", description = "Devuelve el historial de calificaciones y observaciones del proyecto.")
     public ResponseEntity<ApiResponse<List<ProjectEvaluationResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));

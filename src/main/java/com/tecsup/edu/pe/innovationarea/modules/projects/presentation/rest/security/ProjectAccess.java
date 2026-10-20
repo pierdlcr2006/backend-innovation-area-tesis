@@ -62,9 +62,27 @@ public class ProjectAccess {
         }
         return projects.findById(projectId)
                 .filter(project -> !project.deleted())
-                .map(project -> isCoordinator(authentication) || project.members().stream()
-                        .anyMatch(member -> member.active() && member.userId().value().equals(actor(authentication).id())))
+                .map(project -> isCoordinator(authentication) || (isTeacher(authentication)
+                        ? project.hasActiveMember(new UserId(actor(authentication).id()), ProjectMemberRole.MENTOR)
+                        : project.members().stream()
+                        .anyMatch(member -> member.active() && member.userId().value().equals(actor(authentication).id()))))
                 .orElse(false);
+    }
+
+    /** Los docentes solo consultan proyectos donde mantienen una mentoría activa. */
+    public boolean canViewProject(UUID projectId, Authentication authentication) {
+        if (actor(authentication) == null) {
+            return false;
+        }
+        if (!isTeacher(authentication) || isCoordinator(authentication)) {
+            return true;
+        }
+        return isMentor(projectId, authentication);
+    }
+
+    public boolean canCompleteStage(UUID projectId, Authentication authentication) {
+        return (hasPermission(authentication, "PROJECT_UPDATE") && canEdit(projectId, authentication))
+                || (hasPermission(authentication, "PROJECT_STAGE_COMPLETE") && isMentor(projectId, authentication));
     }
 
     public boolean isMentor(UUID projectId, Authentication authentication) {
@@ -85,8 +103,13 @@ public class ProjectAccess {
         return hasPermission(authentication, "PROJECT_APPROVE");
     }
 
+    private boolean isTeacher(Authentication authentication) {
+        return actor(authentication) != null && actor(authentication).roles().contains("TEACHER");
+    }
+
     private boolean hasPermission(Authentication authentication, String permission) {
-        return authentication.getAuthorities().stream().anyMatch(authority -> permission.equals(authority.getAuthority()));
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> permission.equals(authority.getAuthority()));
     }
 
     private AuthenticatedUser actor(Authentication authentication) {

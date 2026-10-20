@@ -60,7 +60,7 @@ public class ProjectController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Buscar proyectos", description = "Devuelve una página de proyectos. Permite combinar texto, estado, línea de innovación, sede, carrera, integrantes, mentor, etiquetas y fechas; sort usa campo,dirección (por ejemplo updatedAt,desc).")
+    @Operation(summary = "Buscar proyectos", description = "Devuelve una página de proyectos. Para el rol docente el filtro de mentor se fija al usuario autenticado y solo incluye mentorías activas; no puede consultar proyectos ajenos. Permite combinar texto, estado, línea de innovación, sede, carrera, integrantes, etiquetas y fechas; sort usa campo,dirección (por ejemplo updatedAt,desc).")
     public ResponseEntity<ApiResponse<PageResponse<ProjectSummaryResponse>>> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -78,9 +78,12 @@ public class ProjectController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "updatedAt,desc") String sort
+            @RequestParam(defaultValue = "updatedAt,desc") String sort,
+            @AuthenticationPrincipal AuthenticatedUser actor
     ) {
-        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, mentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort));
+        UUID scopedMentorId = actor != null && actor.roles().contains("TEACHER") && !actor.permissions().contains("PROJECT_APPROVE")
+                ? actor.id() : mentorId;
+        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, scopedMentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
@@ -93,7 +96,7 @@ public class ProjectController {
     }
 
     @GetMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Ver detalle del proyecto", description = "Incluye integrantes, cronograma, entregables, evaluaciones, comentarios, indicadores y línea de tiempo.")
     public ResponseEntity<ApiResponse<ProjectResponse>> getById(@PathVariable UUID projectId) {
         var result = getProjectUseCase.getById(projectId);

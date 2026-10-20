@@ -1,0 +1,138 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.security;
+
+import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.query.SearchProjectsQuery;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorProjectOverviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.PagedResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorDashboardUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorProjectsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.SearchProjectsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.CompleteProjectStageUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.mapper.ProjectApplicationMapper;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CampusCode;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CareerCode;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.InnovationLineId;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.ProjectId;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class TeacherMentorApiTest {
+    @Autowired private MockMvc mockMvc;
+    @MockitoBean private GetMyMentorProjectsUseCase mentorProjects;
+    @MockitoBean private GetMyMentorDashboardUseCase mentorDashboard;
+    @MockitoBean private SearchProjectsUseCase searchProjects;
+    @MockitoBean private ProjectRepositoryPort projectRepository;
+    @MockitoBean private CompleteProjectStageUseCase completeStage;
+
+    @Test
+    void teacherGetsOwnOverviewAndDashboardWithExplicitMissingMetrics() throws Exception {
+        UUID teacher = UUID.randomUUID();
+        UUID project = UUID.randomUUID();
+        when(mentorProjects.get(teacher)).thenReturn(List.of(new MentorProjectOverviewResult(project, "Proyecto",
+                "INCUBATION", 50, 2, 1, 1, 1, LocalDate.now().plusDays(2), "Revisar alcance",
+                Instant.now(), UUID.randomUUID(), "Equipo A", Instant.now())));
+        when(mentorDashboard.get(teacher)).thenReturn(new MentorDashboardResult(1,
+                List.of(new MentorDashboardResult.UpcomingDelivery(project, "Proyecto", LocalDate.now().plusDays(2), 1)),
+                List.of(new MentorDashboardResult.OverdueAlert(project, "Proyecto", 1)), null, null,
+                List.of("upcomingSessions", "pendingEvaluations")));
+
+        mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].projectId").value(project.toString()))
+                .andExpect(jsonPath("$.data[0].completedPercentage").value(50));
+        mockMvc.perform(get("/v1/mentors/me/dashboard").with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeProjects").value(1))
+                .andExpect(jsonPath("$.data.unavailableMetrics[0]").value("upcomingSessions"));
+        mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(UUID.randomUUID(), "STUDENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teacherCannotOverrideMentorFilterWhenSearchingProjects() throws Exception {
+        UUID teacher = UUID.randomUUID();
+        when(searchProjects.search(any())).thenReturn(new PagedResult<>(List.of(), 0, 20, 0, 0, true, true));
+
+        mockMvc.perform(get("/v1/projects").param("mentorId", UUID.randomUUID().toString())
+                        .with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(SearchProjectsQuery.class);
+        verify(searchProjects).search(captor.capture());
+        assertThat(captor.getValue().mentorId()).isEqualTo(teacher);
+    }
+
+    @Test
+    void activeMentorCanCompleteStageButAnotherTeacherCannot() throws Exception {
+        UUID owner = UUID.randomUUID();
+        UUID mentor = UUID.randomUUID();
+        UUID outsider = UUID.randomUUID();
+        Instant now = Instant.parse("2026-10-20T10:00:00Z");
+        var project = Project.create(ProjectId.newId(), "Proyecto", "Descripción", null,
+                new InnovationLineId(UUID.randomUUID()), ProjectVisibility.INTERNAL,
+                new CampusCode("LIMA"), new CareerCode("SOFTWARE"), null, null, Set.of(), new UserId(owner), now);
+        project.addMember(new UserId(mentor), ProjectMemberRole.MENTOR, new UserId(owner), now);
+        when(projectRepository.findById(project.id().value())).thenReturn(Optional.of(project));
+        when(completeStage.completeStage(any())).thenReturn(ProjectApplicationMapper.toResult(project));
+        String path = "/v1/projects/" + project.id().value() + "/stages/" + UUID.randomUUID() + "/complete";
+
+        mockMvc.perform(patch(path).with(authentication(mentorAuth(mentor))))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch(path).with(authentication(mentorAuth(outsider))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void swaggerDocumentsMentorEndpointsInSpanish() throws Exception {
+        mockMvc.perform(get("/v3/api-docs/innovation-projects"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/v1/mentors/me/projects'].get.summary")
+                        .value("Ver mis proyectos como mentor"))
+                .andExpect(jsonPath("$.paths['/v1/mentors/me/dashboard'].get.summary")
+                        .value("Ver mi dashboard de mentoría"));
+    }
+
+    private UsernamePasswordAuthenticationToken auth(UUID id, String role) {
+        var user = new AuthenticatedUser(id, "user@example.com", "session", Set.of(role), Set.of("PROJECT_READ"));
+        return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+    }
+
+    private UsernamePasswordAuthenticationToken mentorAuth(UUID id) {
+        var user = new AuthenticatedUser(id, "mentor@example.com", "session", Set.of("TEACHER"),
+                Set.of("PROJECT_READ", "PROJECT_STAGE_COMPLETE"));
+        return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+    }
+}
