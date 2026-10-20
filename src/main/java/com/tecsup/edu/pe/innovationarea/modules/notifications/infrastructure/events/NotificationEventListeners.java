@@ -33,8 +33,8 @@ public class NotificationEventListeners {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void teamInvitation(TeamInvitationNotificationEvent event) {
         safely(() -> notifications.create(event.invitedUserId(), NotificationEventType.TEAM_INVITATION,
-                "Invitación a un equipo", "Recibiste una invitación para unirte a un equipo de innovación.",
-                "TEAM", event.teamId()));
+                "Invitación a un equipo", "Recibiste una invitación para unirte al equipo '" + event.teamName() + "'.",
+                "TEAM_INVITATION", event.invitationId()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

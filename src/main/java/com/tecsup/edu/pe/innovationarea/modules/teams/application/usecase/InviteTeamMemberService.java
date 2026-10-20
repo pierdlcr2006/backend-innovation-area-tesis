@@ -55,7 +55,7 @@ public class InviteTeamMemberService implements InviteTeamMemberUseCase {
         membershipPolicy.ensureAssignableRole(role);
         var invitation = team.inviteMember(invitedUserId, new UserId(command.actorId()), role, command.message(), now.plus(Duration.ofDays(Math.max(command.expiresInDays(), 1))), now);
         var saved = teamRepository.save(team);
-        notificationPort.notifyInvitation(saved.id().value(), invitation.id().value(), command.invitedUserId());
+        notificationPort.notifyInvitation(saved.id().value(), saved.name(), invitation.id().value(), command.invitedUserId());
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_MEMBER_INVITED");
         return TeamApplicationMapper.toResult(saved);
     }

@@ -99,7 +99,7 @@ public class TeamInvitationController {
     @GetMapping("/{teamId:[0-9a-fA-F\\-]{36}}/grouping-suggestions")
     @PreAuthorize("hasAuthority('TEAM_INVITE')")
     @Operation(summary = "Sugerir estudiantes para agrupar",
-            description = "Ordena estudiantes activos no integrantes ni invitados pendientes por afinidad: misma sede 50 puntos, carrera indicada 30 y area indicada 20. Solo el propietario del equipo puede consultarlos. No crea invitaciones automaticamente.")
+            description = "Ordena estudiantes activos no integrantes ni invitados pendientes por afinidad: misma sede 50 puntos, misma carrera del creador del equipo 30 (o careerCode si se indica) y área indicada 20. Solo el propietario puede consultarlos. No crea invitaciones automáticamente.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Candidatos ordenados por afinidad"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Limite fuera de rango"),
@@ -123,10 +123,10 @@ public class TeamInvitationController {
     @PostMapping("/{teamId:[0-9a-fA-F\\-]{36}}/invitations")
     @PreAuthorize("hasAuthority('TEAM_INVITE')")
     @Operation(summary = "Invitar integrante al equipo",
-            description = "Crea una invitacion con rol, mensaje y vencimiento. El usuario no es integrante activo hasta que acepta.")
+            description = "Crea una invitación con rol, mensaje y vencimiento. El usuario no es integrante activo hasta que acepta. La notificación TEAM_INVITATION contiene el identificador de esta invitación en referenceId para aceptar o rechazar sin consultar invitaciones ajenas.")
     public ResponseEntity<ApiResponse<TeamResponse>> invite(@PathVariable UUID teamId, @Valid @RequestBody InviteTeamMemberRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = inviteTeamMemberUseCase.invite(TeamRestMapper.toCommand(teamId, request, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PostMapping("/{teamId:[0-9a-fA-F\\-]{36}}/invitations/bulk")
@@ -140,18 +140,18 @@ public class TeamInvitationController {
 
     @PostMapping("/invitations/{invitationId:[0-9a-fA-F\\-]{36}}/accept")
     @PreAuthorize("hasAuthority('TEAM_INVITATION_RESPOND')")
-    @Operation(summary = "Aceptar invitacion al equipo")
+    @Operation(summary = "Aceptar invitación al equipo", description = "El usuario invitado acepta usando el identificador recibido como referenceId en la notificación TEAM_INVITATION.")
     public ResponseEntity<ApiResponse<TeamResponse>> accept(@PathVariable UUID invitationId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = acceptTeamInvitationUseCase.accept(TeamRestMapper.toRespondCommand(invitationId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PostMapping("/invitations/{invitationId:[0-9a-fA-F\\-]{36}}/reject")
     @PreAuthorize("hasAuthority('TEAM_INVITATION_RESPOND')")
-    @Operation(summary = "Rechazar invitacion al equipo")
+    @Operation(summary = "Rechazar invitación al equipo", description = "El usuario invitado rechaza usando el identificador recibido como referenceId en la notificación TEAM_INVITATION.")
     public ResponseEntity<ApiResponse<TeamResponse>> reject(@PathVariable UUID invitationId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = rejectTeamInvitationUseCase.reject(TeamRestMapper.toRespondCommand(invitationId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PostMapping("/{teamId:[0-9a-fA-F\\-]{36}}/invitations/{invitationId:[0-9a-fA-F\\-]{36}}/cancel")
@@ -159,6 +159,6 @@ public class TeamInvitationController {
     @Operation(summary = "Cancelar invitacion pendiente")
     public ResponseEntity<ApiResponse<TeamResponse>> cancel(@PathVariable UUID teamId, @PathVariable UUID invitationId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = cancelTeamInvitationUseCase.cancel(TeamRestMapper.toCancelCommand(teamId, invitationId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 }

@@ -18,9 +18,10 @@ public class JdbcTeamGroupingCandidateAdapter implements TeamGroupingCandidatePo
     }
 
     @Override
-    public List<GroupingCandidate> suggest(UUID teamId, String campusCode, String careerCode, String areaCode, int limit) {
+    public List<GroupingCandidate> suggest(UUID teamId, UUID leaderId, String campusCode, String careerCode, String areaCode, int limit) {
         var params = new MapSqlParameterSource()
                 .addValue("teamId", teamId)
+                .addValue("leaderId", leaderId)
                 .addValue("campusCode", campusCode)
                 .addValue("careerCode", careerCode)
                 .addValue("areaCode", areaCode)
@@ -29,11 +30,14 @@ public class JdbcTeamGroupingCandidateAdapter implements TeamGroupingCandidatePo
                 SELECT u.id, CONCAT_WS(' ', u.first_name, u.last_name) AS full_name,
                        u.email, u.campus_code, u.career_code, u.area_code, u.photo_url,
                        (CASE WHEN u.campus_code = :campusCode THEN 50 ELSE 0 END
-                        + CASE WHEN u.career_code = COALESCE(:careerCode, '') THEN 30 ELSE 0 END
+                        + CASE WHEN u.career_code = COALESCE(:careerCode,
+                               (SELECT leader.career_code FROM auth.users leader WHERE leader.id = :leaderId))
+                               THEN 30 ELSE 0 END
                         + CASE WHEN u.area_code = COALESCE(:areaCode, '') THEN 20 ELSE 0 END) AS affinity_score
                   FROM auth.users u
                  WHERE u.status = 'ACTIVE'
                    AND u.user_type = 'STUDENT'
+                   AND u.id <> :leaderId
                    AND NOT EXISTS (SELECT 1 FROM teams.team_members member
                                     WHERE member.team_id = :teamId AND member.user_id = u.id AND member.active = TRUE)
                    AND NOT EXISTS (SELECT 1 FROM teams.team_invitations invitation

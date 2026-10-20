@@ -76,16 +76,17 @@ public class TeamController {
             description = "Crea un equipo independiente con el usuario autenticado como propietario. Para vincularlo a una propuesta usa POST /v1/applications/{applicationId}/team.")
     public ResponseEntity<ApiResponse<TeamResponse>> create(@Valid @RequestBody CreateTeamRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createTeamUseCase.create(TeamRestMapper.toCommand(request, actor.id()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @GetMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_READ')")
     @Operation(summary = "Ver detalle de equipo",
-            description = "Devuelve datos del equipo, integrantes, invitaciones, proyectos vinculados y actividad registrada.")
-    public ResponseEntity<ApiResponse<TeamResponse>> getById(@PathVariable UUID teamId) {
+            description = "Devuelve datos del equipo, integrantes y proyectos vinculados. Las invitaciones de terceros solo son visibles para propietarios y copropietarios; cada invitado ve únicamente la suya.")
+    public ResponseEntity<ApiResponse<TeamResponse>> getById(@PathVariable UUID teamId,
+                                                              @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = getTeamUseCase.getById(teamId);
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PutMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
@@ -94,7 +95,7 @@ public class TeamController {
             description = "Actualiza nombre, descripcion, sede y etiquetas del equipo si el usuario tiene permisos.")
     public ResponseEntity<ApiResponse<TeamResponse>> update(@PathVariable UUID teamId, @Valid @RequestBody UpdateTeamRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateTeamUseCase.update(TeamRestMapper.toCommand(teamId, request, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @DeleteMapping("/{teamId:[0-9a-fA-F\\-]{36}}")

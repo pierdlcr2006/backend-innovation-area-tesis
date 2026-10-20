@@ -2,5 +2,5 @@ package com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notificati
 
 import java.util.UUID;
 
-public record TeamInvitationNotificationEvent(UUID teamId, UUID invitationId, UUID invitedUserId) {
+public record TeamInvitationNotificationEvent(UUID teamId, String teamName, UUID invitationId, UUID invitedUserId) {
 }

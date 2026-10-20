@@ -28,7 +28,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/teams/{teamId:[0-9a-fA-F\\-]{36}}/projects")
-@Tag(name = "Team Projects", description = "Association between collaboration teams and innovation projects.")
+@Tag(name = "Proyectos de equipos", description = "Vinculación entre equipos de colaboración y proyectos de innovación.")
 public class TeamProjectController {
 
     private final GetTeamUseCase getTeamUseCase;
@@ -43,25 +43,25 @@ public class TeamProjectController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "List team projects")
+    @Operation(summary = "Listar proyectos vinculados al equipo")
     public ResponseEntity<ApiResponse<List<TeamProjectResponse>>> list(@PathVariable UUID teamId) {
-        TeamResponse team = TeamRestMapper.toResponse(getTeamUseCase.getById(teamId));
-        return ResponseEntity.ok(ApiResponse.ok(team.projects()));
+        var projects = getTeamUseCase.getById(teamId).projects().stream().map(TeamRestMapper::toResponse).toList();
+        return ResponseEntity.ok(ApiResponse.ok(projects));
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('TEAM_PROJECT_LINK')")
-    @Operation(summary = "Link project to team")
+    @Operation(summary = "Vincular proyecto al equipo")
     public ResponseEntity<ApiResponse<TeamResponse>> link(@PathVariable UUID teamId, @Valid @RequestBody LinkTeamProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = linkTeamProjectUseCase.linkProject(TeamRestMapper.toCommand(teamId, request, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @DeleteMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_PROJECT_LINK')")
-    @Operation(summary = "Unlink project from team")
+    @Operation(summary = "Desvincular proyecto del equipo")
     public ResponseEntity<ApiResponse<TeamResponse>> unlink(@PathVariable UUID teamId, @PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = unlinkTeamProjectUseCase.unlinkProject(TeamRestMapper.toUnlinkCommand(teamId, projectId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 }

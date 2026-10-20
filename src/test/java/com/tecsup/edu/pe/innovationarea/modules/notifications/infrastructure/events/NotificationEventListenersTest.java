@@ -22,6 +22,7 @@ class NotificationEventListenersTest {
         var listener = new NotificationEventListeners(notifications);
         UUID applicationId = UUID.randomUUID();
         UUID teamId = UUID.randomUUID();
+        UUID invitationId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();
         UUID applicantId = UUID.randomUUID();
         UUID invitedId = UUID.randomUUID();
@@ -29,13 +30,13 @@ class NotificationEventListenersTest {
 
         listener.applicationStatus(new ApplicationStatusNotificationEvent(applicationId, applicantId,
                 "Propuesta", "ACCEPTED", "Bien"));
-        listener.teamInvitation(new TeamInvitationNotificationEvent(teamId, UUID.randomUUID(), invitedId));
+        listener.teamInvitation(new TeamInvitationNotificationEvent(teamId, "Equipo Alpha", invitationId, invitedId));
         listener.mentorFeedback(new MentorFeedbackNotificationEvent(projectId, ownerId, "Proyecto"));
 
         verify(notifications).create(eq(applicantId), eq(NotificationEventType.APPLICATION_STATUS),
                 eq("Estado de postulación actualizado"), contains("ACCEPTED"), eq("APPLICATION"), eq(applicationId));
         verify(notifications).create(eq(invitedId), eq(NotificationEventType.TEAM_INVITATION),
-                eq("Invitación a un equipo"), contains("invitación"), eq("TEAM"), eq(teamId));
+                eq("Invitación a un equipo"), contains("Equipo Alpha"), eq("TEAM_INVITATION"), eq(invitationId));
         verify(notifications).create(eq(ownerId), eq(NotificationEventType.PROJECT_FEEDBACK),
                 eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
     }

@@ -43,6 +43,6 @@ public class ApplicationTeamController {
                                                                          @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createTeamFromApplication.create(applicationId, actor.id());
         return ResponseEntity.ok(ApiResponse.ok(new ApplicationTeamResponse(result.applicationId(),
-                TeamRestMapper.toResponse(result.team()))));
+                TeamRestMapper.toResponse(result.team(), actor.id()))));
     }
 }
