@@ -39,9 +39,10 @@ public class NotificationEventListeners {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void mentorFeedback(MentorFeedbackNotificationEvent event) {
-        safely(() -> notifications.create(event.ownerId(), NotificationEventType.PROJECT_FEEDBACK,
-                "Nuevo feedback del mentor", "El mentor dejó feedback en tu proyecto '" + event.projectName() + "'.",
-                "PROJECT", event.projectId()));
+        event.recipientIds().forEach(recipientId -> safely(() -> notifications.create(recipientId,
+                NotificationEventType.PROJECT_FEEDBACK, "Nuevo feedback del mentor",
+                "El mentor dejó feedback en tu proyecto '" + event.projectName() + "'.",
+                "PROJECT", event.projectId())));
     }
 
     private void safely(Runnable action) {

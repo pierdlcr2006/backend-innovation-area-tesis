@@ -5,6 +5,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
+import java.util.Set;
 
 @Component
 public class MentorFeedbackNotificationPublisher implements MentorFeedbackNotificationPort {
@@ -16,7 +17,7 @@ public class MentorFeedbackNotificationPublisher implements MentorFeedbackNotifi
     }
 
     @Override
-    public void notifyOwner(UUID projectId, UUID ownerId, String projectName) {
-        events.publishEvent(new MentorFeedbackNotificationEvent(projectId, ownerId, projectName));
+    public void notifyParticipants(UUID projectId, Set<UUID> recipientIds, String projectName) {
+        events.publishEvent(new MentorFeedbackNotificationEvent(projectId, Set.copyOf(recipientIds), projectName));
     }
 }

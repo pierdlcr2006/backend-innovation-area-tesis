@@ -51,7 +51,7 @@ public class ProjectMentoringController {
 
     @PostMapping("/feedback")
     @PreAuthorize("hasAuthority('PROJECT_COMMENT_CREATE') and @projectAccess.isMentor(#projectId, authentication)")
-    @Operation(summary = "Registrar feedback del mentor", description = "Solo un mentor activo del proyecto puede registrar feedback. El comentario queda clasificado y aparece en el seguimiento y en el historial del proyecto.")
+    @Operation(summary = "Registrar feedback del mentor", description = "Solo un mentor activo del proyecto puede registrar feedback. El comentario queda clasificado y aparece en el seguimiento y en el historial del proyecto. Se notifica a integrantes activos del proyecto y de sus equipos vinculados, sin duplicados y excluyendo al autor.")
     public ResponseEntity<ApiResponse<ProjectCommentResponse>> add(@PathVariable UUID projectId,
             @Valid @RequestBody AddProjectCommentRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addFeedback.add(ProjectRestMapper.toCommand(projectId, request, actor.id()));
