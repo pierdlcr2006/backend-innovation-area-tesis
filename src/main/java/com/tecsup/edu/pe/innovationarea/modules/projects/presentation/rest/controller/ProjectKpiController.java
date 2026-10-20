@@ -39,7 +39,7 @@ public class ProjectKpiController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('PROJECT_READ','PROJECT_KPI_READ')")
+    @PreAuthorize("hasAnyAuthority('PROJECT_READ','PROJECT_KPI_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "List project KPIs")
     public ResponseEntity<ApiResponse<List<ProjectKpiResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));

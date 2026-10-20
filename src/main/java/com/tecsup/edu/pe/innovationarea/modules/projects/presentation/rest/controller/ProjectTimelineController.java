@@ -18,7 +18,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/projects/{projectId:[0-9a-fA-F\\-]{36}}/timeline")
-@Tag(name = "Project Timeline", description = "Project lifecycle, traceability and versioning events.")
+@Tag(name = "Línea de tiempo de proyectos", description = "Eventos cronológicos, trazabilidad y cambios de los proyectos.")
 public class ProjectTimelineController {
 
     private final GetProjectTimelineUseCase getProjectTimelineUseCase;
@@ -28,8 +28,8 @@ public class ProjectTimelineController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('PROJECT_READ','PROJECT_TIMELINE_READ')")
-    @Operation(summary = "Get project timeline")
+    @PreAuthorize("hasAnyAuthority('PROJECT_READ','PROJECT_TIMELINE_READ') and @projectAccess.canViewProject(#projectId, authentication)")
+    @Operation(summary = "Ver línea de tiempo del proyecto", description = "Devuelve eventos de avance y auditoría. Un docente solo puede consultarla si es mentor activo del proyecto.")
     public ResponseEntity<ApiResponse<List<ProjectTimelineEventResponse>>> timeline(@PathVariable UUID projectId) {
         var result = getProjectTimelineUseCase.getTimeline(projectId).stream()
                 .map(ProjectRestMapper::toResponse)

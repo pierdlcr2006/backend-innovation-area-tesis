@@ -1,0 +1,42 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.application.usecase;
+
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorProjectOverviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorProjectOverviewQueryPort;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class GetMyMentorDashboardServiceTest {
+    @Test
+    void aggregatesOnlyOwnActiveProjectsAndMarksP2MetricsUnavailable() {
+        UUID mentor = UUID.randomUUID();
+        UUID activeProject = UUID.randomUUID();
+        var query = mock(MentorProjectOverviewQueryPort.class);
+        when(query.findActiveMentorships(mentor)).thenReturn(List.of(
+                project(activeProject, "INCUBATION", 1, 2),
+                project(UUID.randomUUID(), "COMPLETED", 0, 1)));
+
+        var result = new GetMyMentorDashboardService(query).get(mentor);
+
+        assertThat(result.activeProjects()).isEqualTo(1);
+        assertThat(result.upcomingDeliveries()).singleElement().satisfies(item ->
+                assertThat(item.projectId()).isEqualTo(activeProject));
+        assertThat(result.alerts()).singleElement().satisfies(item ->
+                assertThat(item.overdueStages()).isEqualTo(2));
+        assertThat(result.upcomingSessions()).isNull();
+        assertThat(result.pendingEvaluations()).isNull();
+        assertThat(result.unavailableMetrics()).containsExactly("upcomingSessions", "pendingEvaluations");
+    }
+
+    private MentorProjectOverviewResult project(UUID id, String status, int upcoming, int overdue) {
+        return new MentorProjectOverviewResult(id, "Proyecto", status, 50, 2, 1, overdue, upcoming,
+                LocalDate.now().plusDays(2), "Feedback", Instant.now(), UUID.randomUUID(), "Equipo", Instant.now());
+    }
+}

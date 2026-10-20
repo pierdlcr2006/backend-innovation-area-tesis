@@ -73,6 +73,34 @@ class ProjectAccessTest {
         assertThat(access.isMentor(project.id().value(), auth(ownerId, "PROJECT_COMMENT_CREATE"))).isFalse();
     }
 
+    @Test
+    void teacherReadsAndCompletesStagesOnlyWhileActiveMentor() {
+        UUID mentorId = UUID.randomUUID();
+        UUID otherTeacherId = UUID.randomUUID();
+        project.addMember(new UserId(mentorId), ProjectMemberRole.MENTOR, new UserId(ownerId),
+                Instant.parse("2026-10-17T10:00:00Z"));
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        Authentication mentor = teacher(mentorId);
+        Authentication outsider = teacher(otherTeacherId);
+
+        assertThat(access.canViewProject(project.id().value(), mentor)).isTrue();
+        assertThat(access.canCompleteStage(project.id().value(), mentor)).isTrue();
+        assertThat(access.canViewProject(project.id().value(), outsider)).isFalse();
+        assertThat(access.canViewMentoring(project.id().value(), outsider)).isFalse();
+        assertThat(access.canCompleteStage(project.id().value(), outsider)).isFalse();
+
+        project.removeMember(new UserId(mentorId), new UserId(ownerId),
+                Instant.parse("2026-10-17T11:00:00Z"));
+        assertThat(access.canViewProject(project.id().value(), mentor)).isFalse();
+        assertThat(access.canCompleteStage(project.id().value(), mentor)).isFalse();
+    }
+
+    private Authentication teacher(UUID id) {
+        AuthenticatedUser user = new AuthenticatedUser(id, "teacher@example.com", "session", Set.of("TEACHER"),
+                Set.of("PROJECT_READ", "PROJECT_STAGE_COMPLETE"));
+        return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+    }
+
     private Authentication auth(UUID id, String... permissions) {
         AuthenticatedUser user = new AuthenticatedUser(id, "user@example.com", "session", Set.of(), Set.of(permissions));
         return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());

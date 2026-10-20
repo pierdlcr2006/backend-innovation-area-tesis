@@ -1,0 +1,53 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persistence.adapter;
+
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorProjectOverviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorProjectOverviewQueryPort;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+@Component
+public class JdbcMentorProjectOverviewAdapter implements MentorProjectOverviewQueryPort {
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public JdbcMentorProjectOverviewAdapter(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<MentorProjectOverviewResult> findActiveMentorships(UUID mentorUserId) {
+        var params = new MapSqlParameterSource().addValue("mentorUserId", mentorUserId);
+        return jdbc.query("""
+                SELECT p.id, p.name, p.status, p.updated_at,
+                       (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id) AS total_stages,
+                       (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = TRUE) AS completed_stages,
+                       (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date < CURRENT_DATE) AS overdue_stages,
+                       (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7) AS upcoming_stages,
+                       (SELECT MIN(s.end_date) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date >= CURRENT_DATE) AS next_due_date,
+                       (SELECT c.comment_text FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' ORDER BY c.created_at DESC, c.id DESC LIMIT 1) AS last_feedback,
+                       (SELECT c.created_at FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' ORDER BY c.created_at DESC, c.id DESC LIMIT 1) AS last_feedback_at,
+                       (SELECT t.id FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_id,
+                       (SELECT t.name FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_name
+                  FROM projects.projects p
+                 WHERE p.deleted = FALSE
+                   AND EXISTS (SELECT 1 FROM projects.project_members m
+                                WHERE m.project_id = p.id AND m.user_id = :mentorUserId
+                                  AND m.role = 'MENTOR' AND m.active = TRUE)
+              ORDER BY p.updated_at DESC, p.id DESC
+                """, params, (rs, row) -> {
+            int total = rs.getInt("total_stages");
+            int completed = rs.getInt("completed_stages");
+            return new MentorProjectOverviewResult(
+                    rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("status"),
+                    total == 0 ? 0 : (int) Math.round(completed * 100.0 / total),
+                    total, completed, rs.getInt("overdue_stages"), rs.getInt("upcoming_stages"),
+                    rs.getObject("next_due_date", java.time.LocalDate.class), rs.getString("last_feedback"),
+                    rs.getTimestamp("last_feedback_at") == null ? null : rs.getTimestamp("last_feedback_at").toInstant(),
+                    rs.getObject("team_id", UUID.class), rs.getString("team_name"),
+                    rs.getTimestamp("updated_at").toInstant());
+        });
+    }
+}

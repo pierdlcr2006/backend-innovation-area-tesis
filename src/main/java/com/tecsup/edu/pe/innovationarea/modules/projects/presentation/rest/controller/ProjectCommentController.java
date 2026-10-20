@@ -38,7 +38,7 @@ public class ProjectCommentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Listar comentarios del proyecto", description = "Incluye el campo kind para diferenciar comentarios generales de feedback registrado por mentores.")
     public ResponseEntity<ApiResponse<List<ProjectCommentResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));
@@ -46,7 +46,7 @@ public class ProjectCommentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_COMMENT_CREATE')")
+    @PreAuthorize("hasAuthority('PROJECT_COMMENT_CREATE') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Agregar comentario general", description = "Registra un comentario de tipo GENERAL. Los mentores que quieran dejar feedback deben usar /mentoring/feedback.")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectCommentRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectCommentUseCase.addComment(ProjectRestMapper.toCommand(projectId, request, actor.id()));

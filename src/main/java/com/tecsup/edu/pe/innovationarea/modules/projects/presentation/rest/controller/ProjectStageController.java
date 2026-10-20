@@ -43,7 +43,7 @@ public class ProjectStageController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
     @Operation(summary = "Listar hitos", description = "Devuelve los hitos ordenados por el índice del cronograma.")
     public ResponseEntity<ApiResponse<List<ProjectStageResponse>>> list(@PathVariable UUID projectId) {
         ProjectResponse project = ProjectRestMapper.toResponse(getProjectUseCase.getById(projectId));
@@ -62,8 +62,8 @@ public class ProjectStageController {
     }
 
     @PatchMapping("/{stageId:[0-9a-fA-F\\-]{36}}/complete")
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
-    @Operation(summary = "Completar hito", description = "Marca un hito pendiente como completado y registra el evento en la línea de tiempo.")
+    @PreAuthorize("@projectAccess.canCompleteStage(#projectId, authentication)")
+    @Operation(summary = "Completar hito", description = "El propietario, coordinador o mentor activo con el permiso PROJECT_STAGE_COMPLETE marca un hito pendiente como completado. Registra el actor y el evento en la línea de tiempo; no crea un estado de validación adicional.")
     public ResponseEntity<ApiResponse<ProjectResponse>> complete(@PathVariable UUID projectId, @PathVariable UUID stageId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = completeProjectStageUseCase.completeStage(ProjectRestMapper.toCompleteStageCommand(projectId, stageId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
