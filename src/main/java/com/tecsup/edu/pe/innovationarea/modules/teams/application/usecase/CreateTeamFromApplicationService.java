@@ -64,11 +64,11 @@ public class CreateTeamFromApplicationService implements CreateTeamFromApplicati
             return new ApplicationTeamResult(applicationId, getTeam.getById(existingTeamId.get()));
         }
         var team = createTeam.create(new CreateTeamCommand(application.title(),
-                "Equipo de la postulacion " + applicationId, application.campusCode(), Set.of(), actorId));
+                "Equipo de la propuesta '" + application.title() + "'", application.campusCode(), Set.of(), actorId));
         for (UUID memberId : application.memberUserIds().stream().distinct().toList()) {
             if (!memberId.equals(actorId)) {
                 team = inviteMember.invite(new InviteTeamMemberCommand(team.id(), memberId, "MEMBER",
-                        "Te invitamos al equipo de la postulacion " + application.title(), 14, actorId));
+                        "Te invitamos al equipo de la propuesta '" + application.title() + "'", 14, actorId));
             }
         }
         applicationLink.link(applicationId, team.id(), clock.instant());
