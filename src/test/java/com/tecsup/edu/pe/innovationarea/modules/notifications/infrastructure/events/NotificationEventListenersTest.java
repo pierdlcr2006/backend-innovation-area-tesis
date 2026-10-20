@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.noti
 import com.tecsup.edu.pe.innovationarea.modules.notifications.application.port.in.NotificationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.NotificationEventType;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorAssignmentNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notification.TeamInvitationNotificationEvent;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +44,19 @@ class NotificationEventListenersTest {
                 eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
         verify(notifications).create(eq(teammateId), eq(NotificationEventType.PROJECT_FEEDBACK),
                 eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
+    }
+
+    @Test
+    void assignedMentorReceivesOpenableProjectNotification() {
+        NotificationUseCase notifications = mock(NotificationUseCase.class);
+        UUID projectId = UUID.randomUUID();
+        UUID mentorId = UUID.randomUUID();
+
+        new NotificationEventListeners(notifications).mentorAssigned(
+                new MentorAssignmentNotificationEvent(projectId, mentorId, "Proyecto piloto"));
+
+        verify(notifications).create(eq(mentorId), eq(NotificationEventType.MENTOR_ASSIGNED),
+                eq("Nueva mentoría asignada"), contains("Proyecto piloto"), eq("PROJECT"), eq(projectId));
     }
 
     @Test

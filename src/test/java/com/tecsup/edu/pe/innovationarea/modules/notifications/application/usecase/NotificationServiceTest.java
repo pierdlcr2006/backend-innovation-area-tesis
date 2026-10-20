@@ -81,6 +81,10 @@ class NotificationServiceTest {
 
         assertThat(service.preferences(userId)).hasSize(NotificationEventType.values().length);
         assertThat(service.preferences(userId)).contains(new NotificationPreference(NotificationEventType.APPLICATION_STATUS, false));
+        assertThat(service.preferences(userId)).contains(
+                new NotificationPreference(NotificationEventType.MENTOR_ASSIGNED, true),
+                new NotificationPreference(NotificationEventType.REFERRAL_STATUS, true),
+                new NotificationPreference(NotificationEventType.SESSION_REMINDER, true));
         assertThatThrownBy(() -> service.markRead(UUID.randomUUID(), userId))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
