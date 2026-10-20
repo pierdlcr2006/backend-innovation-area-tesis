@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.notification;
 
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationStatus;
 import com.tecsup.edu.pe.innovationarea.shared.mail.EmailMessage;
 import com.tecsup.edu.pe.innovationarea.shared.mail.EmailSenderPort;
 import org.slf4j.Logger;
@@ -35,12 +36,13 @@ public class ApplicationStatusEmailListener {
             LOGGER.warn("No se encontro correo para notificar la postulacion {}", event.applicationId());
             return;
         }
-        String text = "Tu postulacion '" + event.title() + "' cambio al estado " + event.status() + "."
-                + (event.comments() == null ? "" : "\nObservacion: " + event.comments())
-                + "\nConsulta el detalle de la postulacion en la plataforma.";
+        String text = "Tu postulación '" + event.title() + "' cambió al estado "
+                + ApplicationStatus.valueOf(event.status()).label() + "."
+                + (event.comments() == null ? "" : "\nObservación: " + event.comments())
+                + "\nConsulta el detalle de la postulación en la plataforma.";
         try {
             emailSender.send(new EmailMessage(addresses.getFirst(),
-                    "Actualizacion de postulacion - TECSUP Innovacion", null, text));
+                    "Actualización de postulación - TECSUP Innovación", null, text));
         } catch (RuntimeException exception) {
             LOGGER.error("No se pudo enviar la notificacion de la postulacion {}", event.applicationId(), exception);
         }
