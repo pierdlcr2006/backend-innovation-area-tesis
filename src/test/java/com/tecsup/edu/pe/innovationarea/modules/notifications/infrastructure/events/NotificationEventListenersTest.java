@@ -8,6 +8,7 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notificatio
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -27,17 +28,20 @@ class NotificationEventListenersTest {
         UUID applicantId = UUID.randomUUID();
         UUID invitedId = UUID.randomUUID();
         UUID ownerId = UUID.randomUUID();
+        UUID teammateId = UUID.randomUUID();
 
         listener.applicationStatus(new ApplicationStatusNotificationEvent(applicationId, applicantId,
                 "Propuesta", "ACCEPTED", "Bien"));
         listener.teamInvitation(new TeamInvitationNotificationEvent(teamId, "Equipo Alpha", invitationId, invitedId));
-        listener.mentorFeedback(new MentorFeedbackNotificationEvent(projectId, ownerId, "Proyecto"));
+        listener.mentorFeedback(new MentorFeedbackNotificationEvent(projectId, Set.of(ownerId, teammateId), "Proyecto"));
 
         verify(notifications).create(eq(applicantId), eq(NotificationEventType.APPLICATION_STATUS),
                 eq("Estado de postulación actualizado"), contains("ACCEPTED"), eq("APPLICATION"), eq(applicationId));
         verify(notifications).create(eq(invitedId), eq(NotificationEventType.TEAM_INVITATION),
                 eq("Invitación a un equipo"), contains("Equipo Alpha"), eq("TEAM_INVITATION"), eq(invitationId));
         verify(notifications).create(eq(ownerId), eq(NotificationEventType.PROJECT_FEEDBACK),
+                eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
+        verify(notifications).create(eq(teammateId), eq(NotificationEventType.PROJECT_FEEDBACK),
                 eq("Nuevo feedback del mentor"), contains("Proyecto"), eq("PROJECT"), eq(projectId));
     }
 }
