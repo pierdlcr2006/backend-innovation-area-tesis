@@ -30,7 +30,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/teams/{teamId:[0-9a-fA-F\\-]{36}}")
-@Tag(name = "Team Members", description = "Team members, internal roles and ownership management.")
+@Tag(name = "Integrantes de equipos", description = "Consulta y gestión de integrantes, roles internos y propietarios de equipos.")
 public class TeamMemberController {
 
     private final ListTeamMembersUseCase listTeamMembersUseCase;
@@ -47,7 +47,7 @@ public class TeamMemberController {
 
     @GetMapping("/members")
     @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "List team members")
+    @Operation(summary = "Listar integrantes del equipo")
     public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> list(@PathVariable UUID teamId) {
         var members = listTeamMembersUseCase.list(teamId).stream()
                 .map(TeamRestMapper::toResponse)
@@ -57,25 +57,25 @@ public class TeamMemberController {
 
     @DeleteMapping("/members/{userId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('TEAM_MEMBER_MANAGE')")
-    @Operation(summary = "Remove member from team")
+    @Operation(summary = "Retirar integrante del equipo")
     public ResponseEntity<ApiResponse<TeamResponse>> remove(@PathVariable UUID teamId, @PathVariable UUID userId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = removeTeamMemberUseCase.removeMember(TeamRestMapper.toRemoveMemberCommand(teamId, userId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PostMapping("/leave")
     @PreAuthorize("hasAuthority('TEAM_MEMBER_MANAGE')")
-    @Operation(summary = "Leave team")
+    @Operation(summary = "Salir del equipo")
     public ResponseEntity<ApiResponse<TeamResponse>> leave(@PathVariable UUID teamId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = leaveTeamUseCase.leave(TeamRestMapper.toLeaveCommand(teamId, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 
     @PatchMapping("/members/{userId:[0-9a-fA-F\\-]{36}}/role")
     @PreAuthorize("hasAuthority('TEAM_ROLE_ASSIGN')")
-    @Operation(summary = "Change member internal role")
+    @Operation(summary = "Cambiar rol interno de un integrante")
     public ResponseEntity<ApiResponse<TeamResponse>> changeRole(@PathVariable UUID teamId, @PathVariable UUID userId, @Valid @RequestBody ChangeTeamMemberRoleRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = changeTeamMemberRoleUseCase.changeRole(TeamRestMapper.toCommand(teamId, userId, request, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
     }
 }

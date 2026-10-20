@@ -36,6 +36,8 @@ class JdbcTeamActivityQueryAdapterTest {
         assertThat(timeline.totalElements()).isEqualTo(3);
         assertThat(timeline.content()).extracting(item -> item.type())
                 .containsExactly("INVITATION_ACCEPTED", "MEMBER_INVITED");
+        assertThat(timeline.content()).extracting(item -> item.description())
+                .containsExactly("Integrante aceptó la invitación al equipo", "Se invitó a Integrante al equipo");
         var history = adapter.search(teamId, member, null, 0, 20);
         assertThat(history.totalElements()).isEqualTo(2);
         assertThat(history.content()).extracting(item -> item.targetUserId())

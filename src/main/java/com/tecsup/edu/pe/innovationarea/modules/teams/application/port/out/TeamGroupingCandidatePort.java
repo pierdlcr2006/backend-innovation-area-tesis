@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface TeamGroupingCandidatePort {
 
-    List<GroupingCandidate> suggest(UUID teamId, String campusCode, String careerCode, String areaCode, int limit);
+    List<GroupingCandidate> suggest(UUID teamId, UUID leaderId, String campusCode, String careerCode, String areaCode, int limit);
 
     record GroupingCandidate(UUID userId, String fullName, String institutionalEmail,
                              String campusCode, String careerCode, String areaCode,

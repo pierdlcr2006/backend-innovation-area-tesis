@@ -24,6 +24,7 @@ class JdbcTeamGroupingCandidateAdapterTest {
         jdbc.execute("CREATE TABLE teams.team_members (team_id UUID, user_id UUID, active BOOLEAN)");
         jdbc.execute("CREATE TABLE teams.team_invitations (team_id UUID, invited_user_id UUID, status VARCHAR(30), expires_at TIMESTAMP)");
         UUID teamId = UUID.randomUUID();
+        UUID leader = insertUser(jdbc, "Lider", "LIMA", "SOFTWARE", "TI");
         UUID perfect = insertUser(jdbc, "Ana", "LIMA", "SOFTWARE", "TI");
         UUID partial = insertUser(jdbc, "Beto", "LIMA", "MECANICA", "TI");
         UUID member = insertUser(jdbc, "Caro", "LIMA", "SOFTWARE", "TI");
@@ -32,10 +33,15 @@ class JdbcTeamGroupingCandidateAdapterTest {
         jdbc.update("INSERT INTO teams.team_invitations VALUES (?, ?, 'PENDING', DATEADD('DAY', 1, CURRENT_TIMESTAMP))", teamId, invited);
 
         var results = new JdbcTeamGroupingCandidateAdapter(new NamedParameterJdbcTemplate(dataSource))
-                .suggest(teamId, "LIMA", "SOFTWARE", "TI", 20);
+                .suggest(teamId, leader, "LIMA", "SOFTWARE", "TI", 20);
 
         assertThat(results).extracting(candidate -> candidate.userId()).containsExactly(perfect, partial);
         assertThat(results).extracting(candidate -> candidate.affinityScore()).containsExactly(100, 70);
+
+        var defaultCareer = new JdbcTeamGroupingCandidateAdapter(new NamedParameterJdbcTemplate(dataSource))
+                .suggest(teamId, leader, "LIMA", null, null, 20);
+        assertThat(defaultCareer).extracting(candidate -> candidate.userId()).containsExactly(perfect, partial);
+        assertThat(defaultCareer).extracting(candidate -> candidate.affinityScore()).containsExactly(80, 50);
     }
 
     private UUID insertUser(JdbcTemplate jdbc, String name, String campus, String career, String area) {

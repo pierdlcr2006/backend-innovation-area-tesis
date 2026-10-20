@@ -33,7 +33,7 @@ class SuggestTeamMembersServiceTest {
         when(teams.findById(team.id().value())).thenReturn(Optional.of(team));
         var suggested = new TeamGroupingCandidatePort.GroupingCandidate(UUID.randomUUID(), "Ana Perez",
                 "ana@tecsup.edu.pe", "LIMA", "SOFTWARE", "TI", null, 100);
-        when(candidates.suggest(team.id().value(), "LIMA", "SOFTWARE", "TI", 20))
+        when(candidates.suggest(team.id().value(), owner, "LIMA", "SOFTWARE", "TI", 20))
                 .thenReturn(List.of(suggested));
 
         var result = new SuggestTeamMembersService(teams, candidates)
@@ -41,7 +41,7 @@ class SuggestTeamMembersServiceTest {
 
         assertThat(result).containsExactly(suggested);
         assertThat(team.members()).hasSize(1);
-        verify(candidates).suggest(team.id().value(), "LIMA", "SOFTWARE", "TI", 20);
+        verify(candidates).suggest(team.id().value(), owner, "LIMA", "SOFTWARE", "TI", 20);
     }
 
     @Test

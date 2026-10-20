@@ -110,7 +110,7 @@ public class BulkInviteTeamMembersService implements BulkInviteTeamMembersUseCas
         if (!created.isEmpty()) {
             var saved = teamRepository.save(team);
             for (TeamInvitation invitation : createdInvitations) {
-                notificationPort.notifyInvitation(saved.id().value(), invitation.id().value(), invitation.invitedUserId().value());
+                notificationPort.notifyInvitation(saved.id().value(), saved.name(), invitation.id().value(), invitation.invitedUserId().value());
             }
             eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_MEMBERS_BULK_INVITED");
         }

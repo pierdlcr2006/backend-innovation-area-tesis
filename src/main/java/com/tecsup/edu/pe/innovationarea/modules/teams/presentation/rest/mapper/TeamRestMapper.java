@@ -124,7 +124,10 @@ public final class TeamRestMapper {
         return new SearchTeamsQuery(search, campusCode, status, memberId, projectId, tag, page, size, sort);
     }
 
-    public static TeamResponse toResponse(TeamResult result) {
+    public static TeamResponse toResponse(TeamResult result, UUID viewerId) {
+        boolean manager = result.members().stream().anyMatch(member -> member.active()
+                && member.userId().equals(viewerId)
+                && ("OWNER".equals(member.role()) || "CO_OWNER".equals(member.role())));
         return new TeamResponse(
                 result.id(),
                 result.name(),
@@ -139,9 +142,13 @@ public final class TeamRestMapper {
                 result.createdAt(),
                 result.updatedAt(),
                 result.members().stream().map(TeamRestMapper::toResponse).toList(),
-                result.invitations().stream().map(TeamRestMapper::toResponse).toList(),
+                result.invitations().stream()
+                        .filter(invitation -> manager || invitation.invitedUserId().equals(viewerId))
+                        .map(TeamRestMapper::toResponse).toList(),
                 result.projects().stream().map(TeamRestMapper::toResponse).toList(),
-                result.participations().stream().map(TeamRestMapper::toResponse).toList()
+                (manager ? result.participations() : result.participations().stream()
+                        .filter(participation -> viewerId.equals(participation.targetUserId())).toList())
+                        .stream().map(TeamRestMapper::toResponse).toList()
         );
     }
 

@@ -95,7 +95,7 @@ public class Team {
                 List.of(),
                 List.of()
         );
-        team.record(ownerId, TeamParticipationType.TEAM_CREATED, "Team created", now);
+        team.record(ownerId, TeamParticipationType.TEAM_CREATED, "Se creó el equipo", now);
         return team;
     }
 
@@ -106,7 +106,7 @@ public class Team {
         this.campusCode = Objects.requireNonNull(campusCode, "Campus code is required");
         this.tags = normalizeTags(tags);
         touch(actorId, now);
-        record(actorId, TeamParticipationType.TEAM_UPDATED, "Team updated", now);
+        record(actorId, TeamParticipationType.TEAM_UPDATED, "Se actualizaron los datos del equipo", now);
     }
 
     public void markDeleted(UserId actorId, Instant now) {
@@ -120,7 +120,7 @@ public class Team {
             }
         }
         touch(actorId, now);
-        record(actorId, TeamParticipationType.TEAM_ARCHIVED, "Team archived", now);
+        record(actorId, TeamParticipationType.TEAM_ARCHIVED, "Se archivó el equipo", now);
     }
 
     public TeamInvitation inviteMember(UserId invitedUserId, UserId invitedBy, TeamRole role, String message, Instant expiresAt, Instant now) {
@@ -131,7 +131,7 @@ public class Team {
         TeamInvitation invitation = TeamInvitation.create(invitedUserId, invitedBy, role, message, expiresAt, now);
         invitations.add(invitation);
         touch(invitedBy, now);
-        record(invitedBy, invitedUserId, TeamParticipationType.MEMBER_INVITED, "Team member invited as " + role, now);
+        record(invitedBy, invitedUserId, TeamParticipationType.MEMBER_INVITED, "Se invitó a un integrante al equipo", now);
         return invitation;
     }
 
@@ -146,7 +146,7 @@ public class Team {
                     members.add(TeamMember.create(accepted.invitedUserId(), accepted.role(), now));
                 }
                 touch(actorId, now);
-                record(actorId, accepted.invitedUserId(), TeamParticipationType.INVITATION_ACCEPTED, "Team invitation accepted", now);
+                record(actorId, accepted.invitedUserId(), TeamParticipationType.INVITATION_ACCEPTED, "Se aceptó la invitación al equipo", now);
                 return;
             }
         }
@@ -164,7 +164,7 @@ public class Team {
             if (invitation.id().equals(invitationId)) {
                 invitations.set(index, invitation.cancel(now));
                 touch(actorId, now);
-                record(actorId, invitation.invitedUserId(), TeamParticipationType.INVITATION_CANCELLED, "Team invitation cancelled", now);
+                record(actorId, invitation.invitedUserId(), TeamParticipationType.INVITATION_CANCELLED, "Se canceló la invitación al equipo", now);
                 return;
             }
         }
@@ -182,7 +182,7 @@ public class Team {
                 }
                 members.set(index, member.deactivate(now));
                 touch(actorId, now);
-                record(actorId, userId, TeamParticipationType.MEMBER_REMOVED, "Team member removed", now);
+                record(actorId, userId, TeamParticipationType.MEMBER_REMOVED, "Se retiró a un integrante del equipo", now);
                 return;
             }
         }
@@ -191,7 +191,7 @@ public class Team {
 
     public void leave(UserId actorId, Instant now) {
         removeMember(actorId, actorId, now);
-        record(actorId, actorId, TeamParticipationType.MEMBER_LEFT, "Team member left", now);
+        record(actorId, actorId, TeamParticipationType.MEMBER_LEFT, "Un integrante salió del equipo", now);
     }
 
     public void changeMemberRole(UserId userId, TeamRole nextRole, UserId actorId, Instant now) {
@@ -205,7 +205,7 @@ public class Team {
                 }
                 members.set(index, member.withRole(nextRole));
                 touch(actorId, now);
-                record(actorId, userId, TeamParticipationType.ROLE_CHANGED, "Team member role changed to " + nextRole, now);
+                record(actorId, userId, TeamParticipationType.ROLE_CHANGED, "Se cambió el rol de un integrante", now);
                 return;
             }
         }
@@ -219,7 +219,7 @@ public class Team {
         }
         projects.add(TeamProject.create(projectId, actorId, now));
         touch(actorId, now);
-        record(actorId, TeamParticipationType.PROJECT_LINKED, "Project linked to team", now);
+        record(actorId, TeamParticipationType.PROJECT_LINKED, "Se vinculó un proyecto al equipo", now);
     }
 
     public void unlinkProject(ProjectId projectId, UserId actorId, Instant now) {
@@ -229,7 +229,7 @@ public class Team {
             if (project.active() && project.projectId().equals(projectId)) {
                 projects.set(index, project.deactivate(now));
                 touch(actorId, now);
-                record(actorId, TeamParticipationType.PROJECT_UNLINKED, "Project unlinked from team", now);
+                record(actorId, TeamParticipationType.PROJECT_UNLINKED, "Se desvinculó un proyecto del equipo", now);
                 return;
             }
         }
@@ -323,7 +323,7 @@ public class Team {
             if (invitation.id().equals(invitationId)) {
                 invitations.set(index, accepted ? invitation.accept(now) : invitation.reject(now));
                 touch(actorId, now);
-                record(actorId, invitation.invitedUserId(), accepted ? TeamParticipationType.INVITATION_ACCEPTED : TeamParticipationType.INVITATION_REJECTED, accepted ? "Team invitation accepted" : "Team invitation rejected", now);
+                record(actorId, invitation.invitedUserId(), accepted ? TeamParticipationType.INVITATION_ACCEPTED : TeamParticipationType.INVITATION_REJECTED, accepted ? "Se aceptó la invitación al equipo" : "Se rechazó la invitación al equipo", now);
                 return;
             }
         }

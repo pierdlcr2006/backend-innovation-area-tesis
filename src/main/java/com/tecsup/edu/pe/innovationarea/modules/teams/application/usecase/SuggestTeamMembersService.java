@@ -36,7 +36,8 @@ public class SuggestTeamMembersService implements SuggestTeamMembersUseCase {
         if (team.deleted() || !team.hasActiveMember(new UserId(actorId), TeamRole.OWNER)) {
             throw new AccessDeniedException("Solo un propietario de equipo activo puede buscar candidatos");
         }
-        return candidates.suggest(teamId, team.campusCode().value(), trimToNull(careerCode), trimToNull(areaCode), limit);
+        return candidates.suggest(teamId, team.createdBy().value(), team.campusCode().value(),
+                trimToNull(careerCode), trimToNull(areaCode), limit);
     }
 
     private static String trimToNull(String value) {
