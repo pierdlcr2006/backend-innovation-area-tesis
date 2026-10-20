@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.notifications.infrastructure.events;
 
 import com.tecsup.edu.pe.innovationarea.modules.applications.infrastructure.notification.ApplicationStatusNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationStatus;
 import com.tecsup.edu.pe.innovationarea.modules.notifications.application.port.in.NotificationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.NotificationEventType;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
@@ -25,7 +26,8 @@ public class NotificationEventListeners {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void applicationStatus(ApplicationStatusNotificationEvent event) {
         safely(() -> notifications.create(event.applicantUserId(), NotificationEventType.APPLICATION_STATUS,
-                "Estado de postulación actualizado", "Tu postulación '" + event.title() + "' cambió a " + event.status()
+                "Estado de postulación actualizado", "Tu postulación '" + event.title() + "' cambió a "
+                        + ApplicationStatus.valueOf(event.status()).label()
                         + (event.comments() == null ? "" : ". Observación: " + event.comments()),
                 "APPLICATION", event.applicationId()));
     }
