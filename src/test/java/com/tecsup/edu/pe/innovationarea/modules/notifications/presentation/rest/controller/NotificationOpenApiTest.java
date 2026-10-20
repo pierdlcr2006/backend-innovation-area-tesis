@@ -84,6 +84,10 @@ class NotificationOpenApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
                 .andExpect(status().isOk());
         verify(notifications).setPreference(userId, NotificationEventType.TEAM_INVITATION, false);
+        mockMvc.perform(put("/v1/notifications/preferences/MENTOR_ASSIGNED").with(authentication(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
+                .andExpect(status().isOk());
+        verify(notifications).setPreference(userId, NotificationEventType.MENTOR_ASSIGNED, false);
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID userId) {

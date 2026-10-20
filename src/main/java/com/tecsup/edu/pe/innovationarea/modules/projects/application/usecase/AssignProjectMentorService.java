@@ -7,6 +7,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Ass
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectAuditPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorAssignmentNotificationPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
@@ -22,13 +23,17 @@ public class AssignProjectMentorService implements AssignProjectMentorUseCase {
     private final UserLookupPort userLookup;
     private final ProjectAuditPort projectAudit;
     private final ProjectEventPublisherPort eventPublisher;
+    private final MentorAssignmentNotificationPort notification;
     private final Clock clock;
 
-    public AssignProjectMentorService(ProjectRepositoryPort projectRepository, UserLookupPort userLookup, ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher, Clock clock) {
+    public AssignProjectMentorService(ProjectRepositoryPort projectRepository, UserLookupPort userLookup,
+                                     ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher,
+                                     MentorAssignmentNotificationPort notification, Clock clock) {
         this.projectRepository = projectRepository;
         this.userLookup = userLookup;
         this.projectAudit = projectAudit;
         this.eventPublisher = eventPublisher;
+        this.notification = notification;
         this.clock = clock;
     }
 
@@ -43,6 +48,7 @@ public class AssignProjectMentorService implements AssignProjectMentorUseCase {
         var saved = projectRepository.save(project);
         projectAudit.recordProjectUpdated(saved.id().value(), command.actorId());
         eventPublisher.publishProjectChanged(saved.id().value(), "PROJECT_MENTOR_ASSIGNED");
+        notification.notifyMentor(saved.id().value(), command.mentorId(), saved.name());
         return ProjectApplicationMapper.toResult(saved);
     }
 }

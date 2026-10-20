@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.Applic
 import com.tecsup.edu.pe.innovationarea.modules.notifications.application.port.in.NotificationUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.NotificationEventType;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorAssignmentNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notification.TeamInvitationNotificationEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,13 @@ public class NotificationEventListeners {
                 NotificationEventType.PROJECT_FEEDBACK, "Nuevo feedback del mentor",
                 "El mentor dejó feedback en tu proyecto '" + event.projectName() + "'.",
                 "PROJECT", event.projectId())));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void mentorAssigned(MentorAssignmentNotificationEvent event) {
+        safely(() -> notifications.create(event.mentorUserId(), NotificationEventType.MENTOR_ASSIGNED,
+                "Nueva mentoría asignada", "Fuiste asignado como mentor del proyecto '" + event.projectName() + "'.",
+                "PROJECT", event.projectId()));
     }
 
     private void safely(Runnable action) {

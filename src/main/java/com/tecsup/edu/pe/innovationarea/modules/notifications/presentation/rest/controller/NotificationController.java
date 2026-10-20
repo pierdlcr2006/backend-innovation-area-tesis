@@ -82,7 +82,7 @@ public class NotificationController {
     }
 
     @GetMapping("/preferences")
-    @Operation(summary = "Consultar preferencias de alertas", description = "Devuelve los eventos configurables; por defecto todos están habilitados.")
+    @Operation(summary = "Consultar preferencias de alertas", description = "Devuelve los eventos configurables, incluidos los de mentoría, referidos, entregables y sesiones. Por defecto todos están habilitados. Los eventos de sesiones, entregables y retrasos se emitirán al implementar sus flujos en P2/P3.")
     public ResponseEntity<ApiResponse<List<NotificationPreference>>> preferences(
             @AuthenticationPrincipal AuthenticatedUser actor) {
         return ResponseEntity.ok(ApiResponse.ok(notifications.preferences(actor.id())));
