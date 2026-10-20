@@ -22,14 +22,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class FallbackApplicationDocumentStorageAdapterTest {
+class ConfiguredApplicationDocumentStorageAdapterTest {
 
     @Test
     void storesLocallyWithoutContactingS3WhenProviderIsLocal(@TempDir Path tempDir) throws Exception {
         ObjectStoragePort objectStorage = mock(ObjectStoragePort.class);
         var properties = new ApplicationDocumentStorageProperties("local", tempDir.toString(), null,
                 "postulaciones", "innovation-area-dev", 10);
-        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+        var adapter = new ConfiguredApplicationDocumentStorageAdapter(objectStorage, properties);
         UUID applicationId = UUID.randomUUID();
         byte[] content = {1, 2, 3};
 
@@ -51,7 +51,7 @@ class FallbackApplicationDocumentStorageAdapterTest {
                     "s3://" + request.bucket() + "/" + request.objectKey(), request.contentType(), request.contentLength());
         });
         var properties = new ApplicationDocumentStorageProperties("s3", null, null, "postulaciones", "innovation-area-dev", 10);
-        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+        var adapter = new ConfiguredApplicationDocumentStorageAdapter(objectStorage, properties);
 
         var result = adapter.store(new ApplicationDocumentStorageRequest(UUID.randomUUID(), "propuesta.pdf",
                 "application/pdf", 3, new ByteArrayInputStream(new byte[]{1, 2, 3})));
@@ -61,18 +61,18 @@ class FallbackApplicationDocumentStorageAdapterTest {
     }
 
     @Test
-    void fallsBackToLocalStorageWhenS3Fails(@TempDir Path tempDir) throws Exception {
+    void propagatesS3FailureWithoutWritingLocally(@TempDir Path tempDir) {
         ObjectStoragePort objectStorage = mock(ObjectStoragePort.class);
-        when(objectStorage.store(any())).thenThrow(new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3"));
+        var failure = new BusinessException("OBJECT_STORAGE_UPLOAD_ERROR", "Object could not be uploaded to S3");
+        when(objectStorage.store(any())).thenThrow(failure);
         var properties = new ApplicationDocumentStorageProperties("s3", tempDir.toString(), null, "postulaciones", "innovation-area-dev", 10);
-        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+        var adapter = new ConfiguredApplicationDocumentStorageAdapter(objectStorage, properties);
         UUID applicationId = UUID.randomUUID();
 
-        var result = adapter.store(new ApplicationDocumentStorageRequest(applicationId, "propuesta.pdf",
-                "application/pdf", 3, new ByteArrayInputStream(new byte[]{1, 2, 3})));
-
-        assertThat(result.fileUrl()).contains("/files/application-documents/" + applicationId + "/");
-        assertThat(Files.list(tempDir.resolve(applicationId.toString())).findFirst()).isPresent();
+        assertThatThrownBy(() -> adapter.store(new ApplicationDocumentStorageRequest(applicationId, "propuesta.pdf",
+                "application/pdf", 3, new ByteArrayInputStream(new byte[]{1, 2, 3}))))
+                .isSameAs(failure);
+        assertThat(Files.exists(tempDir.resolve(applicationId.toString()))).isFalse();
         verify(objectStorage).store(any());
     }
 
@@ -81,7 +81,7 @@ class FallbackApplicationDocumentStorageAdapterTest {
         ObjectStoragePort objectStorage = mock(ObjectStoragePort.class);
         var properties = new ApplicationDocumentStorageProperties("other", tempDir.toString(), null,
                 "postulaciones", "innovation-area-dev", 10);
-        var adapter = new FallbackApplicationDocumentStorageAdapter(objectStorage, properties);
+        var adapter = new ConfiguredApplicationDocumentStorageAdapter(objectStorage, properties);
 
         assertThatThrownBy(() -> adapter.store(new ApplicationDocumentStorageRequest(UUID.randomUUID(),
                 "propuesta.pdf", "application/pdf", 3, new ByteArrayInputStream(new byte[]{1, 2, 3}))))

@@ -15,9 +15,8 @@ import java.util.UUID;
 
 /**
  * Sin {@code @Component}: se usa como estrategia interna de
- * {@link FallbackApplicationDocumentStorageAdapter}, que es el único bean
- * de {@link ApplicationDocumentStoragePort} registrado (proveedor local directo
- * o respaldo cuando S3 falla).
+ * {@link ConfiguredApplicationDocumentStorageAdapter}, que es el unico bean
+ * de {@link ApplicationDocumentStoragePort} registrado.
  */
 public class LocalApplicationDocumentStorageAdapter implements ApplicationDocumentStoragePort {
 
