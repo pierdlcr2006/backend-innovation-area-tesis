@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -86,6 +87,24 @@ class ReportOpenApiTest {
         mockMvc.perform(get("/v1/reports/APPLICATIONS/export").with(authentication(auth(Set.of("REPORT_READ")))))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"reporte-applications.pdf\""));
+    }
+
+    @Test
+    void dashboardKeepsAvailableReportsWhenOneQueryFails() throws Exception {
+        ReportFilter filter = new ReportFilter(null, null, null, null);
+        for (ReportType type : ReportType.values()) {
+            if (type == ReportType.PARTICIPATION) {
+                when(reports.get(eq(type), any())).thenThrow(new DataRetrievalFailureException("consulta no disponible"));
+            } else {
+                when(reports.get(eq(type), any())).thenReturn(new ReportData(type,
+                        List.of(new ReportBucket("grupo", 2)), filter));
+            }
+        }
+
+        mockMvc.perform(get("/v1/reports/dashboard").with(authentication(auth(Set.of("REPORT_READ")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reports.length()").value(3))
+                .andExpect(jsonPath("$.data.unavailableReports[0]").value("PARTICIPATION"));
     }
 
     @Test

@@ -31,7 +31,7 @@ public class JdbcReportQueryAdapter implements ReportQueryPort {
         String count = type == ReportType.PARTICIPATION ? "COUNT(DISTINCT m.user_id)" : "COUNT(*)";
         String from = switch (type) {
             case APPLICATIONS -> "applications.project_applications a";
-            case PARTICIPATION -> "applications.project_applications a JOIN applications.application_members m ON m.application_id = a.id AND m.role IN ('LEADER', 'MEMBER')";
+            case PARTICIPATION -> "applications.project_applications a JOIN applications.application_members m ON m.application_id = a.id";
             case CALLS -> "events.calls_for_applications a";
             case AI_AGENT -> "intelligence.chat_messages a JOIN intelligence.chat_sessions s ON s.id = a.session_id JOIN auth.users u ON u.id = s.user_id";
         };
