@@ -99,7 +99,7 @@ public class TeamInvitationController {
     @GetMapping("/{teamId:[0-9a-fA-F\\-]{36}}/grouping-suggestions")
     @PreAuthorize("hasAuthority('TEAM_INVITE')")
     @Operation(summary = "Sugerir estudiantes para agrupar",
-            description = "Ordena estudiantes activos no integrantes ni invitados pendientes por afinidad: misma sede 50 puntos, misma carrera del creador del equipo 30 (o careerCode si se indica) y área indicada 20. Solo el propietario puede consultarlos. No crea invitaciones automáticamente.")
+            description = "Ordena estudiantes activos no integrantes ni invitados pendientes por afinidad: misma sede 50 puntos, misma carrera del propietario que consulta 30 (o careerCode si se indica) y área indicada 20. Solo el propietario puede consultarlos. No crea invitaciones automáticamente.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Candidatos ordenados por afinidad"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Limite fuera de rango"),
