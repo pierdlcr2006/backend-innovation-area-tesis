@@ -103,7 +103,9 @@ public final class ProjectPersistenceMapper {
     }
 
     private static ProjectDocument toDomain(ProjectDocumentJpaEntity entity) {
-        return new ProjectDocument(new DocumentId(entity.getId()), entity.getFileName(), entity.getFileUrl(), entity.getContentType(), entity.getSize(), entity.getDocumentType(), new UserId(entity.getUploadedBy()), entity.getUploadedAt());
+        return new ProjectDocument(new DocumentId(entity.getId()), entity.getFileName(), entity.getFileUrl(),
+                entity.getContentType(), entity.getSize(), entity.getDocumentType(), new UserId(entity.getUploadedBy()),
+                entity.getUploadedAt(), entity.getFeedbackId());
     }
 
     private static ProjectStage toDomain(ProjectStageJpaEntity entity) {
@@ -116,7 +118,7 @@ public final class ProjectPersistenceMapper {
 
     private static ProjectComment toDomain(ProjectCommentJpaEntity entity) {
         return new ProjectComment(entity.getId(), new UserId(entity.getAuthorId()), entity.getContent(), entity.getKind(),
-                entity.getCreatedAt(), entity.getEditedAt(), entity.getDeletedAt());
+                entity.getCreatedAt(), entity.getEditedAt(), entity.getDeletedAt(), entity.getStageId());
     }
 
     private static ProjectTimelineEvent toDomain(ProjectTimelineEventJpaEntity entity) {
@@ -150,6 +152,7 @@ public final class ProjectPersistenceMapper {
         entity.setDocumentType(document.documentType());
         entity.setUploadedBy(document.uploadedBy().value());
         entity.setUploadedAt(document.uploadedAt());
+        entity.setFeedbackId(document.feedbackId());
         return entity;
     }
 
@@ -190,6 +193,7 @@ public final class ProjectPersistenceMapper {
         entity.setCreatedAt(comment.createdAt());
         entity.setEditedAt(comment.editedAt());
         entity.setDeletedAt(comment.deletedAt());
+        entity.setStageId(comment.stageId());
         return entity;
     }
 

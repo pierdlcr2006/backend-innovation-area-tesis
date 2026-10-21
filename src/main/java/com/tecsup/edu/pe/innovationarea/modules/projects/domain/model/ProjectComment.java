@@ -15,6 +15,7 @@ public class ProjectComment {
     private final Instant createdAt;
     private final Instant editedAt;
     private final Instant deletedAt;
+    private final UUID stageId;
 
     public ProjectComment(UUID id, UserId authorId, String content, ProjectCommentKind kind, Instant createdAt) {
         this(id, authorId, content, kind, createdAt, null, null);
@@ -22,6 +23,11 @@ public class ProjectComment {
 
     public ProjectComment(UUID id, UserId authorId, String content, ProjectCommentKind kind, Instant createdAt,
                           Instant editedAt, Instant deletedAt) {
+        this(id, authorId, content, kind, createdAt, editedAt, deletedAt, null);
+    }
+
+    public ProjectComment(UUID id, UserId authorId, String content, ProjectCommentKind kind, Instant createdAt,
+                          Instant editedAt, Instant deletedAt, UUID stageId) {
         this.id = Objects.requireNonNull(id, "Project comment id is required");
         this.authorId = Objects.requireNonNull(authorId, "Comment author is required");
         this.content = requireText(content, "Comment content is required");
@@ -29,6 +35,7 @@ public class ProjectComment {
         this.createdAt = Objects.requireNonNull(createdAt, "Created date is required");
         this.editedAt = editedAt;
         this.deletedAt = deletedAt;
+        this.stageId = stageId;
     }
 
     public static ProjectComment create(UserId authorId, String content, Instant now) {
@@ -39,6 +46,11 @@ public class ProjectComment {
         return new ProjectComment(UUID.randomUUID(), mentorId, content, ProjectCommentKind.MENTOR_FEEDBACK, now);
     }
 
+    public static ProjectComment mentorStageFeedback(UserId mentorId, String content, UUID stageId, Instant now) {
+        return new ProjectComment(UUID.randomUUID(), mentorId, content, ProjectCommentKind.MENTOR_FEEDBACK,
+                now, null, null, Objects.requireNonNull(stageId));
+    }
+
     public ProjectComment edit(String nextContent, Instant now) {
         if (deletedAt != null) {
             throw new IllegalStateException("El feedback ya fue retirado");
@@ -47,14 +59,14 @@ public class ProjectComment {
         if (text.length() > 2000) {
             throw new IllegalArgumentException("El feedback no puede superar 2000 caracteres");
         }
-        return new ProjectComment(id, authorId, text, kind, createdAt, now, null);
+        return new ProjectComment(id, authorId, text, kind, createdAt, now, null, stageId);
     }
 
     public ProjectComment delete(Instant now) {
         if (deletedAt != null) {
             throw new IllegalStateException("El feedback ya fue retirado");
         }
-        return new ProjectComment(id, authorId, content, kind, createdAt, editedAt, now);
+        return new ProjectComment(id, authorId, content, kind, createdAt, editedAt, now, stageId);
     }
 
     public UUID id() {
@@ -83,6 +95,10 @@ public class ProjectComment {
 
     public Instant deletedAt() {
         return deletedAt;
+    }
+
+    public UUID stageId() {
+        return stageId;
     }
 
     private static String requireText(String value, String message) {

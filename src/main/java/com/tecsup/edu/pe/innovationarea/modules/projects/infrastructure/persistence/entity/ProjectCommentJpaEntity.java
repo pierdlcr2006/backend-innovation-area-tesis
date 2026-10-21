@@ -44,6 +44,9 @@ public class ProjectCommentJpaEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    @Column(name = "stage_id")
+    private UUID stageId;
+
     public UUID getId() {
         return id;
     }
@@ -106,5 +109,13 @@ public class ProjectCommentJpaEntity {
 
     public void setDeletedAt(Instant deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public UUID getStageId() {
+        return stageId;
+    }
+
+    public void setStageId(UUID stageId) {
+        this.stageId = stageId;
     }
 }

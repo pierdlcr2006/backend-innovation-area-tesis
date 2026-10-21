@@ -11,6 +11,11 @@ public record ProjectDocumentResult(
         long size,
         String documentType,
         UUID uploadedBy,
-        Instant uploadedAt
+        Instant uploadedAt,
+        UUID feedbackId
 ) {
+    public ProjectDocumentResult(UUID id, String fileName, String fileUrl, String contentType, long size,
+                                 String documentType, UUID uploadedBy, Instant uploadedAt) {
+        this(id, fileName, fileUrl, contentType, size, documentType, uploadedBy, uploadedAt, null);
+    }
 }

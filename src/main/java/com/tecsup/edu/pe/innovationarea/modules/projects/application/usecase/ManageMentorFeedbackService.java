@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.application.usecase;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectCommentResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.mapper.ProjectApplicationMapper;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.ManageMentorFeedbackUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectAuditPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
@@ -36,8 +37,8 @@ public class ManageMentorFeedbackService implements ManageMentorFeedbackUseCase 
         projects.save(project);
         audit.recordProjectUpdated(projectId, actorId);
         events.publishProjectChanged(projectId, "PROJECT_MENTOR_FEEDBACK_UPDATED");
-        return new ProjectCommentResult(feedback.id(), actorId, feedback.content(), feedback.kind().name(),
-                feedback.createdAt(), feedback.editedAt());
+        return ProjectApplicationMapper.toResult(project).comments().stream()
+                .filter(comment -> comment.id().equals(feedback.id())).findFirst().orElseThrow();
     }
 
     @Override

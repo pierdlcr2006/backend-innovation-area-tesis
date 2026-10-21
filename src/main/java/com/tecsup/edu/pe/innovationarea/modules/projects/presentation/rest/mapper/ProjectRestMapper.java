@@ -220,7 +220,8 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectDocumentResponse toResponse(ProjectDocumentResult result) {
-        return new ProjectDocumentResponse(result.id(), result.fileName(), result.fileUrl(), result.contentType(), result.size(), result.documentType(), result.uploadedBy(), result.uploadedAt());
+        return new ProjectDocumentResponse(result.id(), result.fileName(), result.fileUrl(), result.contentType(),
+                result.size(), result.documentType(), result.uploadedBy(), result.uploadedAt(), result.feedbackId());
     }
 
     public static ProjectEvaluationResponse toResponse(ProjectEvaluationResult result) {
@@ -228,7 +229,9 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectCommentResponse toResponse(ProjectCommentResult result) {
-        return new ProjectCommentResponse(result.id(), result.authorId(), result.content(), result.kind(), result.createdAt(), result.editedAt());
+        return new ProjectCommentResponse(result.id(), result.authorId(), result.content(), result.kind(),
+                result.createdAt(), result.editedAt(), result.stageId(), result.attachments().stream()
+                        .map(ProjectRestMapper::toResponse).toList());
     }
 
     public static ProjectTimelineEventResponse toResponse(ProjectTimelineEventResult result) {
