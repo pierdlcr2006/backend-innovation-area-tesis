@@ -63,6 +63,6 @@ public class AddMentorFeedbackService implements AddMentorFeedbackUseCase {
         recipientIds.remove(command.actorId());
         notification.notifyParticipants(project.id().value(), recipientIds, project.name());
         return new ProjectCommentResult(comment.id(), comment.authorId().value(), comment.content(),
-                comment.kind().name(), comment.createdAt());
+                comment.kind().name(), comment.createdAt(), comment.editedAt());
     }
 }

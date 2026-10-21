@@ -14,6 +14,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.Proj
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.ProjectVersion;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
+import com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -339,6 +340,40 @@ public class Project {
         comments.add(ProjectComment.mentorFeedback(actorId, content, now));
         touch(actorId, now);
         addTimeline(ProjectTimelineEventType.COMMENT_ADDED, "Feedback del mentor registrado", actorId, now);
+    }
+
+    public ProjectComment editMentorFeedback(UUID feedbackId, String content, UserId actorId, Instant now) {
+        int index = mentorFeedbackIndex(feedbackId, actorId);
+        ProjectComment edited = comments.get(index).edit(content, now);
+        comments.set(index, edited);
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.COMMENT_UPDATED, "Feedback del mentor editado", actorId, now);
+        return edited;
+    }
+
+    public void deleteMentorFeedback(UUID feedbackId, UserId actorId, Instant now) {
+        int index = mentorFeedbackIndex(feedbackId, actorId);
+        comments.set(index, comments.get(index).delete(now));
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.COMMENT_REMOVED, "Feedback del mentor retirado", actorId, now);
+    }
+
+    private int mentorFeedbackIndex(UUID feedbackId, UserId actorId) {
+        ensureNotDeleted();
+        if (!hasActiveMember(actorId, ProjectMemberRole.MENTOR)) {
+            throw new BusinessException("MENTOR_FEEDBACK_FORBIDDEN", "Solo un mentor activo puede gestionar su feedback");
+        }
+        for (int index = 0; index < comments.size(); index++) {
+            ProjectComment comment = comments.get(index);
+            if (comment.id().equals(feedbackId) && comment.kind() == ProjectCommentKind.MENTOR_FEEDBACK
+                    && comment.deletedAt() == null) {
+                if (!comment.authorId().equals(actorId)) {
+                    throw new BusinessException("MENTOR_FEEDBACK_FORBIDDEN", "Solo el autor puede editar o retirar su feedback");
+                }
+                return index;
+            }
+        }
+        throw new ResourceNotFoundException("MENTOR_FEEDBACK_NOT_FOUND", "No se encontró el feedback activo indicado");
     }
 
     public void addEvaluation(UserId reviewerId, BigDecimal score, String comments, Instant now) {

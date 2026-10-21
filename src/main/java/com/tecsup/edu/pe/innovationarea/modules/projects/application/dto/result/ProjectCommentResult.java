@@ -8,6 +8,10 @@ public record ProjectCommentResult(
         UUID authorId,
         String content,
         String kind,
-        Instant createdAt
+        Instant createdAt,
+        Instant editedAt
 ) {
+    public ProjectCommentResult(UUID id, UUID authorId, String content, String kind, Instant createdAt) {
+        this(id, authorId, content, kind, createdAt, null);
+    }
 }

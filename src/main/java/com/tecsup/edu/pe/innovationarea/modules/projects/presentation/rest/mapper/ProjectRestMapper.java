@@ -228,7 +228,7 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectCommentResponse toResponse(ProjectCommentResult result) {
-        return new ProjectCommentResponse(result.id(), result.authorId(), result.content(), result.kind(), result.createdAt());
+        return new ProjectCommentResponse(result.id(), result.authorId(), result.content(), result.kind(), result.createdAt(), result.editedAt());
     }
 
     public static ProjectTimelineEventResponse toResponse(ProjectTimelineEventResult result) {

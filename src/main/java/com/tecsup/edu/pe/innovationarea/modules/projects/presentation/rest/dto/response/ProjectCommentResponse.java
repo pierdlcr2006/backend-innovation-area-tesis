@@ -9,6 +9,7 @@ public record ProjectCommentResponse(
         UUID authorId,
         String content,
         @Schema(description = "Tipo del comentario: GENERAL o MENTOR_FEEDBACK.") String kind,
-        Instant createdAt
+        Instant createdAt,
+        @Schema(description = "Fecha de última edición; null si conserva su texto original.") Instant editedAt
 ) {
 }
