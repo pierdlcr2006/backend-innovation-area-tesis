@@ -247,6 +247,31 @@ public class Project {
         addTimeline(ProjectTimelineEventType.MENTOR_ASSIGNED, "Project mentor assigned", actorId, now);
     }
 
+    public void acceptMentor(UserId mentorId, Instant now) {
+        ensureNotDeleted();
+        for (int index = 0; index < members.size(); index++) {
+            ProjectMember member = members.get(index);
+            if (member.active() && member.role() == ProjectMemberRole.MENTOR && !member.userId().equals(mentorId)) {
+                members.set(index, member.deactivate(now));
+            }
+        }
+        assignMentor(mentorId, mentorId, now);
+    }
+
+    public void recordMentorInvitation(UserId actorId, Instant now) {
+        ensureNotDeleted();
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.MENTOR_INVITED,
+                "Se invitó a un docente para acompañar el proyecto como mentor", actorId, now);
+    }
+
+    public void recordMentorRejection(UserId mentorId, Instant now) {
+        ensureNotDeleted();
+        touch(mentorId, now);
+        addTimeline(ProjectTimelineEventType.MENTOR_REJECTED,
+                "El docente rechazó la invitación para ser mentor", mentorId, now);
+    }
+
     public void addStage(String name, String description, LocalDate startDate, LocalDate endDate, int orderIndex, UserId actorId, Instant now) {
         ensureNotDeleted();
         validateStageWithinProjectRange(startDate, endDate);

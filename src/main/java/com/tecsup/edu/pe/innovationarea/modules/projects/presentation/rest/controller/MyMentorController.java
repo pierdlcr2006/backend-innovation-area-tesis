@@ -3,6 +3,8 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.cont
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorDashboardUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorProjectsUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAssignmentResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorDashboardResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorProjectOverviewResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -26,10 +28,21 @@ import java.util.List;
 public class MyMentorController {
     private final GetMyMentorProjectsUseCase projects;
     private final GetMyMentorDashboardUseCase dashboard;
+    private final RespondMentorAssignmentUseCase assignments;
 
-    public MyMentorController(GetMyMentorProjectsUseCase projects, GetMyMentorDashboardUseCase dashboard) {
+    public MyMentorController(GetMyMentorProjectsUseCase projects, GetMyMentorDashboardUseCase dashboard,
+                              RespondMentorAssignmentUseCase assignments) {
         this.projects = projects;
         this.dashboard = dashboard;
+        this.assignments = assignments;
+    }
+
+    @GetMapping("/assignments")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "Ver mis invitaciones de mentoría", description = "Lista únicamente las asignaciones del docente autenticado, con estado PENDING, ACCEPTED, REJECTED o SUPERSEDED y fechas de asignación y respuesta.")
+    public ResponseEntity<ApiResponse<List<MentorAssignmentResponse>>> assignments(@AuthenticationPrincipal AuthenticatedUser actor) {
+        return ResponseEntity.ok(ApiResponse.ok(assignments.listMine(actor.id()).stream()
+                .map(MentorAssignmentResponse::from).toList()));
     }
 
     @GetMapping("/projects")

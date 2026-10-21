@@ -2,8 +2,9 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.cont
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AssignProjectMentorUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.request.AssignProjectMentorRequest;
-import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.ProjectResponse;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAssignmentResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.mapper.ProjectRestMapper;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,16 +28,35 @@ import java.util.UUID;
 public class ProjectMentorController {
 
     private final AssignProjectMentorUseCase assignProjectMentorUseCase;
+    private final RespondMentorAssignmentUseCase respondMentorAssignmentUseCase;
 
-    public ProjectMentorController(AssignProjectMentorUseCase assignProjectMentorUseCase) {
+    public ProjectMentorController(AssignProjectMentorUseCase assignProjectMentorUseCase,
+                                   RespondMentorAssignmentUseCase respondMentorAssignmentUseCase) {
         this.assignProjectMentorUseCase = assignProjectMentorUseCase;
+        this.respondMentorAssignmentUseCase = respondMentorAssignmentUseCase;
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('PROJECT_MEMBER_MANAGE')")
-    @Operation(summary = "Asignar mentor", description = "Asocia un usuario activo como mentor del proyecto y registra el cambio en la línea de tiempo.")
-    public ResponseEntity<ApiResponse<ProjectResponse>> assign(@PathVariable UUID projectId, @Valid @RequestBody AssignProjectMentorRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+    @PreAuthorize("hasAuthority('PROJECT_MEMBER_MANAGE') and !hasRole('TEACHER')")
+    @Operation(summary = "Invitar a un docente como mentor", description = "Crea una asignación PENDING para un docente activo. No le concede acceso al proyecto hasta que la acepte; solo puede haber una invitación pendiente por proyecto.")
+    public ResponseEntity<ApiResponse<MentorAssignmentResponse>> assign(@PathVariable UUID projectId, @Valid @RequestBody AssignProjectMentorRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = assignProjectMentorUseCase.assignMentor(ProjectRestMapper.toCommand(projectId, request, actor.id()));
-        return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
+        return ResponseEntity.ok(ApiResponse.ok(MentorAssignmentResponse.from(result)));
+    }
+
+    @PostMapping("/accept")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "Aceptar una mentoría", description = "Solo el docente invitado puede aceptar la asignación pendiente. Desde ese momento figura como mentor activo y puede consultar y acompañar el proyecto.")
+    public ResponseEntity<ApiResponse<MentorAssignmentResponse>> accept(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return ResponseEntity.ok(ApiResponse.ok(MentorAssignmentResponse.from(
+                respondMentorAssignmentUseCase.respond(projectId, actor.id(), true))));
+    }
+
+    @PostMapping("/reject")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "Rechazar una mentoría", description = "Solo el docente invitado puede rechazar su asignación pendiente. No se le concederá acceso al proyecto.")
+    public ResponseEntity<ApiResponse<MentorAssignmentResponse>> reject(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return ResponseEntity.ok(ApiResponse.ok(MentorAssignmentResponse.from(
+                respondMentorAssignmentUseCase.respond(projectId, actor.id(), false))));
     }
 }
