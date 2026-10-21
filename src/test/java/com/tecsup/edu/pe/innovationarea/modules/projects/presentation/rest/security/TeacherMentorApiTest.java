@@ -22,6 +22,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.User
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,6 +125,25 @@ class TeacherMentorApiTest {
                         .value("Ver mis proyectos como mentor"))
                 .andExpect(jsonPath("$.paths['/v1/mentors/me/dashboard'].get.summary")
                         .value("Ver mi dashboard de mentoría"));
+    }
+
+    @Test
+    void oldTeacherTokenCannotCreateEvaluateOrAlterKpis() throws Exception {
+        UUID project = UUID.randomUUID();
+        var user = new AuthenticatedUser(UUID.randomUUID(), "docente@example.com", "old-session",
+                Set.of("TEACHER"), Set.of("PROJECT_CREATE", "PROJECT_UPDATE", "PROJECT_EVALUATE"));
+        var token = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+
+        mockMvc.perform(post("/v1/projects").with(authentication(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Proyecto\",\"description\":\"Descripción\",\"innovationLineCode\":\"AGROTEC\",\"campusCode\":\"LIMA\",\"careerCode\":\"SOFTWARE\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/v1/projects/{projectId}/evaluations", project).with(authentication(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"score\":80}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/v1/projects/{projectId}/kpis", project).with(authentication(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"KPI\",\"name\":\"Avance\",\"value\":\"80\"}"))
+                .andExpect(status().isForbidden());
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID id, String role) {

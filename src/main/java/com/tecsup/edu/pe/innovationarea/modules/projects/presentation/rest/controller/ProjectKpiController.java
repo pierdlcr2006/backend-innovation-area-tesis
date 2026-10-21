@@ -50,7 +50,7 @@ public class ProjectKpiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('PROJECT_KPI_MANAGE','PROJECT_UPDATE')")
+    @PreAuthorize("hasAnyAuthority('PROJECT_KPI_MANAGE','PROJECT_UPDATE') and !hasRole('TEACHER')")
     @Operation(summary = "Record project KPI")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectKpiRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectKpiUseCase.addKpi(ProjectRestMapper.toCommand(projectId, request, actor.id()));

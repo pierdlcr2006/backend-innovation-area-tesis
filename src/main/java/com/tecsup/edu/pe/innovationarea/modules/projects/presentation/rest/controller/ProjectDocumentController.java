@@ -57,7 +57,7 @@ public class ProjectDocumentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Registrar metadatos de entregable", description = "Registra la referencia a un documento previamente alojado; para cargar un archivo nuevo use /upload.")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectDocumentRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectDocumentUseCase.addDocument(ProjectRestMapper.toCommand(projectId, request, actor.id()));
@@ -65,7 +65,7 @@ public class ProjectDocumentController {
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Subir entregable", description = "Carga un archivo de hasta 25 MB en el almacenamiento configurado (local o S3) y registra sus metadatos. Se admiten PDF, PNG, JPEG, DOCX, XLSX y ZIP.")
     public ResponseEntity<ApiResponse<ProjectResponse>> upload(
             @PathVariable UUID projectId,
@@ -78,7 +78,7 @@ public class ProjectDocumentController {
     }
 
     @DeleteMapping("/{documentId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and @projectAccess.canEdit(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Eliminar entregable", description = "Quita el documento del proyecto y solicita su eliminación en el almacenamiento configurado.")
     public ResponseEntity<ApiResponse<ProjectResponse>> remove(@PathVariable UUID projectId, @PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = removeProjectDocumentUseCase.removeDocument(ProjectRestMapper.toRemoveDocumentCommand(projectId, documentId, actor.id()));

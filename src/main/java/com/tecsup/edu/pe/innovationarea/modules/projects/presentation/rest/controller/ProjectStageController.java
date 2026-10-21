@@ -54,7 +54,7 @@ public class ProjectStageController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Agregar hito", description = "Registra un hito con fechas dentro del rango del proyecto y un índice de orden único.")
     public ResponseEntity<ApiResponse<ProjectResponse>> add(@PathVariable UUID projectId, @Valid @RequestBody AddProjectStageRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = addProjectStageUseCase.addStage(ProjectRestMapper.toCommand(projectId, request, actor.id()));

@@ -46,7 +46,7 @@ public class ProjectEvaluationController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_EVALUATE')")
+    @PreAuthorize("hasAuthority('PROJECT_EVALUATE') and !hasRole('TEACHER')")
     @Operation(summary = "Evaluar proyecto", description = "Registra una calificación institucional y sus observaciones. Esta operación no sustituye el feedback de mentoría.")
     public ResponseEntity<ApiResponse<ProjectResponse>> evaluate(@PathVariable UUID projectId, @Valid @RequestBody EvaluateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = evaluateProjectUseCase.evaluate(ProjectRestMapper.toCommand(projectId, request, actor.id()));

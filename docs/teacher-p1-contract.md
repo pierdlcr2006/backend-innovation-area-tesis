@@ -2,6 +2,8 @@
 
 Todas las rutas siguientes usan el prefijo global `/api`. Requieren JWT y rol `TEACHER`, salvo las operaciones de postulación/proyecto que también sirven a otros roles según sus permisos. Las respuestas se envuelven en `ApiResponse` (`data`).
 
+Los JWT ya emitidos conservan sus permisos hasta expirar; por eso los endpoints institucionales de revisión y administración niegan el rol `TEACHER` aunque el token antiguo todavía incluya un permiso retirado por migración. Se recomienda renovar la sesión tras desplegar P1 para que `/api/v1/auth/me` refleje los permisos actuales.
+
 ## Referidos
 
 - `GET /api/v1/applications/referrals/me?status=&page=0&size=20`: `data` es una página con `content`, `page`, `size`, `totalElements`, `totalPages`, `first`, `last`. Cada fila conserva el contrato `ProjectApplicationSummaryResponse`, incluyendo `originType`, `status`, `applicantName`, `memberCount`, `documentCount` y `availableActions`. El servidor filtra exclusivamente por `teacherReferrerUserId` del JWT y `TEACHER_REFERRAL`.
