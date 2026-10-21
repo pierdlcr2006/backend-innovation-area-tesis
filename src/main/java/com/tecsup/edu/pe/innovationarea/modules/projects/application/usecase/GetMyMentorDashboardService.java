@@ -3,9 +3,12 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.application.usecase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorDashboardUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorProjectOverviewQueryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorSessionRepositoryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,9 +16,14 @@ import java.util.UUID;
 public class GetMyMentorDashboardService implements GetMyMentorDashboardUseCase {
     private static final Set<String> ACTIVE_STATUSES = Set.of("DRAFT", "SUBMITTED", "IN_REVIEW", "APPROVED", "INCUBATION");
     private final MentorProjectOverviewQueryPort queryPort;
+    private final MentorSessionRepositoryPort sessions;
+    private final Clock clock;
 
-    public GetMyMentorDashboardService(MentorProjectOverviewQueryPort queryPort) {
+    public GetMyMentorDashboardService(MentorProjectOverviewQueryPort queryPort,
+                                       MentorSessionRepositoryPort sessions, Clock clock) {
         this.queryPort = queryPort;
+        this.sessions = sessions;
+        this.clock = clock;
     }
 
     @Override
@@ -33,6 +41,7 @@ public class GetMyMentorDashboardService implements GetMyMentorDashboardUseCase 
                         project.overdueStages()))
                 .toList();
         return new MentorDashboardResult((int) projects.stream().filter(project -> ACTIVE_STATUSES.contains(project.status())).count(),
-                upcoming, alerts, null, null, java.util.List.of("upcomingSessions", "pendingEvaluations"));
+                upcoming, alerts, sessions.countUpcomingForActiveMentor(mentorUserId, clock.instant(),
+                        clock.instant().plus(7, ChronoUnit.DAYS)), null, java.util.List.of("pendingEvaluations"));
     }
 }

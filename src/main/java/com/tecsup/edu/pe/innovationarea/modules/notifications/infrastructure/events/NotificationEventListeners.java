@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.notifications.application.port.i
 import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.NotificationEventType;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorAssignmentNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.SessionScheduledNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notification.TeamInvitationNotificationEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,15 @@ public class NotificationEventListeners {
                 "Invitación de mentoría", "Te invitaron a ser mentor del proyecto '" + event.projectName()
                         + "'. Acepta o rechaza la invitación desde tus asignaciones.",
                 "MENTOR_ASSIGNMENT", event.projectId()));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void sessionScheduled(SessionScheduledNotificationEvent event) {
+        String title = event.rescheduled() ? "Sesión de asesoría reprogramada" : "Nueva sesión de asesoría";
+        String body = "La sesión del proyecto '" + event.projectName() + "' "
+                + (event.rescheduled() ? "se reprogramó" : "se programó") + " para " + event.startsAt() + " (UTC).";
+        event.recipientIds().forEach(recipientId -> safely(() -> notifications.create(recipientId,
+                NotificationEventType.SESSION_SCHEDULED, title, body, "MENTOR_SESSION", event.sessionId())));
     }
 
     private void safely(Runnable action) {

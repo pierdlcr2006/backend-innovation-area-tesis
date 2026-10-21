@@ -2,6 +2,7 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.secu
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectFeedbackRecipientPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
@@ -31,7 +32,8 @@ class ProjectAccessTest {
             new CampusCode("LIMA"), new CareerCode("SOFTWARE"), null, null, Set.of(),
             new UserId(ownerId), Instant.parse("2026-10-17T10:00:00Z"));
     private final ProjectRepositoryPort repository = mock(ProjectRepositoryPort.class);
-    private final ProjectAccess access = new ProjectAccess(repository);
+    private final ProjectFeedbackRecipientPort teamMembers = mock(ProjectFeedbackRecipientPort.class);
+    private final ProjectAccess access = new ProjectAccess(repository, teamMembers);
 
     @Test
     void ownerCanEditAndSubmitButOtherStudentCannot() {
@@ -71,6 +73,16 @@ class ProjectAccessTest {
         assertThat(access.canViewMentoring(project.id().value(), auth(UUID.randomUUID(), "PROJECT_READ"))).isFalse();
         assertThat(access.isMentor(project.id().value(), auth(mentorId, "PROJECT_COMMENT_CREATE"))).isTrue();
         assertThat(access.isMentor(project.id().value(), auth(ownerId, "PROJECT_COMMENT_CREATE"))).isFalse();
+    }
+
+    @Test
+    void linkedActiveTeamMemberCanViewMentoring() {
+        UUID teammateId = UUID.randomUUID();
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        when(teamMembers.activeLinkedTeamMemberIds(project.id().value())).thenReturn(Set.of(teammateId));
+
+        assertThat(access.canViewSession(project.id().value(), auth(teammateId, "PROJECT_READ"))).isTrue();
+        assertThat(access.canViewSession(project.id().value(), auth(UUID.randomUUID(), "PROJECT_READ"))).isFalse();
     }
 
     @Test
