@@ -27,8 +27,8 @@ public class JdbcMentorProjectOverviewAdapter implements MentorProjectOverviewQu
                        (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date < CURRENT_DATE) AS overdue_stages,
                        (SELECT COUNT(*) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7) AS upcoming_stages,
                        (SELECT MIN(s.end_date) FROM projects.project_stages s WHERE s.project_id = p.id AND s.completed = FALSE AND s.end_date >= CURRENT_DATE) AS next_due_date,
-                       (SELECT c.comment_text FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' ORDER BY c.created_at DESC, c.id DESC LIMIT 1) AS last_feedback,
-                       (SELECT c.created_at FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' ORDER BY c.created_at DESC, c.id DESC LIMIT 1) AS last_feedback_at,
+                       (SELECT c.comment_text FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' AND c.deleted_at IS NULL ORDER BY COALESCE(c.edited_at, c.created_at) DESC, c.id DESC LIMIT 1) AS last_feedback,
+                       (SELECT COALESCE(c.edited_at, c.created_at) FROM projects.project_comments c WHERE c.project_id = p.id AND c.comment_kind = 'MENTOR_FEEDBACK' AND c.deleted_at IS NULL ORDER BY COALESCE(c.edited_at, c.created_at) DESC, c.id DESC LIMIT 1) AS last_feedback_at,
                        (SELECT t.id FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_id,
                        (SELECT t.name FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_name
                   FROM projects.projects p

@@ -14,6 +14,8 @@ public enum ProjectTimelineEventType {
     DOCUMENT_UPLOADED,
     DOCUMENT_REMOVED,
     COMMENT_ADDED,
+    COMMENT_UPDATED,
+    COMMENT_REMOVED,
     EVALUATED,
     KPI_RECORDED,
     ARCHIVED,

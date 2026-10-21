@@ -61,6 +61,10 @@ class InnovationLineOpenApiTest {
                 .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring'].get.summary")
                         .value("Consultar seguimiento de mentoría"))
                 .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring/feedback'].post.summary")
-                        .value("Registrar feedback del mentor"));
+                        .value("Registrar feedback del mentor"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring/feedback/{feedbackId}'].patch.summary")
+                        .value("Editar mi feedback de mentoría"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/mentoring/feedback/{feedbackId}'].delete.summary")
+                        .value("Retirar mi feedback de mentoría"));
     }
 }

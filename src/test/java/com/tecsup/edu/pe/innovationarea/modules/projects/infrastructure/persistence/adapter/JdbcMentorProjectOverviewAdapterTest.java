@@ -23,7 +23,7 @@ class JdbcMentorProjectOverviewAdapterTest {
         jdbc.execute("CREATE TABLE projects.projects (id UUID, name VARCHAR(180), status VARCHAR(30), updated_at TIMESTAMP, deleted BOOLEAN)");
         jdbc.execute("CREATE TABLE projects.project_members (project_id UUID, user_id UUID, role VARCHAR(30), active BOOLEAN)");
         jdbc.execute("CREATE TABLE projects.project_stages (project_id UUID, completed BOOLEAN, end_date DATE)");
-        jdbc.execute("CREATE TABLE projects.project_comments (id UUID, project_id UUID, comment_text VARCHAR(2000), comment_kind VARCHAR(30), created_at TIMESTAMP)");
+        jdbc.execute("CREATE TABLE projects.project_comments (id UUID, project_id UUID, comment_text VARCHAR(2000), comment_kind VARCHAR(30), created_at TIMESTAMP, edited_at TIMESTAMP, deleted_at TIMESTAMP)");
         jdbc.execute("CREATE TABLE teams.teams (id UUID, name VARCHAR(180), deleted BOOLEAN)");
         jdbc.execute("CREATE TABLE teams.team_projects (id UUID, team_id UUID, project_id UUID, active BOOLEAN, linked_at TIMESTAMP)");
         UUID teacher = UUID.randomUUID();
@@ -38,8 +38,10 @@ class JdbcMentorProjectOverviewAdapterTest {
         jdbc.update("INSERT INTO projects.project_stages VALUES (?, TRUE, ?)", project, Date.valueOf(LocalDate.now().minusDays(2)));
         jdbc.update("INSERT INTO projects.project_stages VALUES (?, FALSE, ?)", project, Date.valueOf(LocalDate.now().minusDays(1)));
         jdbc.update("INSERT INTO projects.project_stages VALUES (?, FALSE, ?)", project, Date.valueOf(LocalDate.now().plusDays(2)));
-        jdbc.update("INSERT INTO projects.project_comments VALUES (?, ?, 'Revisar prototipo', 'MENTOR_FEEDBACK', ?)",
+        jdbc.update("INSERT INTO projects.project_comments (id, project_id, comment_text, comment_kind, created_at) VALUES (?, ?, 'Revisar prototipo', 'MENTOR_FEEDBACK', ?)",
                 UUID.randomUUID(), project, Timestamp.from(now));
+        jdbc.update("INSERT INTO projects.project_comments (id, project_id, comment_text, comment_kind, created_at, deleted_at) VALUES (?, ?, 'Retirado', 'MENTOR_FEEDBACK', ?, ?)",
+                UUID.randomUUID(), project, Timestamp.from(now.plusSeconds(10)), Timestamp.from(now.plusSeconds(20)));
         jdbc.update("INSERT INTO teams.teams VALUES (?, 'Equipo A', FALSE)", team);
         jdbc.update("INSERT INTO teams.team_projects VALUES (?, ?, ?, TRUE, ?)", UUID.randomUUID(), team, project, Timestamp.from(now));
 

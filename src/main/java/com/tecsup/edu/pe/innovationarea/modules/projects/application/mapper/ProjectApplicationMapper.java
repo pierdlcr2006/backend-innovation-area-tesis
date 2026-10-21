@@ -49,7 +49,8 @@ public final class ProjectApplicationMapper {
                 project.stages().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.documents().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.evaluations().stream().map(ProjectApplicationMapper::toResult).toList(),
-                project.comments().stream().map(ProjectApplicationMapper::toResult).toList(),
+                project.comments().stream().filter(comment -> comment.deletedAt() == null)
+                        .map(ProjectApplicationMapper::toResult).toList(),
                 project.timelineEvents().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.kpis().stream().map(ProjectApplicationMapper::toResult).toList()
         );
@@ -142,7 +143,8 @@ public final class ProjectApplicationMapper {
                 comment.authorId().value(),
                 comment.content(),
                 comment.kind().name(),
-                comment.createdAt()
+                comment.createdAt(),
+                comment.editedAt()
         );
     }
 

@@ -11,3 +11,9 @@ Todas las rutas llevan el prefijo global `/api`, requieren JWT y devuelven `{ "s
 - La notificación `MENTOR_ASSIGNED` ahora significa *invitación pendiente*: `referenceType=MENTOR_ASSIGNMENT`, `referenceId=projectId`. El frontend debe abrir la lista de asignaciones, no el detalle del proyecto, porque aún no hay acceso hasta aceptar.
 
 Los errores de dominio usan `code` y `message` en español. El cuerpo de la respuesta de `PUT /mentor` cambió de `ProjectResponse` a `MentorAssignmentResponse`; los clientes deben actualizar su tipado.
+
+## Ciclo de vida del feedback (4.3)
+
+- `PATCH /api/v1/projects/{projectId}/mentoring/feedback/{feedbackId}` recibe `{ "content": "..." }` (1 a 2000 caracteres) y devuelve el comentario actualizado. Solo el mentor activo autor puede editarlo. Se conserva `createdAt` y se devuelve `editedAt` para mostrar «editado»; no hay límite de 15 minutos.
+- `DELETE /api/v1/projects/{projectId}/mentoring/feedback/{feedbackId}` devuelve `204 No Content`. Solo el mentor activo autor puede retirarlo. Es una eliminación lógica: el registro conserva trazabilidad, pero no vuelve a aparecer en el seguimiento ni en el detalle del proyecto, y no cuenta como último feedback del dashboard.
+- Un ID de feedback inexistente, ya retirado o de tipo `GENERAL` responde `404`; intentar modificar feedback de otro mentor responde `403`. Ambas escrituras se registran en la línea de tiempo y en auditoría.

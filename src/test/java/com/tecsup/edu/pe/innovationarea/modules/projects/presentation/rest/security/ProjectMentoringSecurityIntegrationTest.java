@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectMentoringResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AddMentorFeedbackUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetProjectMentoringUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.ManageMentorFeedbackUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
@@ -34,6 +35,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -55,6 +58,9 @@ class ProjectMentoringSecurityIntegrationTest {
     @MockitoBean
     private AddMentorFeedbackUseCase feedback;
 
+    @MockitoBean
+    private ManageMentorFeedbackUseCase manageFeedback;
+
     @Test
     void onlyMembersCanReadAndOnlyMentorCanWriteFeedback() throws Exception {
         UUID ownerId = UUID.randomUUID();
@@ -70,6 +76,10 @@ class ProjectMentoringSecurityIntegrationTest {
                 "Proyecto", "DRAFT", List.of(), List.of(), List.of(), now));
         when(feedback.add(any())).thenReturn(new ProjectCommentResult(UUID.randomUUID(), mentorId,
                 "Revisar prototipo", "MENTOR_FEEDBACK", now));
+        UUID feedbackId = UUID.randomUUID();
+        when(manageFeedback.edit(project.id().value(), feedbackId, mentorId, "Texto corregido"))
+                .thenReturn(new ProjectCommentResult(feedbackId, mentorId, "Texto corregido",
+                        "MENTOR_FEEDBACK", now, now.plusSeconds(30)));
         String path = "/v1/projects/" + project.id().value() + "/mentoring";
 
         mockMvc.perform(get(path).with(authentication(auth(UUID.randomUUID()))))
@@ -83,6 +93,17 @@ class ProjectMentoringSecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Revisar prototipo\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.kind").value("MENTOR_FEEDBACK"));
+        mockMvc.perform(patch(path + "/feedback/" + feedbackId).with(authentication(auth(ownerId)))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Texto corregido\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch(path + "/feedback/" + feedbackId).with(authentication(auth(mentorId)))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Texto corregido\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.editedAt").exists());
+        mockMvc.perform(delete(path + "/feedback/" + feedbackId).with(authentication(auth(ownerId))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete(path + "/feedback/" + feedbackId).with(authentication(auth(mentorId))))
+                .andExpect(status().isNoContent());
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID id) {
