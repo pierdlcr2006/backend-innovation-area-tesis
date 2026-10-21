@@ -24,4 +24,15 @@ public class JdbcProjectUserLookupAdapter implements UserLookupPort {
         );
         return count != null && count > 0;
     }
+
+    @Override
+    public boolean isActiveTeacher(UUID userId) {
+        Integer count = jdbcTemplate.queryForObject("""
+                SELECT COUNT(1) FROM auth.users u
+                JOIN auth.user_roles ur ON ur.user_id = u.id
+                JOIN auth.roles r ON r.id = ur.role_id
+                WHERE u.id = ? AND u.status = 'ACTIVE' AND r.code = 'TEACHER'
+                """, Integer.class, userId);
+        return count != null && count > 0;
+    }
 }

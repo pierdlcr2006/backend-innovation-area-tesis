@@ -9,9 +9,11 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Get
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorProjectsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.SearchProjectsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.CompleteProjectStageUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.mapper.ProjectApplicationMapper;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.MentorAssignment;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CampusCode;
@@ -58,6 +60,27 @@ class TeacherMentorApiTest {
     @MockitoBean private SearchProjectsUseCase searchProjects;
     @MockitoBean private ProjectRepositoryPort projectRepository;
     @MockitoBean private CompleteProjectStageUseCase completeStage;
+    @MockitoBean private RespondMentorAssignmentUseCase mentorAssignments;
+
+    @Test
+    void teacherCanListAndAnswerOwnMentorInvitationButStudentCannot() throws Exception {
+        UUID teacher = UUID.randomUUID(), projectId = UUID.randomUUID();
+        var pending = MentorAssignment.pending(projectId, "Proyecto piloto", teacher, UUID.randomUUID(), Instant.now());
+        when(mentorAssignments.listMine(teacher)).thenReturn(List.of(pending));
+        when(mentorAssignments.respond(projectId, teacher, true)).thenReturn(pending.respond(teacher, true, Instant.now()));
+
+        mockMvc.perform(get("/v1/mentors/me/assignments").with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].projectName").value("Proyecto piloto"))
+                .andExpect(jsonPath("$.data[0].status").value("PENDING"));
+        mockMvc.perform(post("/v1/projects/{id}/mentor/accept", projectId)
+                        .with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ACCEPTED"));
+        mockMvc.perform(get("/v1/mentors/me/assignments")
+                        .with(authentication(auth(UUID.randomUUID(), "STUDENT"))))
+                .andExpect(status().isForbidden());
+    }
 
     @Test
     void teacherGetsOwnOverviewAndDashboardWithExplicitMissingMetrics() throws Exception {

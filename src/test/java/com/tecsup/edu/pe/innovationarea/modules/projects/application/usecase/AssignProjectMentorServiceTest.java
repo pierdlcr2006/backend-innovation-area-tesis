@@ -2,11 +2,13 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.application.usecase;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.AssignProjectMentorCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorAssignmentNotificationPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorAssignmentRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectAuditPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.MentorAssignment;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectVisibility;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CampusCode;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.CareerCode;
@@ -26,6 +28,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class AssignProjectMentorServiceTest {
     @Test
@@ -41,15 +45,18 @@ class AssignProjectMentorServiceTest {
         var audit = mock(ProjectAuditPort.class);
         var events = mock(ProjectEventPublisherPort.class);
         var notifications = mock(MentorAssignmentNotificationPort.class);
+        var assignments = mock(MentorAssignmentRepositoryPort.class);
         when(users.existsActiveById(owner)).thenReturn(true);
-        when(users.existsActiveById(mentor)).thenReturn(true);
+        when(users.isActiveTeacher(mentor)).thenReturn(true);
         when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
-        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(assignments.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        new AssignProjectMentorService(repository, users, audit, events, notifications,
+        var result = new AssignProjectMentorService(repository, users, audit, events, notifications, assignments,
                 Clock.fixed(now, ZoneOffset.UTC)).assignMentor(
                         new AssignProjectMentorCommand(project.id().value(), mentor, owner));
 
+        assertEquals(MentorAssignment.Status.PENDING, result.status());
+        assertFalse(project.hasActiveMember(new UserId(mentor), com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole.MENTOR));
         verify(notifications).notifyMentor(project.id().value(), mentor, "Proyecto piloto");
     }
 }

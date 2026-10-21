@@ -47,7 +47,7 @@ class NotificationEventListenersTest {
     }
 
     @Test
-    void assignedMentorReceivesOpenableProjectNotification() {
+    void invitedMentorReceivesOpenableAssignmentNotification() {
         NotificationUseCase notifications = mock(NotificationUseCase.class);
         UUID projectId = UUID.randomUUID();
         UUID mentorId = UUID.randomUUID();
@@ -56,7 +56,7 @@ class NotificationEventListenersTest {
                 new MentorAssignmentNotificationEvent(projectId, mentorId, "Proyecto piloto"));
 
         verify(notifications).create(eq(mentorId), eq(NotificationEventType.MENTOR_ASSIGNED),
-                eq("Nueva mentoría asignada"), contains("Proyecto piloto"), eq("PROJECT"), eq(projectId));
+                eq("Invitación de mentoría"), contains("Proyecto piloto"), eq("MENTOR_ASSIGNMENT"), eq(projectId));
     }
 
     @Test

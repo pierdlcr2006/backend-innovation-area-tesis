@@ -51,8 +51,9 @@ public class NotificationEventListeners {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void mentorAssigned(MentorAssignmentNotificationEvent event) {
         safely(() -> notifications.create(event.mentorUserId(), NotificationEventType.MENTOR_ASSIGNED,
-                "Nueva mentoría asignada", "Fuiste asignado como mentor del proyecto '" + event.projectName() + "'.",
-                "PROJECT", event.projectId()));
+                "Invitación de mentoría", "Te invitaron a ser mentor del proyecto '" + event.projectName()
+                        + "'. Acepta o rechaza la invitación desde tus asignaciones.",
+                "MENTOR_ASSIGNMENT", event.projectId()));
     }
 
     private void safely(Runnable action) {

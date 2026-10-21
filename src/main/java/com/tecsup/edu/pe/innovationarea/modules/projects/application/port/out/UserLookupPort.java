@@ -5,4 +5,6 @@ import java.util.UUID;
 public interface UserLookupPort {
 
     boolean existsActiveById(UUID userId);
+
+    boolean isActiveTeacher(UUID userId);
 }
