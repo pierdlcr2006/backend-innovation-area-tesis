@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.User
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 public class ProjectDocument {
 
@@ -16,8 +17,14 @@ public class ProjectDocument {
     private final ProjectDocumentType documentType;
     private final UserId uploadedBy;
     private final Instant uploadedAt;
+    private final UUID feedbackId;
 
     public ProjectDocument(DocumentId id, String fileName, String fileUrl, String contentType, long size, ProjectDocumentType documentType, UserId uploadedBy, Instant uploadedAt) {
+        this(id, fileName, fileUrl, contentType, size, documentType, uploadedBy, uploadedAt, null);
+    }
+
+    public ProjectDocument(DocumentId id, String fileName, String fileUrl, String contentType, long size,
+                           ProjectDocumentType documentType, UserId uploadedBy, Instant uploadedAt, UUID feedbackId) {
         this.id = Objects.requireNonNull(id, "Document id is required");
         this.fileName = requireText(fileName, "File name is required");
         this.fileUrl = requireText(fileUrl, "File URL is required");
@@ -26,10 +33,17 @@ public class ProjectDocument {
         this.documentType = Objects.requireNonNull(documentType, "Document type is required");
         this.uploadedBy = Objects.requireNonNull(uploadedBy, "Uploader is required");
         this.uploadedAt = Objects.requireNonNull(uploadedAt, "Uploaded date is required");
+        this.feedbackId = feedbackId;
     }
 
     public static ProjectDocument create(String fileName, String fileUrl, String contentType, long size, ProjectDocumentType documentType, UserId uploadedBy, Instant now) {
         return new ProjectDocument(DocumentId.newId(), fileName, fileUrl, contentType, size, documentType, uploadedBy, now);
+    }
+
+    public static ProjectDocument feedbackAttachment(String fileName, String fileUrl, String contentType,
+                                                     long size, UserId uploadedBy, UUID feedbackId, Instant now) {
+        return new ProjectDocument(DocumentId.newId(), fileName, fileUrl, contentType, size,
+                ProjectDocumentType.EVIDENCE, uploadedBy, now, feedbackId);
     }
 
     public DocumentId id() {
@@ -62,6 +76,10 @@ public class ProjectDocument {
 
     public Instant uploadedAt() {
         return uploadedAt;
+    }
+
+    public UUID feedbackId() {
+        return feedbackId;
     }
 
     private static String requireText(String value, String message) {

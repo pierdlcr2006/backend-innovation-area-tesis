@@ -25,14 +25,14 @@ public final class ProjectDocumentPolicy {
 
     public static void validate(String fileName, String contentType, long size) {
         if (size <= 0 || size > MAX_FILE_SIZE_BYTES) {
-            throw new BusinessException("PROJECT_DOCUMENT_SIZE_INVALID", "El entregable debe tener entre 1 byte y 25 MB");
+            throw new BusinessException("PROJECT_DOCUMENT_SIZE_INVALID", "El archivo debe tener entre 1 byte y 25 MB");
         }
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
         int dot = name.lastIndexOf('.');
         String extension = dot < 0 ? "" : name.substring(dot + 1);
         String mime = contentType == null ? "" : contentType.trim().toLowerCase(Locale.ROOT);
         if (!ALLOWED_TYPES.getOrDefault(extension, Set.of()).contains(mime)) {
-            throw new BusinessException("PROJECT_DOCUMENT_TYPE_INVALID", "Tipo de entregable no permitido; use PDF, PNG, JPEG, DOCX, XLSX o ZIP");
+            throw new BusinessException("PROJECT_DOCUMENT_TYPE_INVALID", "Tipo de archivo no permitido; use PDF, PNG, JPEG, DOCX, XLSX o ZIP");
         }
     }
 }

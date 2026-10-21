@@ -17,3 +17,9 @@ Los errores de dominio usan `code` y `message` en español. El cuerpo de la resp
 - `PATCH /api/v1/projects/{projectId}/mentoring/feedback/{feedbackId}` recibe `{ "content": "..." }` (1 a 2000 caracteres) y devuelve el comentario actualizado. Solo el mentor activo autor puede editarlo. Se conserva `createdAt` y se devuelve `editedAt` para mostrar «editado»; no hay límite de 15 minutos.
 - `DELETE /api/v1/projects/{projectId}/mentoring/feedback/{feedbackId}` devuelve `204 No Content`. Solo el mentor activo autor puede retirarlo. Es una eliminación lógica: el registro conserva trazabilidad, pero no vuelve a aparecer en el seguimiento ni en el detalle del proyecto, y no cuenta como último feedback del dashboard.
 - Un ID de feedback inexistente, ya retirado o de tipo `GENERAL` responde `404`; intentar modificar feedback de otro mentor responde `403`. Ambas escrituras se registran en la línea de tiempo y en auditoría.
+
+## Feedback vinculado a un hito (4.4)
+
+- `POST /api/v1/projects/{projectId}/stages/{stageId}/feedback` admite `application/json` con `{ "content": "..." }` o `multipart/form-data` con `content` y hasta cinco archivos opcionales `files`. Solo un mentor activo puede registrar feedback sobre un hito existente.
+- La respuesta `201` es `ProjectCommentResponse` con `stageId` y `attachments`. Cada adjunto es un documento de tipo `EVIDENCE`, cargado mediante el proveedor local/S3 configurado, y conserva `feedbackId` en el listado de documentos del proyecto.
+- `GET /api/v1/projects/{projectId}/mentoring` y el detalle del proyecto incluyen esos datos. Al retirar el feedback, el comentario y sus adjuntos dejan de mostrarse en las respuestas, aunque se conserva la auditoría.

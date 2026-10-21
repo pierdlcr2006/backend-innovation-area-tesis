@@ -47,6 +47,9 @@ public class ProjectDocumentJpaEntity {
     @Column(name = "uploaded_at", nullable = false)
     private Instant uploadedAt;
 
+    @Column(name = "feedback_id")
+    private UUID feedbackId;
+
     public UUID getId() {
         return id;
     }
@@ -117,5 +120,13 @@ public class ProjectDocumentJpaEntity {
 
     public void setUploadedAt(Instant uploadedAt) {
         this.uploadedAt = uploadedAt;
+    }
+
+    public UUID getFeedbackId() {
+        return feedbackId;
+    }
+
+    public void setFeedbackId(UUID feedbackId) {
+        this.feedbackId = feedbackId;
     }
 }

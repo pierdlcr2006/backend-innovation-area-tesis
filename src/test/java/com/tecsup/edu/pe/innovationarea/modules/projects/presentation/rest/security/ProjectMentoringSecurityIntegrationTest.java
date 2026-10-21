@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AddMentorFeedbackUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetProjectMentoringUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.ManageMentorFeedbackUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AddStageFeedbackUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,6 +39,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,6 +64,9 @@ class ProjectMentoringSecurityIntegrationTest {
     @MockitoBean
     private ManageMentorFeedbackUseCase manageFeedback;
 
+    @MockitoBean
+    private AddStageFeedbackUseCase stageFeedback;
+
     @Test
     void onlyMembersCanReadAndOnlyMentorCanWriteFeedback() throws Exception {
         UUID ownerId = UUID.randomUUID();
@@ -77,6 +83,9 @@ class ProjectMentoringSecurityIntegrationTest {
         when(feedback.add(any())).thenReturn(new ProjectCommentResult(UUID.randomUUID(), mentorId,
                 "Revisar prototipo", "MENTOR_FEEDBACK", now));
         UUID feedbackId = UUID.randomUUID();
+        UUID stageId = UUID.randomUUID();
+        when(stageFeedback.add(any())).thenReturn(new ProjectCommentResult(feedbackId, mentorId,
+                "Revisar prototipo", "MENTOR_FEEDBACK", now, null, stageId, List.of()));
         when(manageFeedback.edit(project.id().value(), feedbackId, mentorId, "Texto corregido"))
                 .thenReturn(new ProjectCommentResult(feedbackId, mentorId, "Texto corregido",
                         "MENTOR_FEEDBACK", now, now.plusSeconds(30)));
@@ -104,6 +113,18 @@ class ProjectMentoringSecurityIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete(path + "/feedback/" + feedbackId).with(authentication(auth(mentorId))))
                 .andExpect(status().isNoContent());
+        String stagePath = "/v1/projects/" + project.id().value() + "/stages/" + stageId + "/feedback";
+        mockMvc.perform(post(stagePath).with(authentication(auth(ownerId)))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Revisar prototipo\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(stagePath).with(authentication(auth(mentorId)))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Revisar prototipo\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.stageId").value(stageId.toString()));
+        mockMvc.perform(multipart(stagePath).file(new MockMultipartFile("files", "evidencia.pdf",
+                                "application/pdf", new byte[]{1, 2, 3})).param("content", "Revisar prototipo")
+                        .with(authentication(auth(mentorId))))
+                .andExpect(status().isCreated());
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID id) {

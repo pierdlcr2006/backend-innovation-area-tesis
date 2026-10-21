@@ -342,6 +342,36 @@ public class Project {
         addTimeline(ProjectTimelineEventType.COMMENT_ADDED, "Feedback del mentor registrado", actorId, now);
     }
 
+    public ProjectComment addMentorStageFeedback(UUID stageId, String content, UserId actorId, Instant now) {
+        ensureNotDeleted();
+        if (!hasActiveMember(actorId, ProjectMemberRole.MENTOR)) {
+            throw new BusinessException("MENTOR_FEEDBACK_FORBIDDEN", "Solo un mentor activo puede comentar un hito");
+        }
+        if (stages.stream().noneMatch(stage -> stage.id().equals(stageId))) {
+            throw new ProjectStageNotFoundException(stageId);
+        }
+        ProjectComment feedback = ProjectComment.mentorStageFeedback(actorId, content, stageId, now);
+        comments.add(feedback);
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.COMMENT_ADDED, "Feedback del mentor registrado en un hito", actorId, now);
+        return feedback;
+    }
+
+    public ProjectDocument addFeedbackAttachment(UUID feedbackId, String fileName, String fileUrl,
+                                                 String contentType, long size, UserId actorId, Instant now) {
+        if (comments.stream().noneMatch(comment -> comment.id().equals(feedbackId)
+                && comment.kind() == ProjectCommentKind.MENTOR_FEEDBACK && comment.deletedAt() == null
+                && comment.authorId().equals(actorId))) {
+            throw new BusinessException("MENTOR_FEEDBACK_FORBIDDEN", "El adjunto debe pertenecer a un feedback propio activo");
+        }
+        ProjectDocument document = ProjectDocument.feedbackAttachment(fileName, fileUrl, contentType,
+                size, actorId, feedbackId, now);
+        documents.add(document);
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.DOCUMENT_UPLOADED, "Adjunto del feedback de mentoría cargado", actorId, now);
+        return document;
+    }
+
     public ProjectComment editMentorFeedback(UUID feedbackId, String content, UserId actorId, Instant now) {
         int index = mentorFeedbackIndex(feedbackId, actorId);
         ProjectComment edited = comments.get(index).edit(content, now);

@@ -47,10 +47,12 @@ public final class ProjectApplicationMapper {
                 project.updatedAt(),
                 project.members().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.stages().stream().map(ProjectApplicationMapper::toResult).toList(),
-                project.documents().stream().map(ProjectApplicationMapper::toResult).toList(),
+                project.documents().stream().filter(document -> document.feedbackId() == null ||
+                        project.comments().stream().anyMatch(comment -> comment.id().equals(document.feedbackId())
+                                && comment.deletedAt() == null)).map(ProjectApplicationMapper::toResult).toList(),
                 project.evaluations().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.comments().stream().filter(comment -> comment.deletedAt() == null)
-                        .map(ProjectApplicationMapper::toResult).toList(),
+                        .map(comment -> toResult(comment, project.documents())).toList(),
                 project.timelineEvents().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.kpis().stream().map(ProjectApplicationMapper::toResult).toList()
         );
@@ -108,7 +110,8 @@ public final class ProjectApplicationMapper {
                 document.size(),
                 document.documentType().name(),
                 document.uploadedBy().value(),
-                document.uploadedAt()
+                document.uploadedAt(),
+                document.feedbackId()
         );
     }
 
@@ -137,14 +140,17 @@ public final class ProjectApplicationMapper {
         );
     }
 
-    private static ProjectCommentResult toResult(ProjectComment comment) {
+    private static ProjectCommentResult toResult(ProjectComment comment, java.util.List<ProjectDocument> documents) {
         return new ProjectCommentResult(
                 comment.id(),
                 comment.authorId().value(),
                 comment.content(),
                 comment.kind().name(),
                 comment.createdAt(),
-                comment.editedAt()
+                comment.editedAt(),
+                comment.stageId(),
+                documents.stream().filter(document -> comment.id().equals(document.feedbackId()))
+                        .map(ProjectApplicationMapper::toResult).toList()
         );
     }
 
