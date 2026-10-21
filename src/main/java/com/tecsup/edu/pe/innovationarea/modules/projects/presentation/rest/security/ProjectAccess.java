@@ -2,6 +2,7 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.secu
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectFeedbackRecipientPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectMemberRole;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
@@ -16,9 +17,11 @@ import java.util.UUID;
 public class ProjectAccess {
 
     private final ProjectRepositoryPort projects;
+    private final ProjectFeedbackRecipientPort teamMembers;
 
-    public ProjectAccess(ProjectRepositoryPort projects) {
+    public ProjectAccess(ProjectRepositoryPort projects, ProjectFeedbackRecipientPort teamMembers) {
         this.projects = projects;
+        this.teamMembers = teamMembers;
     }
 
     public boolean canEdit(UUID projectId, Authentication authentication) {
@@ -67,6 +70,16 @@ public class ProjectAccess {
                         : project.members().stream()
                         .anyMatch(member -> member.active() && member.userId().value().equals(actor(authentication).id()))))
                 .orElse(false);
+    }
+
+    public boolean canViewSession(UUID projectId, Authentication authentication) {
+        if (canViewMentoring(projectId, authentication)) {
+            return true;
+        }
+        return actor(authentication) != null && !isTeacher(authentication)
+                && projects.findById(projectId).filter(project -> !project.deleted()).isPresent()
+                && java.util.Optional.ofNullable(teamMembers.activeLinkedTeamMemberIds(projectId))
+                .orElseGet(java.util.Set::of).contains(actor(authentication).id());
     }
 
     /** Los docentes solo consultan proyectos donde mantienen una mentoría activa. */

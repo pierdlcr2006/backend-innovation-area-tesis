@@ -308,6 +308,20 @@ public class Project {
         addTimeline(ProjectTimelineEventType.DOCUMENT_UPLOADED, "Project document uploaded: " + fileName, actorId, now);
     }
 
+    public ProjectDocument addMentorSessionMinutes(String fileName, String fileUrl, String contentType,
+                                                    long size, UserId actorId, Instant now) {
+        ensureNotDeleted();
+        if (!hasActiveMember(actorId, ProjectMemberRole.MENTOR)) {
+            throw new ProjectAccessDeniedException("Solo un mentor activo puede adjuntar el acta de asesoría");
+        }
+        ProjectDocument document = ProjectDocument.create(fileName, fileUrl, contentType, size,
+                ProjectDocumentType.REPORT, actorId, now);
+        documents.add(document);
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.DOCUMENT_UPLOADED, "Acta de asesoría cargada", actorId, now);
+        return document;
+    }
+
     public ProjectDocument removeDocument(DocumentId documentId, UserId actorId, Instant now) {
         ensureNotDeleted();
         ProjectDocument removed = documents.stream()
