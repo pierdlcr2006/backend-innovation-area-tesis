@@ -2,9 +2,11 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.cont
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorDashboardUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMentorAlertsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorProjectsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAssignmentResponse;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAlertResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorDashboardResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorProjectOverviewResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
@@ -29,12 +31,14 @@ public class MyMentorController {
     private final GetMyMentorProjectsUseCase projects;
     private final GetMyMentorDashboardUseCase dashboard;
     private final RespondMentorAssignmentUseCase assignments;
+    private final GetMentorAlertsUseCase alerts;
 
     public MyMentorController(GetMyMentorProjectsUseCase projects, GetMyMentorDashboardUseCase dashboard,
-                              RespondMentorAssignmentUseCase assignments) {
+                              RespondMentorAssignmentUseCase assignments, GetMentorAlertsUseCase alerts) {
         this.projects = projects;
         this.dashboard = dashboard;
         this.assignments = assignments;
+        this.alerts = alerts;
     }
 
     @GetMapping("/assignments")
@@ -63,7 +67,7 @@ public class MyMentorController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Ver mi dashboard de mentoría", description = "Agrega proyectos activos, próximas entregas en siete días y alertas por hitos vencidos. Las métricas de sesiones y evaluaciones se entregan como null y aparecen en unavailableMetrics hasta implementarse en P2.")
+    @Operation(summary = "Ver mi dashboard de mentoría", description = "Agrega proyectos activos, próximos hitos en siete días, alertas por hitos vencidos y sesiones programadas durante siete días. Las evaluaciones pendientes aún figuran en unavailableMetrics.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Dashboard recuperado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Se requiere rol docente y permiso de lectura")
@@ -76,5 +80,12 @@ public class MyMentorController {
                 item.projectId(), item.projectName(), item.overdueStages())).toList();
         return ResponseEntity.ok(ApiResponse.ok(new MentorDashboardResponse(result.activeProjects(), upcoming, alerts,
                 result.upcomingSessions(), result.pendingEvaluations(), result.unavailableMetrics())));
+    }
+
+    @GetMapping("/alerts")
+    @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ')")
+    @Operation(summary = "Ver mis alertas de seguimiento", description = "Lista solo proyectos donde el docente es mentor activo. Prioriza hitos vencidos, ausencia de avances durante siete días y ausencia de feedback propio durante catorce días. Ordena por gravedad y días transcurridos.")
+    public ResponseEntity<ApiResponse<List<MentorAlertResponse>>> alerts(@AuthenticationPrincipal AuthenticatedUser actor) {
+        return ResponseEntity.ok(ApiResponse.ok(alerts.get(actor.id()).stream().map(MentorAlertResponse::from).toList()));
     }
 }
