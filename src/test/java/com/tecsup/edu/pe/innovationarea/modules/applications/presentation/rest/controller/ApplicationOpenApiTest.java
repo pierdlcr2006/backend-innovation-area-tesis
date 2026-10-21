@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -112,6 +114,24 @@ class ApplicationOpenApiTest {
                 .andExpect(jsonPath("$.data.totalElements").value(1));
 
         mockMvc.perform(get("/v1/applications/referrals/me").with(authentication(authenticationToken())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void oldTeacherTokenCannotReviewInstitutionalApplications() throws Exception {
+        var teacher = new AuthenticatedUser(USER_ID, "docente@tecsup.edu.pe", "old-session",
+                Set.of("TEACHER"), Set.of("APPLICATION_REVIEW", "APPLICATION_ACCEPT"));
+        var token = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                teacher, null, teacher.getAuthorities());
+        UUID applicationId = UUID.randomUUID();
+
+        mockMvc.perform(get("/v1/applications").with(authentication(token)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/v1/applications/{applicationId}", applicationId).with(authentication(token)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/v1/applications/{applicationId}/review", applicationId)
+                        .with(authentication(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":\"UNDER_REVIEW\"}"))
                 .andExpect(status().isForbidden());
     }
 

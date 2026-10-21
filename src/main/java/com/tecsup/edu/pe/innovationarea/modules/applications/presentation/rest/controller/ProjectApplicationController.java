@@ -93,7 +93,7 @@ public class ProjectApplicationController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('APPLICATION_REVIEW')")
+    @PreAuthorize("hasAuthority('APPLICATION_REVIEW') and !hasRole('TEACHER')")
     @Operation(summary = "Listar y filtrar postulaciones para revision",
             description = "Devuelve una pagina con nombres del evento, edicion, convocatoria o reto, postulante, conteos y estado. Combina libremente texto, estado, modalidad, edicion, convocatoria, reto, sede y linea de innovacion.")
     public ResponseEntity<ApiResponse<PageResponse<ProjectApplicationSummaryResponse>>> search(
@@ -228,7 +228,7 @@ public class ProjectApplicationController {
     }
 
     @GetMapping("/{applicationId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('APPLICATION_REVIEW')")
+    @PreAuthorize("hasAuthority('APPLICATION_REVIEW') and !hasRole('TEACHER')")
     @Operation(summary = "Ver detalle de una postulacion para evaluacion",
             description = "Muestra propuesta, integrantes, documentos y todas las decisiones de revision, incluidas observaciones y reenvios.")
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> get(@PathVariable UUID applicationId) {
@@ -255,7 +255,7 @@ public class ProjectApplicationController {
     }
 
     @PostMapping("/{applicationId:[0-9a-fA-F\\-]{36}}/review")
-    @PreAuthorize("hasAuthority('APPLICATION_REVIEW') and (#request.decision == null or ((#request.decision.toUpperCase() != 'ACCEPTED' or hasAuthority('APPLICATION_ACCEPT')) and (#request.decision.toUpperCase() != 'REJECTED' or hasAuthority('APPLICATION_REJECT'))))")
+    @PreAuthorize("hasAuthority('APPLICATION_REVIEW') and !hasRole('TEACHER') and (#request.decision == null or ((#request.decision.toUpperCase() != 'ACCEPTED' or hasAuthority('APPLICATION_ACCEPT')) and (#request.decision.toUpperCase() != 'REJECTED' or hasAuthority('APPLICATION_REJECT'))))")
     @Operation(summary = "Cambiar estado u observar una postulacion",
             description = "Registra la decision en el historial de revision y notifica al postulante tras confirmar la transaccion. OBSERVED exige un comentario y permite corregir y reenviar; los demas estados siguen el flujo de evaluacion.")
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> review(@PathVariable UUID applicationId,

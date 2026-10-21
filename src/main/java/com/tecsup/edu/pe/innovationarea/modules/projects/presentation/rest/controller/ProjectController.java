@@ -88,7 +88,7 @@ public class ProjectController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PROJECT_CREATE')")
+    @PreAuthorize("hasAuthority('PROJECT_CREATE') and !hasRole('TEACHER')")
     @Operation(summary = "Crear proyecto", description = "Crea un proyecto en estado DRAFT y registra al usuario autenticado como propietario. La línea de innovación y la sede deben existir.")
     public ResponseEntity<ApiResponse<ProjectResponse>> create(@Valid @RequestBody CreateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = createProjectUseCase.create(ProjectRestMapper.toCommand(request, actor.id()));
@@ -104,7 +104,7 @@ public class ProjectController {
     }
 
     @PutMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and @projectAccess.canEdit(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Modificar proyecto", description = "Actualiza los datos generales de un proyecto propio o bajo coordinación. No permite dejar hitos existentes fuera de las nuevas fechas.")
     public ResponseEntity<ApiResponse<ProjectResponse>> update(@PathVariable UUID projectId, @Valid @RequestBody UpdateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateProjectUseCase.update(ProjectRestMapper.toCommand(projectId, request, actor.id()));

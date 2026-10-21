@@ -95,6 +95,16 @@ class ProjectAccessTest {
         assertThat(access.canCompleteStage(project.id().value(), mentor)).isFalse();
     }
 
+    @Test
+    void staleProjectUpdatePermissionDoesNotLetTeacherOwnerCompleteWithoutMentorship() {
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        var user = new AuthenticatedUser(ownerId, "teacher@example.com", "old-session", Set.of("TEACHER"),
+                Set.of("PROJECT_UPDATE"));
+        Authentication token = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+
+        assertThat(access.canCompleteStage(project.id().value(), token)).isFalse();
+    }
+
     private Authentication teacher(UUID id) {
         AuthenticatedUser user = new AuthenticatedUser(id, "teacher@example.com", "session", Set.of("TEACHER"),
                 Set.of("PROJECT_READ", "PROJECT_STAGE_COMPLETE"));

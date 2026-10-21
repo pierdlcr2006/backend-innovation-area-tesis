@@ -81,6 +81,9 @@ public class ProjectAccess {
     }
 
     public boolean canCompleteStage(UUID projectId, Authentication authentication) {
+        if (isTeacher(authentication) && !isCoordinator(authentication)) {
+            return hasPermission(authentication, "PROJECT_STAGE_COMPLETE") && isMentor(projectId, authentication);
+        }
         return (hasPermission(authentication, "PROJECT_UPDATE") && canEdit(projectId, authentication))
                 || (hasPermission(authentication, "PROJECT_STAGE_COMPLETE") && isMentor(projectId, authentication));
     }
