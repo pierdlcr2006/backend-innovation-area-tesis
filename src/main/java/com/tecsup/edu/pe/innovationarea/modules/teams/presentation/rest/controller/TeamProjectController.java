@@ -42,8 +42,9 @@ public class TeamProjectController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "Listar proyectos vinculados al equipo")
+    @PreAuthorize("hasAuthority('TEAM_READ') and @teamTeacherAccess.canViewTeam(#teamId, authentication)")
+    @Operation(summary = "Listar proyectos vinculados al equipo",
+            description = "Devuelve los proyectos asociados al equipo. El docente debe ser integrante activo del equipo o mentor activo de un proyecto vinculado.")
     public ResponseEntity<ApiResponse<List<TeamProjectResponse>>> list(@PathVariable UUID teamId) {
         var projects = getTeamUseCase.getById(teamId).projects().stream().map(TeamRestMapper::toResponse).toList();
         return ResponseEntity.ok(ApiResponse.ok(projects));

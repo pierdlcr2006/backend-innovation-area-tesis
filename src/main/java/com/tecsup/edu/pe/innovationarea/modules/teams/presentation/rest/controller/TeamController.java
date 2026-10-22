@@ -52,9 +52,9 @@ public class TeamController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('TEAM_READ')")
+    @PreAuthorize("hasAuthority('TEAM_READ') and @teamTeacherAccess.canSearch(#projectId, #memberId, authentication)")
     @Operation(summary = "Buscar equipos",
-            description = "Devuelve equipos paginados y filtrables por texto, sede, estado, integrante, proyecto y etiqueta.")
+            description = "Devuelve equipos paginados y filtrables por texto, sede, estado, integrante, proyecto y etiqueta. El docente solo puede buscar sus propios equipos (memberId igual a su usuario) o los vinculados a un proyecto donde sea mentor activo (projectId obligatorio).")
     public ResponseEntity<ApiResponse<PageResponse<TeamSummaryResponse>>> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String campusCode,
@@ -80,9 +80,9 @@ public class TeamController {
     }
 
     @GetMapping("/{teamId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('TEAM_READ')")
+    @PreAuthorize("hasAuthority('TEAM_READ') and @teamTeacherAccess.canViewTeam(#teamId, authentication)")
     @Operation(summary = "Ver detalle de equipo",
-            description = "Devuelve datos del equipo, integrantes y proyectos vinculados. Las invitaciones de terceros solo son visibles para propietarios y copropietarios; cada invitado ve únicamente la suya.")
+            description = "Devuelve datos del equipo, integrantes y proyectos vinculados. Un docente puede consultar un equipo del que sea integrante activo o mentor activo de un proyecto vinculado. Las invitaciones de terceros solo son visibles para propietarios y copropietarios; cada invitado ve únicamente la suya.")
     public ResponseEntity<ApiResponse<TeamResponse>> getById(@PathVariable UUID teamId,
                                                               @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = getTeamUseCase.getById(teamId);

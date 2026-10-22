@@ -5,6 +5,7 @@ import com.tecsup.edu.pe.innovationarea.modules.teams.application.dto.result.Pag
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.in.ListTeamActivityUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.TeamActivityQueryPort;
 import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.TeamRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.teams.application.port.out.TeamProjectMentorLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.teams.domain.exception.TeamNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.teams.domain.model.Team;
 import com.tecsup.edu.pe.innovationarea.modules.teams.domain.model.TeamParticipationType;
@@ -22,10 +23,13 @@ public class ListTeamActivityService implements ListTeamActivityUseCase {
 
     private final TeamRepositoryPort teamRepository;
     private final TeamActivityQueryPort activityQueryPort;
+    private final TeamProjectMentorLookupPort mentors;
 
-    public ListTeamActivityService(TeamRepositoryPort teamRepository, TeamActivityQueryPort activityQueryPort) {
+    public ListTeamActivityService(TeamRepositoryPort teamRepository, TeamActivityQueryPort activityQueryPort,
+                                   TeamProjectMentorLookupPort mentors) {
         this.teamRepository = teamRepository;
         this.activityQueryPort = activityQueryPort;
+        this.mentors = mentors;
     }
 
     @Override
@@ -59,7 +63,10 @@ public class ListTeamActivityService implements ListTeamActivityUseCase {
     private void ensureVisible(Team team,
                                UUID actorId, boolean canReadAll) {
         UserId viewerId = new UserId(actorId);
-        if (!canReadAll && team.members().stream().noneMatch(member -> member.userId().equals(viewerId))) {
+        boolean linkedMentor = !team.deleted() && team.projects().stream().anyMatch(project -> project.active()
+                && mentors.isActiveMentor(project.projectId().value(), actorId));
+        if (!canReadAll && !linkedMentor
+                && team.members().stream().noneMatch(member -> member.userId().equals(viewerId))) {
             throw new AccessDeniedException("El historial del equipo solo es visible para sus integrantes");
         }
     }

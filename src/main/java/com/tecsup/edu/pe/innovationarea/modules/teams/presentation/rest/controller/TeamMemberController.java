@@ -46,8 +46,9 @@ public class TeamMemberController {
     }
 
     @GetMapping("/members")
-    @PreAuthorize("hasAuthority('TEAM_READ')")
-    @Operation(summary = "Listar integrantes del equipo")
+    @PreAuthorize("hasAuthority('TEAM_READ') and @teamTeacherAccess.canViewTeam(#teamId, authentication)")
+    @Operation(summary = "Listar integrantes del equipo",
+            description = "Devuelve los integrantes del equipo. El docente debe ser integrante activo del equipo o mentor activo de un proyecto vinculado.")
     public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> list(@PathVariable UUID teamId) {
         var members = listTeamMembersUseCase.list(teamId).stream()
                 .map(TeamRestMapper::toResponse)
