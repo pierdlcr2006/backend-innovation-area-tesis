@@ -134,10 +134,11 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 ? "app.origin_type = 'TEACHER_REFERRAL' AND app.teacher_referrer_user_id = :ownerUserId"
                 : "app.applicant_user_id = :ownerUserId";
         String statusFilter = status == null ? "" : " AND app.status = :status";
+        String ownerWhere = " WHERE " + ownerFilter + statusFilter + System.lineSeparator();
         Long total = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                   FROM applications.project_applications app
-                 WHERE """ + ownerFilter + statusFilter, params, Long.class);
+                """ + ownerWhere, params, Long.class);
         List<ProjectApplicationSummaryResult> content = jdbcTemplate.query("""
                 SELECT app.id, app.title, app.origin_type, app.status,
                        event.name AS event_name, edition.name AS edition_name,
@@ -165,7 +166,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                          FROM applications.application_documents
                      GROUP BY application_id
                        ) document_counts ON document_counts.application_id = app.id
-                 WHERE """ + ownerFilter + statusFilter + """
+                """ + ownerWhere + """
               ORDER BY COALESCE(app.submitted_at, app.created_at) DESC, app.created_at DESC
                  LIMIT :limit OFFSET :offset
                 """, params, (rs, rowNum) -> toSummary(rs));
