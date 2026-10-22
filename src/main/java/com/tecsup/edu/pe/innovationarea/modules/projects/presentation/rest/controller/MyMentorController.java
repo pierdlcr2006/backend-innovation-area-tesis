@@ -67,7 +67,7 @@ public class MyMentorController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Ver mi dashboard de mentoría", description = "Agrega proyectos activos, próximos hitos en siete días, alertas por hitos vencidos y sesiones programadas durante siete días. Las evaluaciones pendientes aún figuran en unavailableMetrics.")
+    @Operation(summary = "Ver mi dashboard de mentoría", description = "Agrega proyectos activos, próximos hitos en siete días, alertas por hitos vencidos, sesiones programadas durante siete días y entregables SUBMITTED pendientes de evaluar.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Dashboard recuperado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Se requiere rol docente y permiso de lectura")

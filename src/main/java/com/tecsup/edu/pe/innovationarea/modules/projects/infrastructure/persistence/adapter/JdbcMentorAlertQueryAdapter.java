@@ -23,7 +23,7 @@ public class JdbcMentorAlertQueryAdapter implements MentorAlertQueryPort {
                        COALESCE((SELECT MAX(e.occurred_at) FROM projects.project_timeline_events e
                                  WHERE e.project_id = p.id AND e.type IN
                                    ('PROJECT_CREATED', 'PROJECT_UPDATED', 'STAGE_ADDED', 'STAGE_COMPLETED',
-                                    'DOCUMENT_UPLOADED', 'KPI_RECORDED')), p.created_at) AS last_progress_at,
+                                    'DOCUMENT_UPLOADED', 'DELIVERABLE_SUBMITTED', 'KPI_RECORDED')), p.created_at) AS last_progress_at,
                        (SELECT MIN(s.end_date) FROM projects.project_stages s
                          WHERE s.project_id = p.id AND s.completed = FALSE
                            AND s.end_date < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date) AS oldest_overdue,
