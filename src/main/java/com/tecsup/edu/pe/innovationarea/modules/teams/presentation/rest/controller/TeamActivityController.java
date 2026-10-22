@@ -36,7 +36,7 @@ public class TeamActivityController {
     @GetMapping("/activity")
     @PreAuthorize("hasAnyAuthority('TEAM_READ','TEAM_ACTIVITY_READ')")
     @Operation(summary = "Listar actividad del equipo",
-            description = "Devuelve acciones del equipo con actor, usuario afectado, tipo y fecha; para paginar usa /timeline. Disponible para integrantes historicos y administradores.")
+            description = "Devuelve acciones del equipo con actor, usuario afectado, tipo y fecha; para paginar usa /timeline. Disponible para integrantes historicos, mentores activos de proyectos vinculados y administradores.")
     public ResponseEntity<ApiResponse<List<TeamActivityResponse>>> activity(@PathVariable UUID teamId,
                                                                              @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = listTeamActivityUseCase.listActivity(teamId, actor.id(), canReadAll(actor)).stream()
@@ -48,7 +48,7 @@ public class TeamActivityController {
     @GetMapping("/timeline")
     @PreAuthorize("hasAnyAuthority('TEAM_READ','TEAM_ACTIVITY_READ')")
     @Operation(summary = "Ver linea de tiempo del equipo",
-            description = "Lista eventos ordenados del mas reciente al mas antiguo. Permite filtrar por tipo y paginar; incluye actor y usuario afectado. Disponible para integrantes historicos y administradores, incluso si el equipo fue archivado.")
+            description = "Lista eventos ordenados del mas reciente al mas antiguo. Permite filtrar por tipo y paginar; incluye actor y usuario afectado. Disponible para integrantes historicos, mentores activos de proyectos vinculados y administradores; los integrantes historicos pueden consultar equipos archivados.")
     public ResponseEntity<ApiResponse<PageResponse<TeamActivityResponse>>> timeline(
             @PathVariable UUID teamId,
             @RequestParam(required = false) String type,
