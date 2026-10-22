@@ -1,8 +1,10 @@
 package com.tecsup.edu.pe.innovationarea.modules.reports.application.usecase;
 
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetReportUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetMentorLoadReportUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.out.ReportScheduleRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportBucket;
+import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.MentorLoadReport;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportData;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFilter;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFormat;
@@ -65,11 +67,32 @@ class ReportScheduleServicesTest {
                 List.of(new ReportBucket("SUBMITTED", 4)), filter));
         EmailSenderPort email = mock(EmailSenderPort.class);
 
-        new RunDueReportsService(repository, reports, email, clock).runDue();
+        new RunDueReportsService(repository, reports, mock(com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetMentorLoadReportUseCase.class), email, clock).runDue();
 
         ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(email).send(sent.capture());
         assertThat(sent.getValue().to()).isEqualTo("coord@tecsup.edu.pe");
         assertThat(sent.getValue().textBody()).contains("Total de postulaciones: 4", "status=SUBMITTED");
+    }
+
+    @Test
+    void scheduledMentorReportUsesItsCreatorAsQueryScope() {
+        UUID teacherId = UUID.randomUUID();
+        ReportFilter filter = new ReportFilter(null, null, null, null);
+        ReportSchedule schedule = new ReportSchedule(UUID.randomUUID(), ReportType.MENTOR_LOAD, filter,
+                ReportFormat.PDF, "0 0 8 * * MON", "America/Lima", "mentor@tecsup.edu.pe", teacherId,
+                true, now.minusSeconds(60), null, null, now.minusSeconds(3600));
+        when(repository.findDue(now, 20)).thenReturn(List.of(schedule));
+        when(repository.claim(any(), any(), any(), any())).thenReturn(true);
+        GetMentorLoadReportUseCase mentorReports = mock(GetMentorLoadReportUseCase.class);
+        when(mentorReports.get(teacherId, filter)).thenReturn(new MentorLoadReport(teacherId, null, null, 2, 3, 4, 5));
+        EmailSenderPort email = mock(EmailSenderPort.class);
+
+        new RunDueReportsService(repository, mock(GetReportUseCase.class), mentorReports, email, clock).runDue();
+
+        verify(mentorReports).get(teacherId, filter);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
+        verify(email).send(sent.capture());
+        assertThat(sent.getValue().textBody()).contains("MENTOR_LOAD/export", "Total de actividades: 14");
     }
 }

@@ -53,6 +53,9 @@ public class ReportController {
         var cards = new ArrayList<ReportResponse>();
         var unavailable = new ArrayList<String>();
         for (ReportType type : ReportType.values()) {
+            if (type == ReportType.MENTOR_LOAD) {
+                continue;
+            }
             try {
                 cards.add(ReportResponse.from(reports.get(type, filter)));
             } catch (DataAccessException exception) {

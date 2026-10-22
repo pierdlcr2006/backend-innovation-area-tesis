@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateReportScheduleRequest(
-        @Schema(description = "APPLICATIONS, PARTICIPATION, CALLS o AI_AGENT.", example = "APPLICATIONS")
+        @Schema(description = "APPLICATIONS, PARTICIPATION, CALLS o AI_AGENT para reportes institucionales; MENTOR_LOAD solo para docentes y con alcance propio.", example = "MENTOR_LOAD")
         @NotBlank String type,
         @Schema(description = "PDF o XLSX.", example = "PDF")
         @NotBlank String format,

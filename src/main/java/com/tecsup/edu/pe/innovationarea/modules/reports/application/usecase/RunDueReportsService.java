@@ -1,9 +1,11 @@
 package com.tecsup.edu.pe.innovationarea.modules.reports.application.usecase;
 
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetReportUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetMentorLoadReportUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.RunDueReportsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.out.ReportScheduleRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportSchedule;
+import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportType;
 import com.tecsup.edu.pe.innovationarea.shared.mail.EmailMessage;
 import com.tecsup.edu.pe.innovationarea.shared.mail.EmailSenderPort;
 import org.slf4j.Logger;
@@ -24,13 +26,15 @@ public class RunDueReportsService implements RunDueReportsUseCase {
 
     private final ReportScheduleRepositoryPort schedules;
     private final GetReportUseCase reports;
+    private final GetMentorLoadReportUseCase mentorReports;
     private final EmailSenderPort email;
     private final Clock clock;
 
     public RunDueReportsService(ReportScheduleRepositoryPort schedules, GetReportUseCase reports,
-                                EmailSenderPort email, Clock clock) {
+                                GetMentorLoadReportUseCase mentorReports, EmailSenderPort email, Clock clock) {
         this.schedules = schedules;
         this.reports = reports;
+        this.mentorReports = mentorReports;
         this.email = email;
         this.clock = clock;
     }
@@ -45,7 +49,9 @@ public class RunDueReportsService implements RunDueReportsUseCase {
                 if (next == null || !schedules.claim(schedule.id(), schedule.nextRunAt(), next.toInstant(), now)) {
                     continue;
                 }
-                var data = reports.get(schedule.type(), schedule.filter());
+                var data = schedule.type() == ReportType.MENTOR_LOAD
+                        ? mentorReports.get(schedule.createdBy(), schedule.filter()).asReportData()
+                        : reports.get(schedule.type(), schedule.filter());
                 var body = new StringBuilder("Reporte programado: ").append(data.title()).append("\n")
                         .append("Total de ").append(data.metric()).append(": ").append(data.total()).append("\n");
                 data.buckets().forEach(bucket -> body.append(bucket.label()).append(": ")
