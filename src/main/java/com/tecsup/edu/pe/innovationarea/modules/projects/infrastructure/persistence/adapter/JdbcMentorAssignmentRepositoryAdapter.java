@@ -53,6 +53,12 @@ public class JdbcMentorAssignmentRepositoryAdapter implements MentorAssignmentRe
                 projectId, exceptAssignmentId);
     }
 
+    @Override
+    public void supersedeOpen(UUID projectId) {
+        jdbc.update("UPDATE projects.mentor_assignments SET status = 'SUPERSEDED', responded_at = CURRENT_TIMESTAMP "
+                + "WHERE project_id = ? AND status IN ('PENDING', 'ACCEPTED')", projectId);
+    }
+
     private MentorAssignment map(ResultSet rs, int row) throws SQLException {
         Timestamp responded = rs.getTimestamp("responded_at");
         return new MentorAssignment(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"),

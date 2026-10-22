@@ -140,7 +140,7 @@ public class TeamInvitationController {
 
     @PostMapping("/invitations/{invitationId:[0-9a-fA-F\\-]{36}}/accept")
     @PreAuthorize("hasAuthority('TEAM_INVITATION_RESPOND')")
-    @Operation(summary = "Aceptar invitación al equipo", description = "El usuario invitado acepta usando el identificador recibido como referenceId en la notificación TEAM_INVITATION.")
+    @Operation(summary = "Aceptar invitación al equipo", description = "El usuario invitado acepta usando el identificador recibido como referenceId en la notificación TEAM_INVITATION. Si el rol es MENTOR, también queda como mentor activo del único proyecto activo vinculado al equipo; la operación completa se revierte si el proyecto o el docente no son válidos.")
     public ResponseEntity<ApiResponse<TeamResponse>> accept(@PathVariable UUID invitationId, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = acceptTeamInvitationUseCase.accept(TeamRestMapper.toRespondCommand(invitationId, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result, actor.id())));
