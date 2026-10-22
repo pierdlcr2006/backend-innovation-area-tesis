@@ -4,8 +4,11 @@ import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.pri
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.dto.ExportedReport;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.ExportReportUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetReportUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetMentorLoadReportUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.out.ReportExportPort;
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.ManageReportSchedulesUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportBucket;
+import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.MentorLoadReport;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportData;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFilter;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFormat;
@@ -54,6 +57,12 @@ class ReportOpenApiTest {
     @MockitoBean
     private ManageReportSchedulesUseCase schedules;
 
+    @MockitoBean
+    private GetMentorLoadReportUseCase mentorReports;
+
+    @MockitoBean
+    private ReportExportPort reportExport;
+
     @Test
     void documentsReportsChartsExportsAndSchedulingInSpanish() throws Exception {
         mockMvc.perform(get("/v3/api-docs/reports-indicators"))
@@ -67,7 +76,9 @@ class ReportOpenApiTest {
                 .andExpect(jsonPath("$.paths['/v1/reports/{type}/export'].get.summary")
                         .value("Exportar reporte"))
                 .andExpect(jsonPath("$.paths['/v1/reports/schedules'].post.summary")
-                        .value("Programar reporte"));
+                        .value("Programar reporte"))
+                .andExpect(jsonPath("$.paths['/v1/reports/MENTOR_LOAD'].get.summary")
+                        .value("Consultar mi carga y actividad como mentor"));
     }
 
     @Test
@@ -123,6 +134,54 @@ class ReportOpenApiTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.email").value("coord@tecsup.edu.pe"));
+    }
+
+    @Test
+    void mentorReportIsOwnOnlyAndExportsFourMetrics() throws Exception {
+        UUID teacherId = UUID.randomUUID();
+        var teacher = new AuthenticatedUser(teacherId, "mentor@tecsup.edu.pe", "session",
+                Set.of("TEACHER"), Set.of("REPORT_READ_OWN"));
+        var token = new UsernamePasswordAuthenticationToken(teacher, null, teacher.getAuthorities());
+        when(mentorReports.get(eq(teacherId), any())).thenReturn(
+                new MentorLoadReport(teacherId, null, null, 2, 3, 4, 5));
+        when(reportExport.export(any(), eq(ReportFormat.PDF)))
+                .thenReturn(new ExportedReport(new byte[]{1, 2}, "reporte-mentor_load.pdf", "application/pdf"));
+
+        mockMvc.perform(get("/v1/reports/MENTOR_LOAD").with(authentication(auth(Set.of("REPORT_READ")))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/v1/reports/MENTOR_LOAD").with(authentication(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mentorId").value(teacherId.toString()))
+                .andExpect(jsonPath("$.data.assignedProjects").value(2))
+                .andExpect(jsonPath("$.data.evaluations").value(5));
+        mockMvc.perform(get("/v1/reports/MENTOR_LOAD/export").with(authentication(token)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"reporte-mentor_load.pdf\""));
+    }
+
+    @Test
+    void teacherCanScheduleOwnReportButNotInstitutionalReport() throws Exception {
+        UUID teacherId = UUID.randomUUID();
+        var teacher = new AuthenticatedUser(teacherId, "mentor@tecsup.edu.pe", "session",
+                Set.of("TEACHER"), Set.of("REPORT_READ_OWN"));
+        var token = new UsernamePasswordAuthenticationToken(teacher, null, teacher.getAuthorities());
+        var schedule = new ReportSchedule(UUID.randomUUID(), ReportType.MENTOR_LOAD,
+                new ReportFilter(null, null, null, null), ReportFormat.PDF, "0 0 8 * * MON", "America/Lima",
+                teacher.email(), teacherId, true, Instant.parse("2026-10-22T13:00:00Z"), null, null,
+                Instant.parse("2026-10-21T10:00:00Z"));
+        when(schedules.create(eq(ReportType.MENTOR_LOAD), any(), eq(ReportFormat.PDF), any(), any(),
+                eq(teacher.email()), eq(teacherId))).thenReturn(schedule);
+
+        mockMvc.perform(post("/v1/reports/schedules").with(authentication(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"type":"MENTOR_LOAD","format":"PDF","cron":"0 0 8 * * MON","timeZone":"America/Lima"}
+                                """))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/v1/reports/schedules").with(authentication(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"type":"APPLICATIONS","format":"PDF","cron":"0 0 8 * * MON","timeZone":"America/Lima"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     private UsernamePasswordAuthenticationToken auth(Set<String> permissions) {

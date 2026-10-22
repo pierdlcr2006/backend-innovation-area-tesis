@@ -8,7 +8,8 @@ public enum ReportType {
     APPLICATIONS("Postulaciones", "postulaciones"),
     PARTICIPATION("Participación", "participantes"),
     CALLS("Convocatorias", "convocatorias"),
-    AI_AGENT("Agente IA", "mensajes");
+    AI_AGENT("Agente IA", "mensajes"),
+    MENTOR_LOAD("Carga y actividad del mentor", "actividades");
 
     private final String title;
     private final String metric;
@@ -30,7 +31,7 @@ public enum ReportType {
         try {
             return valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (NullPointerException | IllegalArgumentException exception) {
-            throw new BusinessException("REPORT_TYPE_INVALID", "Tipo de reporte inválido: use APPLICATIONS, PARTICIPATION, CALLS o AI_AGENT");
+            throw new BusinessException("REPORT_TYPE_INVALID", "Tipo de reporte inválido: use APPLICATIONS, PARTICIPATION, CALLS, AI_AGENT o MENTOR_LOAD");
         }
     }
 }

@@ -27,6 +27,7 @@ public class JdbcReportQueryAdapter implements ReportQueryPort {
             case APPLICATIONS, CALLS -> "status";
             case PARTICIPATION -> "campus_code";
             case AI_AGENT -> "role";
+            case MENTOR_LOAD -> throw new IllegalArgumentException("El reporte de mentor requiere identidad autenticada");
         };
         String count = type == ReportType.PARTICIPATION ? "COUNT(DISTINCT m.user_id)" : "COUNT(*)";
         String from = switch (type) {
@@ -34,6 +35,7 @@ public class JdbcReportQueryAdapter implements ReportQueryPort {
             case PARTICIPATION -> "applications.project_applications a JOIN applications.application_members m ON m.application_id = a.id";
             case CALLS -> "events.calls_for_applications a";
             case AI_AGENT -> "intelligence.chat_messages a JOIN intelligence.chat_sessions s ON s.id = a.session_id JOIN auth.users u ON u.id = s.user_id";
+            case MENTOR_LOAD -> throw new IllegalArgumentException("El reporte de mentor requiere identidad autenticada");
         };
         String expression = type == ReportType.AI_AGENT ? "a.role" : "a." + category;
         StringBuilder sql = new StringBuilder("SELECT " + expression + " AS label, " + count + " AS total FROM " + from + " WHERE 1=1");

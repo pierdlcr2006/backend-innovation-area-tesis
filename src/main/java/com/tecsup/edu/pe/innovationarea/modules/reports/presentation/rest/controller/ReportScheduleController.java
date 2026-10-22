@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,19 +39,27 @@ public class ReportScheduleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('REPORT_SCHEDULE')")
-    @Operation(summary = "Programar reporte", description = "Crea una programación persistente con intervalo mínimo de una hora. Envía un resumen al correo del usuario autenticado en cada ejecución; el archivo se descarga con autenticación desde el endpoint de exportación.")
+    @PreAuthorize("hasAnyAuthority('REPORT_SCHEDULE','REPORT_READ_OWN')")
+    @Operation(summary = "Programar reporte", description = "Crea una programación persistente con intervalo mínimo de una hora. Un docente con REPORT_READ_OWN solo puede programar MENTOR_LOAD para sí mismo; los demás tipos requieren REPORT_SCHEDULE. Envía un resumen al correo del usuario autenticado y permite descargar el archivo desde el endpoint de exportación autenticado.")
     public ResponseEntity<ApiResponse<ReportScheduleResponse>> create(
             @Valid @RequestBody CreateReportScheduleRequest request,
             @AuthenticationPrincipal AuthenticatedUser actor) {
-        var schedule = schedules.create(ReportType.parse(request.type()),
+        var type = ReportType.parse(request.type());
+        if (type == ReportType.MENTOR_LOAD) {
+            if (!actor.roles().contains("TEACHER") || !actor.permissions().contains("REPORT_READ_OWN")) {
+                throw new AccessDeniedException("El informe de mentor requiere un docente con permiso de lectura propia");
+            }
+        } else if (!actor.permissions().contains("REPORT_SCHEDULE") || actor.roles().contains("TEACHER")) {
+            throw new AccessDeniedException("No se pueden programar reportes institucionales con alcance de docente");
+        }
+        var schedule = schedules.create(type,
                 new ReportFilter(request.from(), request.to(), request.campusCode(), request.status()),
                 ReportFormat.parse(request.format()), request.cron(), request.timeZone(), actor.email(), actor.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(ReportScheduleResponse.from(schedule)));
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('REPORT_SCHEDULE')")
+    @PreAuthorize("hasAnyAuthority('REPORT_SCHEDULE','REPORT_READ_OWN')")
     @Operation(summary = "Listar mis reportes programados", description = "Muestra únicamente las programaciones creadas por el usuario autenticado, incluso las desactivadas.")
     public ResponseEntity<ApiResponse<List<ReportScheduleResponse>>> list(@AuthenticationPrincipal AuthenticatedUser actor) {
         return ResponseEntity.ok(ApiResponse.ok(schedules.list(actor.id()).stream()
@@ -58,7 +67,7 @@ public class ReportScheduleController {
     }
 
     @DeleteMapping("/{scheduleId:[0-9a-fA-F\\-]{36}}")
-    @PreAuthorize("hasAuthority('REPORT_SCHEDULE')")
+    @PreAuthorize("hasAnyAuthority('REPORT_SCHEDULE','REPORT_READ_OWN')")
     @Operation(summary = "Desactivar reporte programado", description = "Detiene las siguientes ejecuciones de una programación propia; conserva el historial de ejecución.")
     public ResponseEntity<ApiResponse<Void>> deactivate(@PathVariable UUID scheduleId,
             @AuthenticationPrincipal AuthenticatedUser actor) {
