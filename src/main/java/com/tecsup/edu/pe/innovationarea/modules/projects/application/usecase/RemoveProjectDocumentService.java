@@ -9,11 +9,13 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStoragePort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectEventPublisherPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDeliverableRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectDocument;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.DocumentId;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.valueobject.UserId;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -30,14 +32,18 @@ public class RemoveProjectDocumentService implements RemoveProjectDocumentUseCas
     private static final Logger log = LoggerFactory.getLogger(RemoveProjectDocumentService.class);
 
     private final ProjectRepositoryPort projectRepository;
+    private final ProjectDeliverableRepositoryPort deliverables;
     private final ProjectDocumentStoragePort documentStorage;
     private final UserLookupPort userLookup;
     private final ProjectAuditPort projectAudit;
     private final ProjectEventPublisherPort eventPublisher;
     private final Clock clock;
 
-    public RemoveProjectDocumentService(ProjectRepositoryPort projectRepository, ProjectDocumentStoragePort documentStorage, UserLookupPort userLookup, ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher, Clock clock) {
+    public RemoveProjectDocumentService(ProjectRepositoryPort projectRepository, ProjectDeliverableRepositoryPort deliverables,
+                                        ProjectDocumentStoragePort documentStorage, UserLookupPort userLookup,
+                                        ProjectAuditPort projectAudit, ProjectEventPublisherPort eventPublisher, Clock clock) {
         this.projectRepository = projectRepository;
+        this.deliverables = deliverables;
         this.documentStorage = documentStorage;
         this.userLookup = userLookup;
         this.projectAudit = projectAudit;
@@ -49,8 +55,14 @@ public class RemoveProjectDocumentService implements RemoveProjectDocumentUseCas
     @Transactional
     public ProjectResult removeDocument(RemoveProjectDocumentCommand command) {
         ProjectUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
+        deliverables.lockProject(command.projectId());
         var project = projectRepository.findById(command.projectId())
                 .orElseThrow(() -> new ProjectNotFoundException(command.projectId()));
+        if (project.documents().stream().anyMatch(document -> document.id().value().equals(command.documentId()))
+                && deliverables.documentInUse(command.documentId())) {
+            throw new BusinessException("DELIVERABLE_DOCUMENT_IN_USE",
+                    "No se puede eliminar un documento vinculado a un entregable");
+        }
         var removedDocument = project.removeDocument(new DocumentId(command.documentId()), new UserId(command.actorId()), clock.instant());
         var saved = projectRepository.save(project);
         registerDocumentStorageCleanup(saved.id().value(), removedDocument);

@@ -10,6 +10,11 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Get
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.SearchProjectsUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.CompleteProjectStageUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.ManageDeliverablesUseCase;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.DeliverableView;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.DeliverableEvaluation;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectDeliverable;
+import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectRubric;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.mapper.ProjectApplicationMapper;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.Project;
@@ -61,6 +66,7 @@ class TeacherMentorApiTest {
     @MockitoBean private ProjectRepositoryPort projectRepository;
     @MockitoBean private CompleteProjectStageUseCase completeStage;
     @MockitoBean private RespondMentorAssignmentUseCase mentorAssignments;
+    @MockitoBean private ManageDeliverablesUseCase deliverables;
 
     @Test
     void teacherCanListAndAnswerOwnMentorInvitationButStudentCannot() throws Exception {
@@ -83,7 +89,7 @@ class TeacherMentorApiTest {
     }
 
     @Test
-    void teacherGetsOwnOverviewAndDashboardWithExplicitMissingMetrics() throws Exception {
+    void teacherGetsOwnOverviewAndDashboardMetrics() throws Exception {
         UUID teacher = UUID.randomUUID();
         UUID project = UUID.randomUUID();
         when(mentorProjects.get(teacher)).thenReturn(List.of(new MentorProjectOverviewResult(project, "Proyecto",
@@ -91,8 +97,8 @@ class TeacherMentorApiTest {
                 Instant.now(), UUID.randomUUID(), "Equipo A", Instant.now())));
         when(mentorDashboard.get(teacher)).thenReturn(new MentorDashboardResult(1,
                 List.of(new MentorDashboardResult.UpcomingDelivery(project, "Proyecto", LocalDate.now().plusDays(2), 1)),
-                List.of(new MentorDashboardResult.OverdueAlert(project, "Proyecto", 1)), null, null,
-                List.of("upcomingSessions", "pendingEvaluations")));
+                List.of(new MentorDashboardResult.OverdueAlert(project, "Proyecto", 1)), 2, 3,
+                List.of()));
 
         mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(teacher, "TEACHER"))))
                 .andExpect(status().isOk())
@@ -101,7 +107,8 @@ class TeacherMentorApiTest {
         mockMvc.perform(get("/v1/mentors/me/dashboard").with(authentication(auth(teacher, "TEACHER"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.activeProjects").value(1))
-                .andExpect(jsonPath("$.data.unavailableMetrics[0]").value("upcomingSessions"));
+                .andExpect(jsonPath("$.data.upcomingSessions").value(2))
+                .andExpect(jsonPath("$.data.pendingEvaluations").value(3));
         mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(UUID.randomUUID(), "STUDENT"))))
                 .andExpect(status().isForbidden());
     }
@@ -147,7 +154,11 @@ class TeacherMentorApiTest {
                 .andExpect(jsonPath("$.paths['/v1/mentors/me/projects'].get.summary")
                         .value("Ver mis proyectos como mentor"))
                 .andExpect(jsonPath("$.paths['/v1/mentors/me/dashboard'].get.summary")
-                        .value("Ver mi dashboard de mentoría"));
+                        .value("Ver mi dashboard de mentoría"))
+                .andExpect(jsonPath("$.paths['/v1/rubrics/{rubricId}'].get.summary")
+                        .value("Consultar rúbrica"))
+                .andExpect(jsonPath("$.paths['/v1/projects/{projectId}/deliverables'].get.summary")
+                        .value("Listar entregables del proyecto"));
     }
 
     @Test
@@ -167,6 +178,48 @@ class TeacherMentorApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"KPI\",\"name\":\"Avance\",\"value\":\"80\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyParticipantSubmitsAndOnlyActiveMentorEvaluatesDeliverable() throws Exception {
+        UUID owner = UUID.randomUUID(), mentor = UUID.randomUUID(), stage = UUID.randomUUID();
+        UUID document = UUID.randomUUID(), rubric = UUID.randomUUID(), criterion = UUID.randomUUID();
+        Project project = Project.create(ProjectId.newId(), "Proyecto", "Descripción", null,
+                new InnovationLineId(UUID.randomUUID()), ProjectVisibility.INTERNAL, new CampusCode("LIMA"),
+                new CareerCode("SOFTWARE"), null, null, Set.of(), new UserId(owner), Instant.now());
+        project.addMember(new UserId(mentor), ProjectMemberRole.MENTOR, new UserId(owner), Instant.now());
+        UUID projectId = project.id().value();
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(deliverables.submit(projectId, stage, document, owner)).thenReturn(new DeliverableView(stage,
+                projectId, "Hito", LocalDate.now(), rubric, ProjectDeliverable.Status.SUBMITTED, 1,
+                document, "evidencia.pdf", "local://evidencia.pdf", owner, Instant.now(), null, null));
+        when(deliverables.evaluate(any())).thenReturn(new DeliverableEvaluation(UUID.randomUUID(), stage,
+                projectId, document, 1, mentor, rubric, java.math.BigDecimal.TEN, "Aprobado",
+                ProjectDeliverable.Status.APPROVED,
+                List.of(new ProjectRubric.Score(criterion, java.math.BigDecimal.TEN, null)), Instant.now()));
+
+        String submission = "{\"documentId\":\"" + document + "\"}";
+        String evaluation = "{\"rubricId\":\"" + rubric + "\",\"decision\":\"APPROVED\","
+                + "\"generalComment\":\"Aprobado\",\"criteria\":[{\"criterionId\":\"" + criterion
+                + "\",\"score\":10}]}";
+        mockMvc.perform(post("/v1/projects/{projectId}/deliverables/{id}/submit", projectId, stage)
+                        .with(authentication(auth(owner, "STUDENT"))).contentType(MediaType.APPLICATION_JSON)
+                        .content(submission))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"));
+        mockMvc.perform(post("/v1/projects/{projectId}/deliverables/{id}/submit", projectId, stage)
+                        .with(authentication(mentorAuth(mentor))).contentType(MediaType.APPLICATION_JSON)
+                        .content(submission))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/v1/projects/{projectId}/deliverables/{id}/evaluations", projectId, stage)
+                        .with(authentication(auth(owner, "STUDENT"))).contentType(MediaType.APPLICATION_JSON)
+                        .content(evaluation))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/v1/projects/{projectId}/deliverables/{id}/evaluations", projectId, stage)
+                        .with(authentication(mentorAuth(mentor))).contentType(MediaType.APPLICATION_JSON)
+                        .content(evaluation))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalScore").value(10));
     }
 
     private UsernamePasswordAuthenticationToken auth(UUID id, String role) {

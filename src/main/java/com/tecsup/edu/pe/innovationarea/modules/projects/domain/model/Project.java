@@ -284,6 +284,27 @@ public class Project {
         addTimeline(ProjectTimelineEventType.STAGE_ADDED, "Project stage added: " + name, actorId, now);
     }
 
+    public void recordDeliverableSubmission(UUID stageId, UserId actorId, Instant now) {
+        ensureNotDeleted();
+        if (stages.stream().noneMatch(stage -> stage.id().equals(stageId))) {
+            throw new ProjectStageNotFoundException(stageId);
+        }
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.DELIVERABLE_SUBMITTED,
+                "Entregable del hito enviado", actorId, now);
+    }
+
+    public void recordDeliverableEvaluation(UUID stageId, UserId actorId, Instant now) {
+        ensureNotDeleted();
+        if (!hasActiveMember(actorId, ProjectMemberRole.MENTOR)
+                || stages.stream().noneMatch(stage -> stage.id().equals(stageId))) {
+            throw new ProjectAccessDeniedException("Solo el mentor activo puede registrar la evaluación del hito");
+        }
+        touch(actorId, now);
+        addTimeline(ProjectTimelineEventType.DELIVERABLE_EVALUATED,
+                "Entregable del hito evaluado por el mentor", actorId, now);
+    }
+
     public void completeStage(UUID stageId, UserId actorId, Instant now) {
         ensureNotDeleted();
         for (int index = 0; index < stages.size(); index++) {

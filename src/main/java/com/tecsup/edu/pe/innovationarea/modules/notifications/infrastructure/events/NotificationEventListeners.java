@@ -7,6 +7,8 @@ import com.tecsup.edu.pe.innovationarea.modules.notifications.domain.model.Notif
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorFeedbackNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.MentorAssignmentNotificationEvent;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.SessionScheduledNotificationEvent;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.DeliverableSubmittedEvent;
+import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.notification.DeliverableEvaluatedEvent;
 import com.tecsup.edu.pe.innovationarea.modules.teams.infrastructure.notification.TeamInvitationNotificationEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,6 +66,22 @@ public class NotificationEventListeners {
                 + (event.rescheduled() ? "se reprogramó" : "se programó") + " para " + event.startsAt() + " (UTC).";
         event.recipientIds().forEach(recipientId -> safely(() -> notifications.create(recipientId,
                 NotificationEventType.SESSION_SCHEDULED, title, body, "MENTOR_SESSION", event.sessionId())));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void deliverableSubmitted(DeliverableSubmittedEvent event) {
+        event.mentorIds().forEach(mentorId -> safely(() -> notifications.create(mentorId,
+                NotificationEventType.DELIVERABLE_SUBMITTED, "Nuevo entregable para evaluar",
+                "El equipo envió un entregable del proyecto '" + event.projectName() + "'.",
+                "DELIVERABLE", event.deliverableId())));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void deliverableEvaluated(DeliverableEvaluatedEvent event) {
+        event.participantIds().forEach(participantId -> safely(() -> notifications.create(participantId,
+                NotificationEventType.PROJECT_FEEDBACK, "Entregable evaluado",
+                "El mentor evaluó un entregable del proyecto '" + event.projectName() + "'.",
+                "DELIVERABLE", event.deliverableId())));
     }
 
     private void safely(Runnable action) {
