@@ -82,6 +82,24 @@ public class ProjectAccess {
                 .orElseGet(java.util.Set::of).contains(actor(authentication).id());
     }
 
+    /** El chat no concede acceso global al coordinador: exige membresía activa de proyecto o equipo. */
+    public boolean canUseMessages(UUID projectId, Authentication authentication) {
+        if (actor(authentication) == null) {
+            return false;
+        }
+        UUID actorId = actor(authentication).id();
+        if (isTeacher(authentication) && !isCoordinator(authentication)) {
+            return isMentor(projectId, authentication);
+        }
+        return projects.findById(projectId)
+                .filter(project -> !project.deleted())
+                .map(project -> project.members().stream()
+                        .anyMatch(member -> member.active() && member.userId().value().equals(actorId))
+                        || java.util.Optional.ofNullable(teamMembers.activeLinkedTeamMemberIds(projectId))
+                        .orElseGet(java.util.Set::of).contains(actorId))
+                .orElse(false);
+    }
+
     /** Los docentes solo consultan proyectos donde mantienen una mentoría activa. */
     public boolean canViewProject(UUID projectId, Authentication authentication) {
         if (actor(authentication) == null) {

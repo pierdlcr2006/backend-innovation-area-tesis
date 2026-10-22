@@ -117,6 +117,24 @@ class ProjectAccessTest {
         assertThat(access.canCompleteStage(project.id().value(), token)).isFalse();
     }
 
+    @Test
+    void messagesRequireActiveMentorOrTeamMembershipWithoutCoordinatorBypass() {
+        UUID mentorId = UUID.randomUUID();
+        UUID teammateId = UUID.randomUUID();
+        UUID coordinatorId = UUID.randomUUID();
+        project.addMember(new UserId(mentorId), ProjectMemberRole.MENTOR, new UserId(ownerId),
+                Instant.parse("2026-10-17T10:00:00Z"));
+        when(repository.findById(project.id().value())).thenReturn(Optional.of(project));
+        when(teamMembers.activeLinkedTeamMemberIds(project.id().value())).thenReturn(Set.of(teammateId));
+
+        assertThat(access.canUseMessages(project.id().value(), teacher(mentorId))).isTrue();
+        assertThat(access.canUseMessages(project.id().value(), auth(teammateId, "PROJECT_READ"))).isTrue();
+        assertThat(access.canUseMessages(project.id().value(), auth(coordinatorId, "PROJECT_APPROVE"))).isFalse();
+
+        project.removeMember(new UserId(mentorId), new UserId(ownerId), Instant.parse("2026-10-17T11:00:00Z"));
+        assertThat(access.canUseMessages(project.id().value(), teacher(mentorId))).isFalse();
+    }
+
     private Authentication teacher(UUID id) {
         AuthenticatedUser user = new AuthenticatedUser(id, "teacher@example.com", "session", Set.of("TEACHER"),
                 Set.of("PROJECT_READ", "PROJECT_STAGE_COMPLETE"));
