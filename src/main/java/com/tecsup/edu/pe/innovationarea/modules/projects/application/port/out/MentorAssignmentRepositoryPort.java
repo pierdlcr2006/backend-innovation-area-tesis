@@ -10,4 +10,5 @@ public interface MentorAssignmentRepositoryPort {
     List<MentorAssignment> findByMentor(UUID mentorId);
     MentorAssignment save(MentorAssignment assignment);
     void supersedeAccepted(UUID projectId, UUID exceptAssignmentId);
+    void supersedeOpen(UUID projectId);
 }
