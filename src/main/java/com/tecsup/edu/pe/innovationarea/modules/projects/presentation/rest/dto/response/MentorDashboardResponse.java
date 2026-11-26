@@ -13,7 +13,8 @@ public record MentorDashboardResponse(
         List<OverdueAlertResponse> alerts,
         @Schema(description = "Sesiones programadas de las mentorías activas durante los próximos siete días") Integer upcomingSessions,
         @Schema(description = "Entregables SUBMITTED pendientes de evaluación en mentorías activas") Integer pendingEvaluations,
-        @Schema(description = "Nombres de métricas aún no implementadas; vacío cuando todas están disponibles") List<String> unavailableMetrics
+        @Schema(description = "Nombres de métricas aún no implementadas; vacío cuando todas están disponibles") List<String> unavailableMetrics,
+        MentorDashboardWorkResponse work
 ) {
     public record UpcomingDeliveryResponse(UUID projectId, String projectName, LocalDate nextDueDate, int upcomingStages) {
     }

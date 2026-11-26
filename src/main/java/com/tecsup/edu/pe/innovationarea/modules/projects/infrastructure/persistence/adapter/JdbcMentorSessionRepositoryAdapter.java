@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persistence.adapter;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardWorkResult.NextSession;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorSessionRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.MentorSession;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +17,14 @@ import java.util.UUID;
 
 @Component
 public class JdbcMentorSessionRepositoryAdapter implements MentorSessionRepositoryPort {
+    private static final String UPCOMING_FOR_MENTOR = """
+              FROM projects.mentor_sessions s
+              JOIN projects.projects p ON p.id = s.project_id AND p.deleted = FALSE
+             WHERE s.mentor_id = ? AND s.status = 'SCHEDULED' AND s.starts_at >= ?
+               AND EXISTS (SELECT 1 FROM projects.project_members m
+                            WHERE m.project_id = s.project_id AND m.user_id = s.mentor_id
+                              AND m.role = 'MENTOR' AND m.active = TRUE)
+            """;
     private final JdbcTemplate jdbc;
 
     public JdbcMentorSessionRepositoryAdapter(JdbcTemplate jdbc) {
@@ -94,15 +103,18 @@ public class JdbcMentorSessionRepositoryAdapter implements MentorSessionReposito
 
     @Override
     public int countUpcomingForActiveMentor(UUID mentorId, Instant from, Instant to) {
-        Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM projects.mentor_sessions s
-                 WHERE s.mentor_id = ? AND s.status = 'SCHEDULED'
-                   AND s.starts_at >= ? AND s.starts_at < ?
-                   AND EXISTS (SELECT 1 FROM projects.project_members m
-                                WHERE m.project_id = s.project_id AND m.user_id = s.mentor_id
-                                  AND m.role = 'MENTOR' AND m.active = TRUE)
-                """, Integer.class, mentorId, Timestamp.from(from), Timestamp.from(to));
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) " + UPCOMING_FOR_MENTOR + "AND s.starts_at < ?",
+                Integer.class, mentorId, Timestamp.from(from), Timestamp.from(to));
         return count == null ? 0 : count;
+    }
+
+    @Override
+    public Optional<NextSession> findNextForActiveMentor(UUID mentorId, Instant from) {
+        return jdbc.query("SELECT s.id, p.id AS project_id, p.name AS project_name, s.starts_at, s.modality "
+                        + UPCOMING_FOR_MENTOR + "ORDER BY s.starts_at, s.id LIMIT 1",
+                (rs, row) -> new NextSession(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class),
+                        rs.getString("project_name"), rs.getTimestamp("starts_at").toInstant(), rs.getString("modality")),
+                mentorId, Timestamp.from(from)).stream().findFirst();
     }
 
     private MentorSession map(ResultSet rs, int row) throws SQLException {

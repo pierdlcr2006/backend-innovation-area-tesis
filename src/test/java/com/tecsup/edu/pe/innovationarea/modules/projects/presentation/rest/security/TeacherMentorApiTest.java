@@ -3,6 +3,7 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.secu
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.query.SearchProjectsQuery;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardWorkResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorProjectOverviewResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.PagedResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.GetMyMentorDashboardUseCase;
@@ -53,6 +54,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -98,7 +100,9 @@ class TeacherMentorApiTest {
         when(mentorDashboard.get(teacher)).thenReturn(new MentorDashboardResult(1,
                 List.of(new MentorDashboardResult.UpcomingDelivery(project, "Proyecto", LocalDate.now().plusDays(2), 1)),
                 List.of(new MentorDashboardResult.OverdueAlert(project, "Proyecto", 1)), 2, 3,
-                List.of()));
+                List.of(), new MentorDashboardWorkResult(null, null, null, null, List.of(
+                        new MentorDashboardWorkResult.Milestone(UUID.randomUUID(), project, "Proyecto", "Piloto",
+                                LocalDate.now().plusDays(2))))));
 
         mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(teacher, "TEACHER"))))
                 .andExpect(status().isOk())
@@ -108,8 +112,47 @@ class TeacherMentorApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.activeProjects").value(1))
                 .andExpect(jsonPath("$.data.upcomingSessions").value(2))
-                .andExpect(jsonPath("$.data.pendingEvaluations").value(3));
+                .andExpect(jsonPath("$.data.pendingEvaluations").value(3))
+                .andExpect(jsonPath("$.data.work.upcomingMilestones[0].stageName").value("Piloto"));
+        mockMvc.perform(get("/v1/mentors/me/dashboard").with(authentication(auth(UUID.randomUUID(), "STUDENT"))))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/v1/mentors/me/projects").with(authentication(auth(UUID.randomUUID(), "STUDENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void coverIsServedOnlyToAnActiveMentorOfTheProject() throws Exception {
+        UUID teacher = UUID.randomUUID();
+        UUID owner = UUID.randomUUID();
+        var now = Instant.parse("2026-10-20T10:00:00Z");
+        var project = Project.create(ProjectId.newId(), "Proyecto", "Descripción", null,
+                new InnovationLineId(UUID.randomUUID()), ProjectVisibility.INTERNAL,
+                new CampusCode("LIMA"), new CareerCode("SOFTWARE"), null, null, Set.of(), new UserId(owner), now);
+        project.addMember(new UserId(teacher), ProjectMemberRole.MENTOR, new UserId(owner), now);
+        var projectId = project.id().value();
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        byte[] jpeg = { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xd9 };
+        when(mentorDashboard.cover(projectId)).thenReturn(Optional.of(jpeg));
+        String path = "/v1/mentors/me/dashboard/projects/{id}/cover";
+
+        mockMvc.perform(get(path, projectId).with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(content().bytes(jpeg));
+        mockMvc.perform(get(path, projectId).with(authentication(auth(UUID.randomUUID(), "TEACHER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(path, projectId).with(authentication(auth(teacher, "STUDENT"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(path, "id-invalido").with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isBadRequest());
+        verify(mentorDashboard).cover(projectId);
+        byte[] agenda = { (byte) 0xff, (byte) 0xd8, (byte) 0xff, 0 };
+        when(mentorDashboard.emptyAgendaCover()).thenReturn(Optional.of(agenda));
+        mockMvc.perform(get("/v1/mentors/me/dashboard/cover").with(authentication(auth(teacher, "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(content().bytes(agenda));
+        mockMvc.perform(get("/v1/mentors/me/dashboard/cover").with(authentication(auth(teacher, "STUDENT"))))
                 .andExpect(status().isForbidden());
     }
 

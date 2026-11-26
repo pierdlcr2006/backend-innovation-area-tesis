@@ -8,6 +8,7 @@ import java.util.UUID;
 public interface MentorAssignmentRepositoryPort {
     Optional<MentorAssignment> findPendingByProjectForUpdate(UUID projectId);
     List<MentorAssignment> findByMentor(UUID mentorId);
+    Optional<MentorAssignment> findOldestPendingByMentor(UUID mentorId);
     MentorAssignment save(MentorAssignment assignment);
     void supersedeAccepted(UUID projectId, UUID exceptAssignmentId);
     void supersedeOpen(UUID projectId);

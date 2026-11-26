@@ -34,6 +34,18 @@ public class JdbcMentorAssignmentRepositoryAdapter implements MentorAssignmentRe
     }
 
     @Override
+    public Optional<MentorAssignment> findOldestPendingByMentor(UUID mentorId) {
+        return jdbc.query("""
+                SELECT a.*, p.name AS project_name
+                  FROM projects.mentor_assignments a
+                  JOIN projects.projects p ON p.id = a.project_id AND p.deleted = FALSE
+                 WHERE a.mentor_id = ? AND a.status = 'PENDING'
+                 ORDER BY a.assigned_at, a.id
+                 LIMIT 1
+                """, this::map, mentorId).stream().findFirst();
+    }
+
+    @Override
     public MentorAssignment save(MentorAssignment assignment) {
         int updated = jdbc.update("UPDATE projects.mentor_assignments SET status = ?, responded_at = ? WHERE id = ? AND status = 'PENDING'",
                 assignment.status().name(), assignment.respondedAt() == null ? null : Timestamp.from(assignment.respondedAt()), assignment.id());

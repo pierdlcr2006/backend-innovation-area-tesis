@@ -1,6 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persistence.adapter;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.DeliverableEvaluationPage;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardWorkResult.PendingEvaluation;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDeliverableRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.DeliverableEvaluation;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.ProjectDeliverable;
@@ -19,6 +20,15 @@ import java.util.UUID;
 
 @Component
 public class JdbcProjectDeliverableRepositoryAdapter implements ProjectDeliverableRepositoryPort {
+    private static final String PENDING_FOR_MENTOR = """
+              FROM projects.deliverables d
+              JOIN projects.projects p ON p.id = d.project_id AND p.deleted = FALSE
+              JOIN projects.project_stages s ON s.id = d.id AND s.project_id = p.id
+             WHERE d.status = 'SUBMITTED'
+               AND EXISTS (SELECT 1 FROM projects.project_members m
+                            WHERE m.project_id = p.id AND m.user_id = ?
+                              AND m.role = 'MENTOR' AND m.active = TRUE)
+            """;
     private final JdbcTemplate jdbc;
 
     public JdbcProjectDeliverableRepositoryAdapter(JdbcTemplate jdbc) {
@@ -81,14 +91,17 @@ public class JdbcProjectDeliverableRepositoryAdapter implements ProjectDeliverab
 
     @Override
     public int countPendingForActiveMentor(UUID mentorId) {
-        Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM projects.deliverables d
-                JOIN projects.projects p ON p.id = d.project_id
-                JOIN projects.project_members m ON m.project_id = p.id
-                 WHERE m.user_id = ? AND m.role = 'MENTOR' AND m.active = TRUE
-                   AND p.deleted = FALSE AND d.status = 'SUBMITTED'
-                """, Integer.class, mentorId);
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) " + PENDING_FOR_MENTOR, Integer.class, mentorId);
         return count == null ? 0 : count;
+    }
+
+    @Override
+    public Optional<PendingEvaluation> findOldestPendingForActiveMentor(UUID mentorId) {
+        return jdbc.query("SELECT d.id, p.id AS project_id, p.name AS project_name, s.name AS stage_name, d.submitted_at "
+                        + PENDING_FOR_MENTOR + "ORDER BY d.submitted_at ASC NULLS LAST, d.id LIMIT 1",
+                (rs, row) -> new PendingEvaluation(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class),
+                        rs.getString("project_name"), rs.getString("stage_name"), instant(rs, "submitted_at")),
+                mentorId).stream().findFirst();
     }
 
     @Override

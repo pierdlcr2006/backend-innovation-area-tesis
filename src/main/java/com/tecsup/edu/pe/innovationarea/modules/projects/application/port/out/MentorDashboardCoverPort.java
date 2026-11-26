@@ -1,0 +1,9 @@
+package com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface MentorDashboardCoverPort {
+    Optional<byte[]> read(UUID projectId);
+    Optional<byte[]> readAgenda();
+}

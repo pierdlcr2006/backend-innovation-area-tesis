@@ -8,20 +8,28 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Res
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAssignmentResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorAlertResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorDashboardResponse;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorDashboardWorkResponse;
 import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.dto.response.MentorProjectOverviewResponse;
 import com.tecsup.edu.pe.innovationarea.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/v1/mentors/me")
@@ -67,7 +75,7 @@ public class MyMentorController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Ver mi dashboard de mentoría", description = "Agrega proyectos activos, próximos hitos en siete días, alertas por hitos vencidos, sesiones programadas durante siete días y entregables SUBMITTED pendientes de evaluar.")
+    @Operation(summary = "Ver mi dashboard de mentoría", description = "Devuelve la próxima asesoría, los pendientes accionables y hasta cinco hitos propios por vencer, además de las métricas de mentoría.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Dashboard recuperado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Se requiere rol docente y permiso de lectura")
@@ -79,7 +87,36 @@ public class MyMentorController {
         var alerts = result.alerts().stream().map(item -> new MentorDashboardResponse.OverdueAlertResponse(
                 item.projectId(), item.projectName(), item.overdueStages())).toList();
         return ResponseEntity.ok(ApiResponse.ok(new MentorDashboardResponse(result.activeProjects(), upcoming, alerts,
-                result.upcomingSessions(), result.pendingEvaluations(), result.unavailableMetrics())));
+                result.upcomingSessions(), result.pendingEvaluations(), result.unavailableMetrics(),
+                MentorDashboardWorkResponse.from(result.work()))));
+    }
+
+    @GetMapping(value = "/dashboard/projects/{projectId}/cover", produces = MediaType.IMAGE_JPEG_VALUE)
+    @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ') and @projectAccess.isMentor(#projectId, authentication)")
+    @Operation(summary = "Ver portada de asesoría", description = "Devuelve el JPEG del proyecto asesorado o la portada local por defecto. Si no hay una portada válida, devuelve 404.")
+    public ResponseEntity<byte[]> dashboardCover(@PathVariable UUID projectId) {
+        return coverResponse(dashboard.cover(projectId));
+    }
+
+    @GetMapping(value = "/dashboard/cover", produces = MediaType.IMAGE_JPEG_VALUE)
+    @PreAuthorize("hasRole('TEACHER') and hasAuthority('PROJECT_READ')")
+    @Operation(summary = "Ver portada de la agenda docente", description = "Devuelve el JPEG de la agenda para el estado sin asesorías. La portada de proyectos se consulta por separado.")
+    public ResponseEntity<byte[]> emptyAgendaCover() {
+        return coverResponse(dashboard.emptyAgendaCover());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Void> invalidPathParameter() {
+        return ResponseEntity.badRequest().build();
+    }
+
+    private ResponseEntity<byte[]> coverResponse(Optional<byte[]> cover) {
+        return cover.map(bytes -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noStore())
+                        .header("X-Content-Type-Options", "nosniff")
+                        .body(bytes))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/alerts")

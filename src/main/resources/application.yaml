@@ -17,6 +17,10 @@ server:
   servlet:
     context-path: /api
 
+mentoring:
+  dashboard:
+    cover-root: ${MENTOR_DASHBOARD_COVER_ROOT:./data/mentor-dashboard-covers}
+
 management:
   endpoints:
     web:

@@ -38,6 +38,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       DOCUMENT_STORAGE_PROVIDER: ${DOCUMENT_STORAGE_PROVIDER:-local}
+      MENTOR_DASHBOARD_COVER_ROOT: /app/data/mentor-dashboard-covers
       PROJECT_DOCUMENT_STORAGE_ROOT: ${PROJECT_DOCUMENT_STORAGE_ROOT:-/app/data/project-documents}
       PROJECT_DOCUMENT_PUBLIC_BASE_URL: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:-/api/files/project-documents}
       PROJECT_DOCUMENT_S3_BUCKET: ${PROJECT_DOCUMENT_S3_BUCKET:-}
@@ -65,8 +66,10 @@ services:
     volumes:
       - project_documents_data:/app/data/project-documents
       - application_documents_data:/app/data/application-documents
+      - mentor_dashboard_covers:/app/data/mentor-dashboard-covers:ro
 
 volumes:
   postgres_data:
   project_documents_data:
   application_documents_data:
+  mentor_dashboard_covers:

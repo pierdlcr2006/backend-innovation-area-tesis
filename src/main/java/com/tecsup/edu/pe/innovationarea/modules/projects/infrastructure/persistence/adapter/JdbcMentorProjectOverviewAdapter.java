@@ -1,16 +1,33 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persistence.adapter;
 
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorProjectOverviewResult;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.MentorDashboardWorkResult.Milestone;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorProjectOverviewQueryPort;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
 public class JdbcMentorProjectOverviewAdapter implements MentorProjectOverviewQueryPort {
+    private static final String ACTIVE_MENTORSHIP = """
+                p.deleted = FALSE
+                AND EXISTS (SELECT 1 FROM projects.project_members m
+                             WHERE m.project_id = p.id AND m.user_id = :mentorUserId
+                               AND m.role = 'MENTOR' AND m.active = TRUE)
+            """;
+    private static final String PENDING_MILESTONES = """
+                SELECT s.id, s.name AS stage_name, s.end_date, p.id AS project_id, p.name AS project_name
+                  FROM projects.project_stages s
+                  JOIN projects.projects p ON p.id = s.project_id
+                 WHERE s.completed = FALSE
+                   AND p.status IN ('DRAFT', 'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'INCUBATION')
+                   AND
+            """ + ACTIVE_MENTORSHIP;
     private final NamedParameterJdbcTemplate jdbc;
 
     public JdbcMentorProjectOverviewAdapter(NamedParameterJdbcTemplate jdbc) {
@@ -32,12 +49,8 @@ public class JdbcMentorProjectOverviewAdapter implements MentorProjectOverviewQu
                        (SELECT t.id FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_id,
                        (SELECT t.name FROM teams.team_projects tp JOIN teams.teams t ON t.id = tp.team_id WHERE tp.project_id = p.id AND tp.active = TRUE AND t.deleted = FALSE ORDER BY tp.linked_at DESC, tp.id DESC LIMIT 1) AS team_name
                   FROM projects.projects p
-                 WHERE p.deleted = FALSE
-                   AND EXISTS (SELECT 1 FROM projects.project_members m
-                                WHERE m.project_id = p.id AND m.user_id = :mentorUserId
-                                  AND m.role = 'MENTOR' AND m.active = TRUE)
-              ORDER BY p.updated_at DESC, p.id DESC
-                """, params, (rs, row) -> {
+                 WHERE
+                """ + ACTIVE_MENTORSHIP + "ORDER BY p.updated_at DESC, p.id DESC", params, (rs, row) -> {
             int total = rs.getInt("total_stages");
             int completed = rs.getInt("completed_stages");
             return new MentorProjectOverviewResult(
@@ -49,5 +62,23 @@ public class JdbcMentorProjectOverviewAdapter implements MentorProjectOverviewQu
                     rs.getObject("team_id", UUID.class), rs.getString("team_name"),
                     rs.getTimestamp("updated_at").toInstant());
         });
+    }
+
+    @Override
+    public Optional<Milestone> findOldestOverdueMilestone(UUID mentorUserId, LocalDate today) {
+        return findMilestones(mentorUserId, today, 1, "AND s.end_date < :today").stream().findFirst();
+    }
+
+    @Override
+    public List<Milestone> findUpcomingMilestones(UUID mentorUserId, LocalDate today, int limit) {
+        return findMilestones(mentorUserId, today, limit, "AND s.end_date >= :today");
+    }
+
+    private List<Milestone> findMilestones(UUID mentorUserId, LocalDate today, int limit, String dueDateClause) {
+        return jdbc.query(PENDING_MILESTONES + dueDateClause + " ORDER BY s.end_date, s.id LIMIT :limit",
+                new MapSqlParameterSource().addValue("mentorUserId", mentorUserId)
+                        .addValue("today", today).addValue("limit", limit),
+                (rs, row) -> new Milestone(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class),
+                        rs.getString("project_name"), rs.getString("stage_name"), rs.getObject("end_date", LocalDate.class)));
     }
 }

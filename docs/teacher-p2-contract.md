@@ -45,3 +45,26 @@ Los errores de dominio usan `code` y `message` en español. El cuerpo de la resp
 - `GET /api/v1/mentors/me/alerts` devuelve exclusivamente alertas de las mentorías activas del docente. Cada elemento incluye `projectId`, `projectName`, `type`, `severity`, `days` y `message`. Se ordenan por gravedad (`HIGH`, `MEDIUM`, `LOW`) y días transcurridos.
 - `OVERDUE_STAGE` señala un hito sin completar cuya fecha de fin ya pasó; `NO_PROGRESS` compara la última acción de avance del proyecto con siete días; `NO_FEEDBACK` compara el último feedback propio del mentor (o el inicio de la mentoría si aún no existe) con catorce días. Se consideran proyectos en estados activos y la fecha local de Lima para vencimientos.
 - Cada día a las 09:00, hora de Lima, un proceso envía a cada mentor como máximo un aviso `PROJECT_DELAY_ALERT` por proyecto, con referencia `PROJECT`. Si existen varias señales, elige la de mayor gravedad. Una verificación transaccional con bloqueo por mentor/proyecto/día evita duplicados incluso si hay más de una instancia. Puede desactivarse con `mentoring.alerts.enabled=false` o ajustar `mentoring.alerts.cron`.
+
+## Dashboard operativo del docente
+
+`GET /api/v1/mentors/me/dashboard` conserva las métricas del contrato anterior y añade el objeto `work`.
+
+| Campo | Selección del servidor |
+| --- | --- |
+| `nextSession` | Primera sesión futura programada del docente en una mentoría activa. Incluye identificadores de sesión y proyecto, nombre, inicio y modalidad. |
+| `pendingEvaluation` | Entregable `SUBMITTED` más antiguo en una mentoría activa. Incluye identificadores de entregable y proyecto, nombre del proyecto e hito y fecha de envío. |
+| `pendingInvitation` | Invitación `PENDING` más antigua dirigida al docente. Incluye su identificador y nombre del proyecto. |
+| `overdueMilestone` | Hito incompleto con fecha límite más antigua anterior a hoy en una mentoría activa y un proyecto vigente. |
+| `upcomingMilestones` | Hasta cinco hitos incompletos desde hoy, ordenados por fecha límite e identificador. Cada uno incluye identificadores, nombres de hito y proyecto y fecha límite. |
+
+Los elementos individuales sin resultado son `null` y la colección sin resultados es `[]`. El servidor calcula el día en `America/Lima` y obtiene el docente de la sesión autenticada. La ruta requiere rol `TEACHER` y permiso `PROJECT_READ`. La consulta no recibe filtros de usuario, límites ni orden desde el navegador.
+
+### Portadas de asesoría en Docker
+
+- `GET /api/v1/mentors/me/dashboard/projects/{projectId}/cover` requiere rol docente, permiso de lectura y mentoría activa de ese proyecto. Devuelve `<projectId>.jpg` si existe y es válido. En otro caso devuelve `default.jpg`.
+- `GET /api/v1/mentors/me/dashboard/cover` devuelve `agenda.jpg` a docentes con permiso de lectura. El dashboard usa esta portada independiente cuando `nextSession` es `null`. Si hay una próxima asesoría, utiliza la ruta de portada del proyecto.
+- El éxito es `200 image/jpeg` con `Cache-Control: no-store`. Un UUID inválido responde `400`, el acceso denegado responde `403` y la falta de archivo válido responde `404`. El backend limita cada JPEG a 2 MiB y resuelve los nombres en el directorio local configurado mediante `MENTOR_DASHBOARD_COVER_ROOT`.
+- Docker Compose monta `mentor_dashboard_covers` en `/app/data/mentor-dashboard-covers` como solo lectura. Para provisionar una instancia nueva, cargar `agenda.jpg` y `default.jpg` en ese volumen con un contenedor auxiliar con permiso de escritura. El nombre real del volumen incluye el prefijo del proyecto de Compose. Esta instancia local ya contiene los dos JPEG. Las portadas no requieren migraciones ni peticiones a servicios externos.
+
+Verificado con la suite Maven, Playwright en escritorio y móvil y el backend local conectado a PostgreSQL. Se comprobó la entrega del JPEG del volumen, el fallback y el rechazo de acceso a estudiantes y docentes ajenos al proyecto.

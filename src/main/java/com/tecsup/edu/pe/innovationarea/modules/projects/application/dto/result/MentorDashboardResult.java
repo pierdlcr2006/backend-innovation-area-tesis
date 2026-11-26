@@ -10,7 +10,8 @@ public record MentorDashboardResult(
         List<OverdueAlert> alerts,
         Integer upcomingSessions,
         Integer pendingEvaluations,
-        List<String> unavailableMetrics
+        List<String> unavailableMetrics,
+        MentorDashboardWorkResult work
 ) {
     public record UpcomingDelivery(UUID projectId, String projectName, LocalDate nextDueDate, int upcomingStages) {
     }
