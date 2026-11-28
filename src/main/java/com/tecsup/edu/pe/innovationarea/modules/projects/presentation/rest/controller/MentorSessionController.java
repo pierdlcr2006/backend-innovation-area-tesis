@@ -13,6 +13,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import java.nio.charset.StandardCharsets;
+import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -60,6 +65,37 @@ public class MentorSessionController {
                 .map(MentorSessionResponse::from).toList()));
     }
 
+    public record SessionRowResponse(MentorSessionResponse session, String projectName) { }
+
+    @GetMapping("/v1/mentors/me/sessions/page")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "Paginar la agenda de mentoría", description = "Consulta sesiones propias por proyecto o tema, estado operativo e intervalo UTC. containing ubica una sesión enlazada.")
+    public ResponseEntity<ApiResponse<PageResponse<SessionRowResponse>>> pageMine(
+            @AuthenticationPrincipal AuthenticatedUser actor, @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to, @RequestParam(required = false) String q,
+            @RequestParam(required = false) ManageMentorSessionsUseCase.Filter status,
+            @RequestParam(required = false) UUID containing, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        var result = sessions.pageMine(actor.id(), from, to, q, status, containing, page, size);
+        var content = result.content().stream()
+                .map(row -> new SessionRowResponse(MentorSessionResponse.from(row.session()), row.projectName())).toList();
+        return ResponseEntity.ok(ApiResponse.ok(new PageResponse<>(content, result.page(), result.size(), result.totalElements(),
+                result.totalPages(), result.first(), result.last())));
+    }
+
+    @GetMapping("/v1/projects/{projectId}/sessions/{sessionId}/minutes-file")
+    @PreAuthorize("hasRole('TEACHER') and @projectAccess.isMentor(#projectId, authentication)")
+    @Operation(summary = "Descargar el archivo de acta de una sesión propia")
+    public ResponseEntity<byte[]> downloadMinutes(@PathVariable UUID projectId, @PathVariable UUID sessionId,
+                                                    @AuthenticationPrincipal AuthenticatedUser actor) {
+        var file = sessions.downloadMinutes(projectId, sessionId, actor.id());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).body(file.content());
+    }
+
     @PatchMapping("/v1/projects/{projectId}/sessions/{sessionId}")
     @PreAuthorize("hasRole('TEACHER') and @projectAccess.isMentor(#projectId, authentication)")
     @Operation(summary = "Actualizar o cerrar una sesión", description = "Solo el mentor que la agendó puede reprogramar, cancelar o finalizar una sesión programada. DONE requiere acta; se pueden registrar asistentes y acuerdos.")
@@ -68,13 +104,14 @@ public class MentorSessionController {
             @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = sessions.update(new UpdateMentorSessionCommand(projectId, sessionId, actor.id(), request.startsAt(),
                 request.durationMinutes(), request.modality(), request.meetingUrl(), request.agenda(), request.status(),
-                request.attendeeIds(), request.minutesText(), request.agreements()));
+                request.attendeeIds(), request.minutesText(), request.agreements(),
+                request.attendeeNotes(), request.commitments(), request.followUpDate()));
         return ResponseEntity.ok(ApiResponse.ok(MentorSessionResponse.from(result)));
     }
 
     @PostMapping(value = "/v1/projects/{projectId}/sessions/{sessionId}/minutes-file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('TEACHER') and @projectAccess.isMentor(#projectId, authentication)")
-    @Operation(summary = "Adjuntar archivo del acta", description = "Solo el mentor activo puede cargar un archivo permitido (PDF, imagen, DOCX, XLSX o ZIP) una vez mientras la sesión está programada. El documento queda visible en el proyecto y su ID se devuelve en minutesDocumentId.")
+    @Operation(summary = "Adjuntar archivo del acta", description = "Solo el mentor activo puede cargar un archivo permitido (PDF, imagen, DOCX, XLSX o ZIP) una vez si la sesión está programada o realizada. El documento queda visible en el proyecto y su ID se devuelve en minutesDocumentId.")
     public ResponseEntity<ApiResponse<MentorSessionResponse>> uploadMinutes(@PathVariable UUID projectId,
             @PathVariable UUID sessionId, @RequestPart("file") MultipartFile file,
             @AuthenticationPrincipal AuthenticatedUser actor) {

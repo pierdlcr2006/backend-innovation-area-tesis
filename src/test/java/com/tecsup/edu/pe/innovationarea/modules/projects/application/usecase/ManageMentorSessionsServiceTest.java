@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.ManageMentorSessionsUseCase.Filter;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,6 +68,27 @@ class ManageMentorSessionsServiceTest {
         assertThatThrownBy(() -> service.schedule(command(mentor)))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("mentor activo");
         verifyNoInteractions(sessions);
+    }
+
+    @Test
+    void pagesActionRequiredSessionsAndKeepsClosedMinutesAttachableOnce() {
+        prepareActiveMentor();
+        UUID projectId = project.id().value();
+        var past = MentorSession.schedule(projectId, mentor, now.minusSeconds(3600), 30,
+                MentorSession.Modality.ONLINE, "https://meet.example.test/sala", "Revisión", now.minusSeconds(7200));
+        var done = past.revise(mentor, null, null, null, null, null, MentorSession.Status.DONE,
+                null, "Acta", "Acuerdos", null, now);
+        var future = MentorSession.schedule(projectId, mentor, now.plusSeconds(3600), 30,
+                MentorSession.Modality.ONLINE, "https://meet.example.test/sala", "Futura", now);
+        when(sessions.findByMentor(mentor, null, null)).thenReturn(List.of(past, future));
+        var pending = service.pageMine(mentor, null, null, "revision", Filter.ACTION_REQUIRED, null, 0, 1);
+        assertThat(pending.content()).singleElement().satisfies(row -> assertThat(row.session().id()).isEqualTo(past.id()));
+        assertThat(service.pageMine(mentor, null, null, null, null, past.id(), 0, 1).page()).isEqualTo(1);
+        var attached = done.attachMinutesDocument(mentor, UUID.randomUUID(), now);
+        assertThat(attached.status()).isEqualTo(MentorSession.Status.DONE);
+        assertThat(attached.minutesText()).isEqualTo("Acta");
+        assertThatThrownBy(() -> attached.attachMinutesDocument(mentor, UUID.randomUUID(), now))
+                .isInstanceOf(BusinessException.class);
     }
 
     private void prepareActiveMentor() {

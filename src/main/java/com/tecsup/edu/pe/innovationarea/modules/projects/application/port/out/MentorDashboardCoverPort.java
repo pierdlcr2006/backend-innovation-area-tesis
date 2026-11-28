@@ -5,5 +5,6 @@ import java.util.UUID;
 
 public interface MentorDashboardCoverPort {
     Optional<byte[]> read(UUID projectId);
+    Optional<byte[]> readProject(UUID projectId);
     Optional<byte[]> readAgenda();
 }

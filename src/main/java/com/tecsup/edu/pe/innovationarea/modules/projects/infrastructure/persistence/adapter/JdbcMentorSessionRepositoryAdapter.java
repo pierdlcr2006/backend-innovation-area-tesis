@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -52,22 +53,23 @@ public class JdbcMentorSessionRepositoryAdapter implements MentorSessionReposito
         int updated = jdbc.update("""
                 UPDATE projects.mentor_sessions SET starts_at = ?, ends_at = ?, duration_minutes = ?,
                        modality = ?, meeting_url = ?, agenda = ?, status = ?, minutes_text = ?,
-                       agreements = ?, minutes_document_id = ?, updated_at = ? WHERE id = ?
+                       agreements = ?, minutes_document_id = ?, updated_at = ?, attendee_notes = ?, commitments = ?, follow_up_date = ? WHERE id = ?
                 """, Timestamp.from(session.startsAt()), Timestamp.from(session.endsAt()), session.durationMinutes(),
                 session.modality().name(), session.meetingUrl(), session.agenda(), session.status().name(),
                 session.minutesText(), session.agreements(), session.minutesDocumentId(),
-                Timestamp.from(session.updatedAt()), session.id());
+                Timestamp.from(session.updatedAt()), session.attendeeNotes(), session.commitments(), session.followUpDate(), session.id());
         if (updated == 0) {
             jdbc.update("""
                     INSERT INTO projects.mentor_sessions
                     (id, project_id, mentor_id, starts_at, ends_at, duration_minutes, modality, meeting_url,
-                     agenda, status, minutes_text, agreements, minutes_document_id, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     agenda, status, minutes_text, agreements, minutes_document_id, created_at, updated_at,
+                     attendee_notes, commitments, follow_up_date)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, session.id(), session.projectId(), session.mentorId(), Timestamp.from(session.startsAt()),
                     Timestamp.from(session.endsAt()), session.durationMinutes(), session.modality().name(),
                     session.meetingUrl(), session.agenda(), session.status().name(), session.minutesText(),
                     session.agreements(), session.minutesDocumentId(), Timestamp.from(session.createdAt()),
-                    Timestamp.from(session.updatedAt()));
+                    Timestamp.from(session.updatedAt()), session.attendeeNotes(), session.commitments(), session.followUpDate());
         }
         jdbc.update("DELETE FROM projects.mentor_session_attendees WHERE session_id = ?", session.id());
         for (UUID attendee : session.attendeeIds()) {
@@ -128,6 +130,7 @@ public class JdbcMentorSessionRepositoryAdapter implements MentorSessionReposito
                 rs.getString("agenda"), MentorSession.Status.valueOf(rs.getString("status")), attendees,
                 rs.getString("minutes_text"), rs.getString("agreements"),
                 rs.getObject("minutes_document_id", UUID.class), rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("updated_at").toInstant());
+                rs.getTimestamp("updated_at").toInstant(), rs.getString("attendee_notes"),
+                rs.getString("commitments"), rs.getObject("follow_up_date", LocalDate.class));
     }
 }

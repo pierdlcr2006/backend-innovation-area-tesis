@@ -82,6 +82,9 @@ public class GoogleGenAiEmbeddingAdapter implements EmbeddingGenerationPort {
             log.warn("Google GenAI embedding request failed. status={}, responseBody={}",
                     exception.getStatusCode().value(),
                     exception.getResponseBodyAsString());
+            if (exception.getStatusCode().value() == 429) {
+                throw new BusinessException("AI_EMBEDDING_QUOTA_EXCEEDED", "Google GenAI embedding quota exceeded");
+            }
             throw new BusinessException("AI_EMBEDDING_PROVIDER_ERROR", "Google GenAI embedding request failed");
         }
     }

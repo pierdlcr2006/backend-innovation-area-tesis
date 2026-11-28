@@ -26,7 +26,12 @@ public class LocalMentorDashboardCoverAdapter implements MentorDashboardCoverPor
 
     @Override
     public Optional<byte[]> read(UUID projectId) {
-        return readJpeg(root.resolve(projectId + ".jpg")).or(() -> readJpeg(root.resolve("default.jpg")));
+        return readProject(projectId).or(() -> readJpeg(root.resolve("default.jpg")));
+    }
+
+    @Override
+    public Optional<byte[]> readProject(UUID projectId) {
+        return readJpeg(root.resolve(projectId + ".jpg"));
     }
 
     @Override

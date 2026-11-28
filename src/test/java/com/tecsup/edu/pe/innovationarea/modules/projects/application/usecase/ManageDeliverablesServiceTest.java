@@ -39,19 +39,58 @@ class ManageDeliverablesServiceTest {
             rubrics, teams, notifications, audit, Clock.fixed(now.plusSeconds(3600), ZoneOffset.UTC));
 
     @Test
+    void pagesFilteredStagesAndResolvesLinkedDeliverable() {
+        prepare();
+        project.addStage("Hito 2", "Descripción", null, null, 1, new UserId(owner), now);
+        project.addStage("Otro trabajo", "Descripción", null, null, 2, new UserId(owner), now);
+        UUID linked = project.stages().get(1).id();
+        var first = service.listPage(project.id().value(), "hito", ProjectDeliverable.Status.PENDING, 0, 1, null);
+        var selected = service.listPage(project.id().value(), "hito", ProjectDeliverable.Status.PENDING, 0, 1, linked);
+        assertThat(first.totalElements()).isEqualTo(2);
+        assertThat(first.last()).isFalse();
+        assertThat(selected.page()).isEqualTo(1);
+        assertThat(selected.last()).isTrue();
+        assertThat(selected.content()).singleElement().satisfies(item -> assertThat(item.id()).isEqualTo(linked));
+        assertThat(service.listPage(project.id().value(), "sin resultados", null, 99, 1, null).content()).isEmpty();
+    }
+
+    @Test
     void listsPendingAndAllowsStudentToSubmitRegisteredDocument() {
         prepare();
-        var pending = service.list(project.id().value());
+        var pending = service.list(project.id().value(), null, null);
         assertThat(pending).singleElement().satisfies(item -> {
             assertThat(item.status()).isEqualTo(ProjectDeliverable.Status.PENDING);
             assertThat(item.id()).isEqualTo(project.stages().getFirst().id());
         });
+        assertThat(service.list(project.id().value(), " híto ", ProjectDeliverable.Status.PENDING)).containsExactlyElementsOf(pending);
+        assertThat(service.list(project.id().value(), "hito", ProjectDeliverable.Status.SUBMITTED)).isEmpty();
         UUID document = project.documents().getFirst().id().value();
         var submitted = service.submit(project.id().value(), project.stages().getFirst().id(), document, owner);
         assertThat(submitted.status()).isEqualTo(ProjectDeliverable.Status.SUBMITTED);
         assertThat(submitted.documentId()).isEqualTo(document);
         verify(notifications).submitted(eq(project.id().value()), eq(submitted.id()), eq(project.name()),
                 eq(Set.of(mentor)));
+    }
+
+    @Test
+    void downloadsOnlyTheDocumentOfTheCurrentDeliverableRevision() {
+        prepare();
+        UUID projectId = project.id().value();
+        UUID stageId = project.stages().getFirst().id();
+        var document = project.documents().getFirst();
+        var submitted = ProjectDeliverable.pending(stageId, projectId).submit(document.id().value(), owner, now);
+        when(deliverables.findById(stageId)).thenReturn(Optional.of(submitted));
+        var storage = mock(ProjectDocumentStoragePort.class);
+        var documents = new DeliverableDocumentService(projects, deliverables, storage, rubrics, mock(DeliverableReviewPort.class));
+        byte[] bytes = {1, 2, 3};
+        when(storage.read(projectId, document.fileName())).thenReturn(bytes);
+
+        assertThat(documents.download(projectId, stageId, document.id().value()).content()).isEqualTo(bytes);
+        assertThatThrownBy(() -> documents.download(projectId, stageId, UUID.randomUUID()))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> documents.download(UUID.randomUUID(), stageId, document.id().value()))
+                .isInstanceOf(BusinessException.class);
+        verify(storage, times(1)).read(any(), any());
     }
 
     @Test
@@ -103,7 +142,7 @@ class ManageDeliverablesServiceTest {
         when(deliverables.findByProject(project.id().value())).thenReturn(List.of(reviewed));
         when(deliverables.findLatestEvaluationsByProject(project.id().value())).thenReturn(Map.of(stage, evaluation));
 
-        assertThat(service.list(project.id().value())).singleElement().satisfies(item -> {
+        assertThat(service.list(project.id().value(), "EVIDENCIA.PDF", ProjectDeliverable.Status.CHANGES_REQUESTED)).singleElement().satisfies(item -> {
             assertThat(item.status()).isEqualTo(ProjectDeliverable.Status.CHANGES_REQUESTED);
             assertThat(item.latestEvaluation().generalComment()).isEqualTo("Ajustar evidencia");
             assertThat(item.latestEvaluation().revision()).isEqualTo(1);

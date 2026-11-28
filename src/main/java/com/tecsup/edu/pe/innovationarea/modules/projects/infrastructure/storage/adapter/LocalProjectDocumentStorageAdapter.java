@@ -49,6 +49,25 @@ public class LocalProjectDocumentStorageAdapter implements ProjectDocumentStorag
     }
 
     @Override
+    public byte[] read(UUID projectId, String fileName) {
+        Path directory = Path.of(properties.rootPath()).toAbsolutePath().normalize().resolve(projectId.toString());
+        Path target = directory.resolve(sanitize(fileName)).normalize();
+        if (!target.getParent().equals(directory)) {
+            throw new BusinessException("PROJECT_DOCUMENT_INVALID_PATH", "La ruta del documento no es válida");
+        }
+        try (var input = Files.newInputStream(target, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            byte[] content = input.readNBytes(25 * 1024 * 1024 + 1);
+            if (content.length > 25 * 1024 * 1024) {
+                throw new BusinessException("DELIVERABLE_FILE_TOO_LARGE", "El archivo excede el límite de 25 MB");
+            }
+            return content;
+        } catch (IOException exception) {
+            throw new com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundException(
+                    "DELIVERABLE_FILE_UNAVAILABLE", "El archivo de la entrega no está disponible");
+        }
+    }
+
+    @Override
     public void delete(ProjectDocumentStorageDeleteRequest request) {
         try {
             Path projectDirectory = Path.of(properties.rootPath()).toAbsolutePath().normalize()

@@ -453,7 +453,7 @@ GET    /api/v1/mentors/me/dashboard
 
 Para `TEACHER`, `GET /projects` fuerza `mentorId` al usuario autenticado y los detalles, hitos, comentarios, documentos, evaluaciones, indicadores y línea de tiempo solo se consultan mientras la mentoría esté activa. `GET /mentors/me/projects` devuelve un resumen con porcentaje de hitos completos, vencidos, próximos siete días, último feedback y equipo vinculado. `GET /mentors/me/dashboard` agrega proyectos activos, próximas entregas y alertas por hitos vencidos; `upcomingSessions` y `pendingEvaluations` son `null` y aparecen en `unavailableMetrics` hasta P2. El mentor activo puede completar un hito con `PROJECT_STAGE_COMPLETE`, sin adquirir permisos generales para modificar o evaluar proyectos.
 
-Contrato docente P1 para revisar con frontend antes de P2/P3: [docs/teacher-p1-contract.md](docs/teacher-p1-contract.md).
+Consulta el [contrato docente P1](docs/teacher-p1-contract.md) para asignaciones y el [contrato docente P2](docs/teacher-p2-contract.md) para sesiones, actas, documentos y revisión asistida.
 
 Endpoints Teams & Collaboration:
 
