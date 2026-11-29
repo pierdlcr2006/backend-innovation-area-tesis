@@ -154,11 +154,11 @@ public class ProjectController {
 
     @GetMapping("/{projectId}/cover")
     @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
-    @Operation(summary = "Ver portada del proyecto")
+    @Operation(summary = "Ver portada del proyecto", description = "Devuelve JPEG o 204 si el proyecto no tiene portada.")
     public ResponseEntity<byte[]> getCover(@PathVariable UUID projectId) {
         return covers.readProject(projectId)
                 .map(bytes -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(bytes))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     private byte[] validateCover(MultipartFile cover) {

@@ -17,7 +17,7 @@ public record AuthApplicationProperties(
             mfa = new Mfa(true, Set.of("ADMIN", "INNOVATION_ADMIN"), 5, 5, "TECSUP Innovation", "test-mfa-encryption-key-change-me-at-least-32");
         }
         if (passwordReset == null) {
-            passwordReset = new PasswordReset("http://localhost:5173/auth/reset-password", 15);
+            passwordReset = new PasswordReset("http://localhost:5173/auth/password/reset", 15);
         }
     }
 

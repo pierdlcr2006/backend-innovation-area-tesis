@@ -77,6 +77,25 @@ class GetApplicationRequirementsServiceTest {
                 "Ya existe una postulacion activa del participante para esta edicion");
     }
 
+    @Test
+    void reportsAnOpenEditionWithoutAnActiveCallAsIneligible() {
+        UUID actorId = UUID.randomUUID();
+        UUID editionId = UUID.randomUUID();
+        ApplicationEventLookupPort events = mock(ApplicationEventLookupPort.class);
+        ApplicationUserLookupPort users = mock(ApplicationUserLookupPort.class);
+        ProjectApplicationRepositoryPort applications = mock(ProjectApplicationRepositoryPort.class);
+        when(users.existsActiveById(actorId)).thenReturn(true);
+        when(events.findOpenEditionEventType(editionId)).thenReturn(Optional.of("PITCH_COMPETITION"));
+        when(events.findRequirementsContext(editionId, null, null)).thenReturn(Optional.of(context(editionId, null)));
+
+        var result = new GetApplicationRequirementsService(events, users, applications)
+                .get(editionId, "OPEN_CALL", null, null, actorId);
+
+        assertThat(result.eligible()).isFalse();
+        assertThat(result.callId()).isNull();
+        assertThat(result.blockingReasons()).containsExactly("Esta edición aún no tiene una convocatoria abierta.");
+    }
+
     private ApplicationRequirementsContext context(UUID editionId, UUID callId) {
         return new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
                 "Pitch Competition 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),

@@ -13,6 +13,7 @@ import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +46,18 @@ public class GetApplicationRequirementsService implements GetApplicationRequirem
         if (originType == ApplicationOriginType.TEACHER_REFERRAL) {
             ApplicationUseCaseSupport.ensureTeacher(actorId, userLookup);
         }
-        var scope = ApplicationUseCaseSupport.resolveEventScope(originType, editionId, callId, challengeId, eventLookup);
+        ApplicationUseCaseSupport.ApplicationEventScope scope;
+        boolean acceptingApplications;
+        try {
+            scope = ApplicationUseCaseSupport.resolveEventScope(originType, editionId, callId, challengeId, eventLookup);
+            acceptingApplications = true;
+        } catch (BusinessException exception) {
+            if (callId != null || !"APPLICATION_CALL_NOT_OPEN".equals(exception.code())) {
+                throw exception;
+            }
+            scope = new ApplicationUseCaseSupport.ApplicationEventScope(null, null);
+            acceptingApplications = false;
+        }
         var context = eventLookup.findRequirementsContext(editionId, scope.callId(), scope.challengeId())
                 .orElseThrow(() -> new BusinessException("APPLICATION_REQUIREMENTS_NOT_FOUND",
                         "No se encontraron los requisitos de la edicion solicitada"));
@@ -53,11 +65,15 @@ public class GetApplicationRequirementsService implements GetApplicationRequirem
         boolean alreadyApplied = originType != ApplicationOriginType.TEACHER_REFERRAL
                 && applicationRepository.existsByApplicantUserIdAndEventEditionIdAndStatuses(
                 actorId, editionId, BLOCKING_STATUSES);
-        List<String> blockingReasons = alreadyApplied
-                ? List.of("Ya existe una postulacion activa del participante para esta edicion")
-                : List.of();
+        List<String> blockingReasons = new ArrayList<>();
+        if (!acceptingApplications) {
+            blockingReasons.add("Esta edición aún no tiene una convocatoria abierta.");
+        }
+        if (alreadyApplied) {
+            blockingReasons.add("Ya existe una postulacion activa del participante para esta edicion");
+        }
 
-        return new ApplicationRequirementsResult(!alreadyApplied, blockingReasons, originType.name(),
+        return new ApplicationRequirementsResult(blockingReasons.isEmpty(), List.copyOf(blockingReasons), originType.name(),
                 context.eventType(), context.eventName(), context.editionId(), context.editionName(),
                 context.editionStartDate(), context.editionEndDate(), context.callId(), context.callTitle(), context.callDescription(), context.callStartDate(), context.callEndDate(),
                 context.callRules(), context.callRequirements(), context.maxTeamSize(), context.challengeId(),
