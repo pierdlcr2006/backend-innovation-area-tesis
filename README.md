@@ -3362,7 +3362,7 @@ MAIL_FROM_EMAIL=no-reply@tecsup.edu.pe
 MAIL_FROM_NAME="TECSUP Innovacion"
 MAIL_REPLY_TO=innovation@tecsup.edu.pe
 AWS_REGION=us-east-1
-FRONTEND_PASSWORD_RESET_URL=http://localhost:5173/auth/reset-password
+FRONTEND_PASSWORD_RESET_URL=http://localhost:5173/auth/password/reset
 AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES=15
 ```
 

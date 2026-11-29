@@ -110,7 +110,7 @@ class PasswordRecoveryServiceTest {
                 Set.of("tecsup.edu.pe"),
                 new AuthApplicationProperties.OAuth2("http://localhost/callback", "http://localhost/login"),
                 new AuthApplicationProperties.Mfa(true, Set.of("ADMIN"), 5, 5, "TECSUP Innovation", "test-mfa-key"),
-                new AuthApplicationProperties.PasswordReset("http://localhost:5173/auth/reset-password", 15)
+                new AuthApplicationProperties.PasswordReset("http://localhost:5173/auth/password/reset", 15)
         );
     }
 

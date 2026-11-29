@@ -81,7 +81,7 @@ auth:
     issuer: ${AUTH_MFA_ISSUER:TECSUP Innovation}
     encryption-key: ${AUTH_MFA_ENCRYPTION_KEY:dev-mfa-encryption-key-change-me-at-least-32}
   password-reset:
-    frontend-reset-url: ${FRONTEND_PASSWORD_RESET_URL:http://localhost:5173/auth/reset-password}
+    frontend-reset-url: ${FRONTEND_PASSWORD_RESET_URL:http://localhost:5173/auth/password/reset}
     token-ttl-minutes: ${AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES:15}
 
 projects:

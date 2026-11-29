@@ -31,3 +31,14 @@ Los responsables con `PROJECT_UPDATE` pueden completar hitos con confirmación.
 La ficha permite enviar al chat del proyecto una solicitud de asesoría que
 incluye horario propuesto en Lima y motivo. La sesión se registra en el
 calendario cuando el asesor la agenda mediante el flujo vigente.
+
+## Requisitos y portadas opcionales
+
+Una edición abierta de Pitch Competition puede existir antes de abrir sus postulaciones.
+La consulta de requisitos con `originType=OPEN_CALL` y sin convocatoria explícita
+devuelve 200 con `eligible: false`, `callId: null` y el motivo visible. La validación
+para crear o enviar postulaciones sigue exigiendo una convocatoria abierta.
+
+La consulta autenticada de portada del proyecto devuelve 200 con JPEG si existe
+y 204 si falta. Se mantienen el permiso y la comprobación de acceso al proyecto.
+El frontend muestra su imagen de respaldo al recibir una respuesta sin imagen.
