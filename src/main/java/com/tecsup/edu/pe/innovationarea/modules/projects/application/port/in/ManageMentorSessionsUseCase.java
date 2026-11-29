@@ -13,6 +13,7 @@ public interface ManageMentorSessionsUseCase {
     MentorSession schedule(ScheduleMentorSessionCommand command);
     MentorSession update(UpdateMentorSessionCommand command);
     MentorSession uploadMinutes(UUID sessionId, UploadProjectDocumentCommand command);
+    java.util.Optional<SessionRow> findSession(UUID sessionId);
     List<MentorSession> listByProject(UUID projectId);
     enum Filter { SCHEDULED, TO_CLOSE, MISSING_MINUTES, DONE, CANCELLED, ACTION_REQUIRED }
     record SessionRow(MentorSession session, String projectName) { }

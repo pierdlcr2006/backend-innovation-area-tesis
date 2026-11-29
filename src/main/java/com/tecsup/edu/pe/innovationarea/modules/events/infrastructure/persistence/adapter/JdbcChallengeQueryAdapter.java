@@ -139,7 +139,7 @@ public class JdbcChallengeQueryAdapter implements ChallengeQueryPort {
             where.append(" AND edition.end_date >= CURRENT_DATE");
         }
         if (hasText(query.search())) {
-            where.append("""
+            where.append(' ').append("""
                     AND (
                         LOWER(challenge.title) LIKE :search
                         OR LOWER(COALESCE(challenge.description, '')) LIKE :search

@@ -17,6 +17,11 @@ public class SessionNotificationPublisher implements SessionNotificationPort {
     }
 
     @Override
+    public void closed(UUID sessionId, Set<UUID> recipientIds, String projectName, boolean cancelled) {
+        events.publishEvent(new SessionClosedNotificationEvent(sessionId, Set.copyOf(recipientIds), projectName, cancelled));
+    }
+
+    @Override
     public void scheduled(UUID projectId, UUID sessionId, Set<UUID> recipientIds, String projectName,
                           Instant startsAt, boolean rescheduled) {
         events.publishEvent(new SessionScheduledNotificationEvent(projectId, sessionId, Set.copyOf(recipientIds),

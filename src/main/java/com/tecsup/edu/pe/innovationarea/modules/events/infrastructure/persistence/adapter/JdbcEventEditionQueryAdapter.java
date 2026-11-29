@@ -108,7 +108,7 @@ public class JdbcEventEditionQueryAdapter implements EventEditionQueryPort {
             params.addValue("toDate", query.toDate());
         }
         if (hasText(query.search())) {
-            where.append("""
+            where.append(' ').append("""
                     AND (
                         LOWER(ee.name) LIKE :search
                         OR LOWER(ev.name) LIKE :search

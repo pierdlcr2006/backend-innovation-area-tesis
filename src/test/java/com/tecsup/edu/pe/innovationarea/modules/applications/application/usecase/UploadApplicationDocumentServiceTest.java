@@ -52,12 +52,16 @@ class UploadApplicationDocumentServiceTest {
 
     @Test
     void doesNotAllowReplacingInitialProposalThroughAdditionalDocumentsEndpoint() {
-        var service = new UploadApplicationDocumentService(mock(ProjectApplicationRepositoryPort.class),
+        UUID actorId = UUID.randomUUID();
+        var application = submittedApplication(actorId);
+        var repository = mock(ProjectApplicationRepositoryPort.class);
+        when(repository.findById(application.id())).thenReturn(Optional.of(application));
+        var service = new UploadApplicationDocumentService(repository,
                 mock(ApplicationDocumentStoragePort.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
-        assertThatThrownBy(() -> service.upload(new UploadApplicationDocumentCommand(UUID.randomUUID(),
+        assertThatThrownBy(() -> service.upload(new UploadApplicationDocumentCommand(application.id(),
                 "propuesta.pdf", "application/pdf", 1, new ByteArrayInputStream(new byte[]{1}),
-                "PROPOSAL", UUID.randomUUID())))
+                "PROPOSAL", actorId)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("code").isEqualTo("APPLICATION_PROPOSAL_REPLACEMENT_NOT_ALLOWED");
     }

@@ -24,6 +24,7 @@ public record ProjectApplicationSummaryResponse(
         String campusCode,
         String careerCode,
         UUID applicantUserId,
+        UUID teamId,
         UUID teacherReferrerUserId,
         int memberCount,
         int documentCount,

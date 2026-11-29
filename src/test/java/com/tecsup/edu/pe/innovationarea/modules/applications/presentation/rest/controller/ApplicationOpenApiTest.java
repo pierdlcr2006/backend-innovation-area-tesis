@@ -147,6 +147,6 @@ class ApplicationOpenApiTest {
         return new ProjectApplicationSummaryResult(UUID.randomUUID(), "Propuesta sostenible", "OPEN_CALL",
                 "SUBMITTED", "Pitch Competition", "Edicion 2026-II", "Convocatoria 2026-II", null,
                 "Piero De la Cruz", UUID.randomUUID(), UUID.randomUUID(), null, null, "LIMA", "SOFTWARE",
-                USER_ID, null, 3, 2, now, now, now);
+                USER_ID, null, null, 3, 2, now, now, now);
     }
 }

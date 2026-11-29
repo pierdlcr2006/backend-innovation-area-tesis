@@ -16,6 +16,17 @@ public class ApplicationStatusNotificationPublisher implements ApplicationStatus
     }
 
     @Override
+    public void notifyReviewers(UUID applicationId, UUID actorId, String title, boolean resubmitted) {
+        publisher.publishEvent(new ApplicationSubmittedNotificationEvent(applicationId, actorId, title, resubmitted));
+    }
+
+    @Override
+    public void notifyReferrer(UUID applicationId, UUID recipientUserId, String title, String status, String comments) {
+        publisher.publishEvent(new ApplicationStatusNotificationEvent(applicationId, recipientUserId, title,
+                status, comments, true));
+    }
+
+    @Override
     public void notifyRecipient(UUID applicationId, UUID recipientUserId, String title, String status, String comments) {
         publisher.publishEvent(new ApplicationStatusNotificationEvent(applicationId, recipientUserId,
                 title, status, comments));

@@ -36,14 +36,18 @@ public class RejectTeamInvitationService implements RejectTeamInvitationUseCase 
     public TeamResult reject(RespondTeamInvitationCommand command) {
         TeamUseCaseSupport.ensureUserExists(command.actorId(), userLookup);
         var team = teamRepository.findByInvitationId(command.invitationId()).orElseThrow(() -> new TeamInvitationNotFoundException(command.invitationId()));
-        team.invitations().stream()
-                .filter(invitation -> invitation.id().value().equals(command.invitationId()))
-                .filter(invitation -> invitation.invitedUserId().value().equals(command.actorId()))
+        var invitation = team.invitations().stream()
+                .filter(candidate -> candidate.id().value().equals(command.invitationId()))
+                .filter(candidate -> candidate.invitedUserId().value().equals(command.actorId()))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("TEAM_INVITATION_FORBIDDEN", "Only the invited user can reject this invitation"));
         team.rejectInvitation(new InvitationId(command.invitationId()), new UserId(command.actorId()), clock.instant());
         var saved = teamRepository.save(team);
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_INVITATION_REJECTED");
+        var inviter = invitation.invitedBy().value();
+        if (!inviter.equals(command.actorId())) {
+            eventPublisher.invitationResponded(saved.id().value(), inviter, saved.name(), false);
+        }
         return TeamApplicationMapper.toResult(saved);
     }
 }

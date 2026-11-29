@@ -31,6 +31,6 @@ class ApplicationRestMapperTest {
         return new ProjectApplicationSummaryResult(UUID.randomUUID(), "Propuesta", "OPEN_CALL", status,
                 "Pitch Competition", "Edicion 2026-II", "Convocatoria 2026-II", null, "Piero De la Cruz",
                 UUID.randomUUID(), UUID.randomUUID(), null, null, "LIMA", "SOFTWARE", UUID.randomUUID(),
-                null, 3, 2, now, now, now);
+                null, null, 3, 2, now, now, now);
     }
 }

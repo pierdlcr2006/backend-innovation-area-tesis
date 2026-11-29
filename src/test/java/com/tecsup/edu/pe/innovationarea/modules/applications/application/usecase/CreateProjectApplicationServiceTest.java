@@ -10,6 +10,8 @@ import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.ou
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ProjectApplicationRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
@@ -48,17 +50,17 @@ class CreateProjectApplicationServiceTest {
         when(events.findRequirementsContext(editionId, null, null)).thenReturn(Optional.of(
                 new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
                         "Edicion 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),
-                        null, null, null, null, 3,
+                        null, null, null, null, null, null, null, 3,
                         null, null, null, null, null, null)));
         when(storage.store(any())).thenReturn(new ApplicationDocumentStorageResult("propuesta.pdf",
                 "https://files/propuesta.pdf", "application/pdf", 4));
         when(applications.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         var service = new CreateProjectApplicationService(applications, storage, users, events,
-                Clock.fixed(Instant.parse("2026-10-17T10:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2026-10-17T10:00:00Z"), ZoneOffset.UTC), mock(com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort.class));
         var command = new CreateProjectApplicationCommand("Propuesta", "Problema", "Solucion", "Impacto",
                 "TEACHER_REFERRAL", editionId, null, null, null, "LIMA", "SOFTWARE", teacherId,
                 List.of(new ApplicationMemberCommand(leaderId), new ApplicationMemberCommand(studentId)),
-                "propuesta.pdf", "application/pdf", 4, new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), teacherId);
+                "propuesta.pdf", "application/pdf", 4, new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), teacherId, null);
 
         var result = service.create(command);
 
@@ -86,14 +88,14 @@ class CreateProjectApplicationServiceTest {
         when(events.findRequirementsContext(editionId, callId, null)).thenReturn(Optional.of(
                 new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
                         "Edicion 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),
-                        callId, "Convocatoria", "Reglas", "Requisitos", 1,
+                        callId, "Convocatoria", null, null, null, "Reglas", "Requisitos", 1,
                         null, null, null, null, null, null)));
         var service = new CreateProjectApplicationService(applications, storage, users, events,
-                Clock.fixed(Instant.parse("2026-09-26T20:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2026-09-26T20:00:00Z"), ZoneOffset.UTC), mock(com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort.class));
         var command = new CreateProjectApplicationCommand("Propuesta", "Problema", "Solucion", "Impacto",
                 "OPEN_CALL", editionId, null, null, null, "LIMA", "SOFTWARE", null,
                 List.of(new ApplicationMemberCommand(memberId)), "propuesta.pdf", "application/pdf", 4,
-                new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), actorId);
+                new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), actorId, null);
 
         assertThatThrownBy(() -> service.create(command))
                 .isInstanceOf(BusinessException.class)
@@ -101,5 +103,57 @@ class CreateProjectApplicationServiceTest {
 
         verify(storage, never()).store(any());
         verify(applications, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void linksTheSelectedTeamAndRejectsUnavailableOrOversizedTeams(int maxTeamSize) {
+        UUID actorId = UUID.randomUUID();
+        UUID teamId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        UUID editionId = UUID.randomUUID();
+        UUID callId = UUID.randomUUID();
+        ProjectApplicationRepositoryPort applications = mock(ProjectApplicationRepositoryPort.class);
+        ApplicationDocumentStoragePort storage = mock(ApplicationDocumentStoragePort.class);
+        ApplicationUserLookupPort users = mock(ApplicationUserLookupPort.class);
+        ApplicationEventLookupPort events = mock(ApplicationEventLookupPort.class);
+        when(users.existsActiveById(actorId)).thenReturn(true);
+        when(users.existsActiveById(memberId)).thenReturn(true);
+        when(events.findOpenEditionEventType(editionId)).thenReturn(Optional.of("PITCH_COMPETITION"));
+        when(events.findActiveOpenCallIdForEdition(editionId)).thenReturn(Optional.of(callId));
+        when(events.existsOpenCallForEdition(callId, editionId)).thenReturn(true);
+        when(events.findRequirementsContext(editionId, callId, null)).thenReturn(Optional.of(
+                new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
+                        "Edicion 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),
+                        callId, "Convocatoria", null, null, null, "Reglas", "Requisitos", maxTeamSize,
+                        null, null, null, null, null, null)));
+        var service = new CreateProjectApplicationService(applications, storage, users, events,
+                Clock.fixed(Instant.parse("2026-09-26T20:00:00Z"), ZoneOffset.UTC), mock(com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort.class));
+        var command = new CreateProjectApplicationCommand("Propuesta", "Problema", "Solucion", "Impacto",
+                "OPEN_CALL", editionId, null, null, null, "LIMA", "SOFTWARE", null,
+                List.of(), "propuesta.pdf", "application/pdf", 4,
+                new ByteArrayInputStream(new byte[]{1, 2, 3, 4}), actorId, teamId);
+
+        if (maxTeamSize == 0) {
+            when(applications.lockAvailableTeamMembers(teamId, actorId)).thenReturn(Optional.empty());
+        } else {
+            when(applications.lockAvailableTeamMembers(teamId, actorId)).thenReturn(Optional.of(List.of(memberId)));
+        }
+
+        if (maxTeamSize < 2) {
+            assertThatThrownBy(() -> service.create(command))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("code").isEqualTo(maxTeamSize == 0 ? "APPLICATION_TEAM_UNAVAILABLE" : "APPLICATION_TEAM_SIZE_EXCEEDED");
+            verify(storage, never()).store(any());
+            verify(applications, never()).save(any());
+            return;
+        }
+
+        when(storage.store(any())).thenReturn(new ApplicationDocumentStorageResult("propuesta.pdf",
+                "https://files/propuesta.pdf", "application/pdf", 4));
+        when(applications.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var result = service.create(command);
+        assertThat(result.members()).extracting(member -> member.userId()).containsExactly(actorId, memberId);
+        verify(applications).linkTeam(result.id(), teamId, Instant.parse("2026-09-26T20:00:00Z"));
     }
 }

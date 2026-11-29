@@ -11,6 +11,8 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.persiste
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
 
 import java.util.Optional;
 import java.util.Set;
@@ -24,7 +26,10 @@ public class ProjectPersistenceAdapter implements ProjectRepositoryPort {
     private final SpringDataProjectRepository projectRepository;
     private final SpringDataInnovationLineRepository innovationLineRepository;
 
-    public ProjectPersistenceAdapter(SpringDataProjectRepository projectRepository, SpringDataInnovationLineRepository innovationLineRepository) {
+    private final JdbcTemplate jdbc;
+
+    public ProjectPersistenceAdapter(SpringDataProjectRepository projectRepository, SpringDataInnovationLineRepository innovationLineRepository, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.projectRepository = projectRepository;
         this.innovationLineRepository = innovationLineRepository;
     }
@@ -50,7 +55,15 @@ public class ProjectPersistenceAdapter implements ProjectRepositoryPort {
                 Math.min(Math.max(query.size(), 1), 100),
                 sort(query.sort())
         );
-        var page = projectRepository.findAll(ProjectJpaSpecification.from(query), pageRequest);
+        List<UUID> linkedProjects = query.memberId() == null ? List.of() : jdbc.queryForList("""
+                SELECT DISTINCT link.project_id
+                FROM teams.team_projects link
+                JOIN teams.teams team ON team.id = link.team_id
+                JOIN teams.team_members member ON member.team_id = team.id
+                WHERE member.user_id = ? AND member.active AND link.active AND NOT team.deleted
+                  AND member.role IN ('OWNER', 'CO_OWNER', 'MEMBER')
+                """, UUID.class, query.memberId());
+        var page = projectRepository.findAll(ProjectJpaSpecification.from(query, linkedProjects), pageRequest);
         return new PagedResult<>(
                 page.getContent().stream().map(ProjectPersistenceMapper::toDomain).toList(),
                 page.getNumber(),

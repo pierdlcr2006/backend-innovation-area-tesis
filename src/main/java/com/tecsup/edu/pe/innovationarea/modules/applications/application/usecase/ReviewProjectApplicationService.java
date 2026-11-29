@@ -53,7 +53,7 @@ public class ReviewProjectApplicationService implements ReviewProjectApplication
         String comment = decision == ApplicationStatus.OBSERVED ? command.comments() : null;
         notificationPort.notifyRecipient(saved.id(), saved.applicantUserId(), saved.title(), saved.status().name(), comment);
         if (saved.teacherReferrerUserId() != null && !saved.teacherReferrerUserId().equals(saved.applicantUserId())) {
-            notificationPort.notifyRecipient(saved.id(), saved.teacherReferrerUserId(), saved.title(), saved.status().name(), comment);
+            notificationPort.notifyReferrer(saved.id(), saved.teacherReferrerUserId(), saved.title(), saved.status().name(), comment);
         }
         return ApplicationApplicationMapper.toResult(saved);
     }

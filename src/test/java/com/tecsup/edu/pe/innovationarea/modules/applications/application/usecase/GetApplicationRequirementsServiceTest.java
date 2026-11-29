@@ -40,7 +40,11 @@ class GetApplicationRequirementsServiceTest {
 
         assertThat(result.eligible()).isTrue();
         assertThat(result.eventName()).isEqualTo("Pitch Competition");
+        assertThat(result.callDescription()).isEqualTo("Descripción publicada");
         assertThat(result.callId()).isEqualTo(callId);
+        assertThat(result.callStartDate()).isEqualTo(LocalDate.of(2026, 10, 1));
+        assertThat(result.callEndDate()).isEqualTo(LocalDate.of(2026, 10, 15));
+
         assertThat(result.callRequirements()).isEqualTo("Ser estudiante activo");
         assertThat(result.maxTeamSize()).isEqualTo(4);
         assertThat(result.documentRequirements()).hasSize(3);
@@ -76,7 +80,7 @@ class GetApplicationRequirementsServiceTest {
     private ApplicationRequirementsContext context(UUID editionId, UUID callId) {
         return new ApplicationRequirementsContext("PITCH_COMPETITION", "Pitch Competition", editionId,
                 "Pitch Competition 2026", LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31),
-                callId, "Convocatoria 2026", "Reglas publicadas", "Ser estudiante activo", 4,
+                callId, "Convocatoria 2026", "Descripción publicada", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 15), "Reglas publicadas", "Ser estudiante activo", 4,
                 null, null, null, null, null, null);
     }
 }

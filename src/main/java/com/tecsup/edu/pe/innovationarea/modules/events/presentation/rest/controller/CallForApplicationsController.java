@@ -26,6 +26,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.out.EventCoverStore;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -42,10 +48,13 @@ public class CallForApplicationsController {
     private final ChangeCallStatusUseCase changeCallStatusUseCase;
     private final UpdateCallForApplicationsUseCase updateCallForApplicationsUseCase;
 
-    public CallForApplicationsController(ListCallsForApplicationsUseCase listCallsForApplicationsUseCase,
+    private final EventCoverStore covers;
+
+    public CallForApplicationsController(EventCoverStore covers, ListCallsForApplicationsUseCase listCallsForApplicationsUseCase,
                                          CreateCallForApplicationsUseCase createCallForApplicationsUseCase,
                                          ChangeCallStatusUseCase changeCallStatusUseCase,
                                          UpdateCallForApplicationsUseCase updateCallForApplicationsUseCase) {
+        this.covers = covers;
         this.listCallsForApplicationsUseCase = listCallsForApplicationsUseCase;
         this.createCallForApplicationsUseCase = createCallForApplicationsUseCase;
         this.changeCallStatusUseCase = changeCallStatusUseCase;
@@ -62,7 +71,7 @@ public class CallForApplicationsController {
         return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
     @Operation(
             summary = "Crear convocatoria de postulacion",
@@ -75,7 +84,7 @@ public class CallForApplicationsController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 
-    @PatchMapping("/{callId}")
+    @PatchMapping(value = "/{callId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('CALL_MANAGE')")
     @Operation(
             summary = "Editar convocatoria de postulacion",
@@ -87,6 +96,32 @@ public class CallForApplicationsController {
                                                                            @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateCallForApplicationsUseCase.update(EventRestMapper.toCommand(editionId, callId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CALL_MANAGE')")
+    @Transactional
+    @Operation(summary = "Crear con portada JPEG", description = "Partes data (JSON) y cover (JPEG de hasta 2 MB).")
+    public ResponseEntity<ApiResponse<CallForApplicationsResponse>> createWithCover(@PathVariable UUID editionId,
+            @Valid @RequestPart("data") CreateCallForApplicationsRequest request, @RequestPart("cover") MultipartFile cover,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = EventCoverController.validate(cover);
+        var response = create(editionId, request, actor);
+        covers.save(EventCoverStore.Owner.CALL, response.getBody().data().id(), jpeg);
+        return response;
+    }
+
+    @PatchMapping(value = "/{callId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CALL_MANAGE')")
+    @Transactional
+    @Operation(summary = "Editar con portada JPEG", description = "Partes data (JSON) y cover (JPEG de hasta 2 MB).")
+    public ResponseEntity<ApiResponse<CallForApplicationsResponse>> updateWithCover(@PathVariable UUID editionId,
+            @PathVariable UUID callId, @Valid @RequestPart("data") UpdateCallForApplicationsRequest request,
+            @RequestPart("cover") MultipartFile cover, @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = EventCoverController.validate(cover);
+        var response = update(editionId, callId, request, actor);
+        covers.save(EventCoverStore.Owner.CALL, callId, jpeg);
+        return response;
     }
 
     @PatchMapping("/{callId}/status")

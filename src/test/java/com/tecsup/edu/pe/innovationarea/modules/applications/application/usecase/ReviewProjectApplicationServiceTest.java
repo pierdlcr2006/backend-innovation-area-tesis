@@ -46,7 +46,7 @@ class ReviewProjectApplicationServiceTest {
                         "Adjunta el sustento", UUID.randomUUID()));
 
         verify(notification).notifyRecipient(application.id(), student, "Propuesta", "OBSERVED", "Adjunta el sustento");
-        verify(notification).notifyRecipient(application.id(), teacher, "Propuesta", "OBSERVED", "Adjunta el sustento");
+        verify(notification).notifyReferrer(application.id(), teacher, "Propuesta", "OBSERVED", "Adjunta el sustento");
     }
 
     @Test

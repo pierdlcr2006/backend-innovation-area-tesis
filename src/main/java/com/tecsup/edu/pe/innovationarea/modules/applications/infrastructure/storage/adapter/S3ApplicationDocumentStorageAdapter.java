@@ -29,6 +29,12 @@ public class S3ApplicationDocumentStorageAdapter implements ApplicationDocumentS
     }
 
     @Override
+    public byte[] read(java.util.UUID applicationId, String storedName) {
+        String key = trimSlashes(properties.keyPrefix()) + "/applications/" + applicationId + "/documents/" + storedName;
+        return objectStorage.read(new com.tecsup.edu.pe.innovationarea.shared.storage.ReadObjectRequest(properties.bucket(), key)).content();
+    }
+
+    @Override
     public ApplicationDocumentStorageResult store(ApplicationDocumentStorageRequest request) {
         String storedFileName = UUID.randomUUID() + "-" + sanitize(request.originalFileName());
         String objectKey = trimSlashes(properties.keyPrefix()) + "/applications/" + request.applicationId() + "/documents/" + storedFileName;

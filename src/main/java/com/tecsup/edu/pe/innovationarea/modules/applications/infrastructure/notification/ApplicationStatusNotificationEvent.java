@@ -7,6 +7,11 @@ public record ApplicationStatusNotificationEvent(
         UUID recipientUserId,
         String title,
         String status,
-        String comments
+        String comments,
+        boolean referral
 ) {
+    public ApplicationStatusNotificationEvent(UUID applicationId, UUID recipientUserId, String title,
+                                              String status, String comments) {
+        this(applicationId, recipientUserId, title, status, comments, false);
+    }
 }

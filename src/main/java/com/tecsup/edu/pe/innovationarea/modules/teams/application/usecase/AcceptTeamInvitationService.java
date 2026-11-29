@@ -61,6 +61,10 @@ public class AcceptTeamInvitationService implements AcceptTeamInvitationUseCase 
             projectMentorship.acceptMentor(projectId, command.actorId());
         }
         eventPublisher.publishTeamChanged(saved.id().value(), "TEAM_INVITATION_ACCEPTED");
+        var inviter = invitation.invitedBy().value();
+        if (!inviter.equals(command.actorId())) {
+            eventPublisher.invitationResponded(saved.id().value(), inviter, saved.name(), true);
+        }
         return TeamApplicationMapper.toResult(saved);
     }
 }

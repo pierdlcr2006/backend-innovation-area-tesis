@@ -1,5 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.controller;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort.MentorCandidate;
+import java.util.List;
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AssignProjectMentorUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.RespondMentorAssignmentUseCase;
@@ -13,6 +15,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +38,14 @@ public class ProjectMentorController {
                                    RespondMentorAssignmentUseCase respondMentorAssignmentUseCase) {
         this.assignProjectMentorUseCase = assignProjectMentorUseCase;
         this.respondMentorAssignmentUseCase = respondMentorAssignmentUseCase;
+    }
+
+    @GetMapping("/candidates")
+    @PreAuthorize("hasAuthority('PROJECT_MEMBER_MANAGE') and hasAnyRole('ADMIN', 'INNOVATION_ADMIN')")
+    @Operation(summary = "Buscar docentes activos para una invitación de mentoría")
+    public ResponseEntity<ApiResponse<List<MentorCandidate>>> candidates(@PathVariable UUID projectId,
+                                                                        @RequestParam(defaultValue = "") String search) {
+        return ResponseEntity.ok(ApiResponse.ok(assignProjectMentorUseCase.searchCandidates(projectId, search)));
     }
 
     @PutMapping

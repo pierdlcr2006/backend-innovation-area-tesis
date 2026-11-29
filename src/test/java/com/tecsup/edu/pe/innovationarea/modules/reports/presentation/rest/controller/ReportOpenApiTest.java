@@ -137,14 +137,16 @@ class ReportOpenApiTest {
     }
 
     @Test
-    void mentorReportIsOwnOnlyAndExportsFourMetrics() throws Exception {
+    void mentorReportIsOwnOnlyAndExportsThroughItsOwnUseCase() throws Exception {
         UUID teacherId = UUID.randomUUID();
         var teacher = new AuthenticatedUser(teacherId, "mentor@tecsup.edu.pe", "session",
                 Set.of("TEACHER"), Set.of("REPORT_READ_OWN"));
         var token = new UsernamePasswordAuthenticationToken(teacher, null, teacher.getAuthorities());
-        when(mentorReports.get(eq(teacherId), any())).thenReturn(
-                new MentorLoadReport(teacherId, null, null, 2, 3, 4, 5));
-        when(reportExport.export(any(), eq(ReportFormat.PDF)))
+        var summary = new MentorLoadReport(teacherId, null, null, 2, 3, 4, 5);
+        when(mentorReports.get(eq(teacherId), any())).thenReturn(summary);
+        var report = summary.asReportData();
+        when(mentorReports.getForExport(eq(teacherId), any())).thenReturn(report);
+        when(reportExport.export(eq(report), eq(ReportFormat.PDF)))
                 .thenReturn(new ExportedReport(new byte[]{1, 2}, "reporte-mentor_load.pdf", "application/pdf"));
 
         mockMvc.perform(get("/v1/reports/MENTOR_LOAD").with(authentication(auth(Set.of("REPORT_READ")))))

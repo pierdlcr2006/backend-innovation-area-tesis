@@ -107,7 +107,7 @@ public class AccessController {
 
     @PatchMapping("/roles/{roleCode}/status")
     @PreAuthorize("hasAuthority('ROLE_ASSIGN')")
-    @Operation(summary = "Activar o desactivar rol", description = "Cambia el estado operativo de un rol. No permite desactivar SUPER_ADMIN ni dejar usuarios activos sin rol efectivo.")
+    @Operation(summary = "Activar o desactivar rol", description = "Cambia el estado operativo de un rol. No permite desactivar ADMIN ni dejar usuarios activos sin rol efectivo.")
     public ResponseEntity<ApiResponse<RoleResponse>> changeRoleStatus(@PathVariable String roleCode, @Valid @RequestBody ChangeRoleStatusRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = changeRoleStatusUseCase.changeStatus(AccessRestMapper.toCommand(roleCode, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(AccessRestMapper.toResponse(result)));
@@ -123,7 +123,7 @@ public class AccessController {
 
     @PutMapping("/roles/{roleCode}/permissions")
     @PreAuthorize("hasAuthority('ROLE_ASSIGN')")
-    @Operation(summary = "Reemplazar permisos de un rol", description = "Reemplaza completamente los permisos asignados a un rol activo. SUPER_ADMIN no puede modificarse por API.")
+    @Operation(summary = "Reemplazar permisos de un rol", description = "Reemplaza completamente los permisos asignados a un rol activo. ADMIN no puede modificarse por API.")
     public ResponseEntity<ApiResponse<RoleResponse>> updateRolePermissions(@PathVariable String roleCode, @Valid @RequestBody UpdateRolePermissionsRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateRolePermissionsUseCase.updatePermissions(AccessRestMapper.toCommand(roleCode, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(AccessRestMapper.toResponse(result)));

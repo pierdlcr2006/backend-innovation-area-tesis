@@ -22,6 +22,7 @@ public record CreateProjectApplicationCommand(
         String contentType,
         long fileSize,
         InputStream content,
-        UUID actorId
+        UUID actorId,
+        UUID teamId
 ) {
 }

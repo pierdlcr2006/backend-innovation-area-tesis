@@ -105,6 +105,9 @@ public class RespondMentorAssignmentService implements RespondMentorAssignmentUs
         assignments.save(answered);
         audit.recordProjectUpdated(projectId, mentorId);
         events.publishProjectChanged(projectId, accept ? "PROJECT_MENTOR_ACCEPTED" : "PROJECT_MENTOR_REJECTED");
+        if (!answered.assignedBy().equals(mentorId)) {
+            events.mentorResponded(projectId, answered.assignedBy(), project.name(), accept);
+        }
         return answered;
     }
 }

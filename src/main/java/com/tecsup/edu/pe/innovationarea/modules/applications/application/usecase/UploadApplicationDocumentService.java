@@ -1,5 +1,8 @@
 package com.tecsup.edu.pe.innovationarea.modules.applications.application.usecase;
 
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType;
+import com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationStatus;
+import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.UploadApplicationDocumentCommand;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.result.ProjectApplicationResult;
 import com.tecsup.edu.pe.innovationarea.modules.applications.application.mapper.ApplicationApplicationMapper;
@@ -33,16 +36,15 @@ public class UploadApplicationDocumentService implements UploadApplicationDocume
     @Transactional
     public ProjectApplicationResult upload(UploadApplicationDocumentCommand command) {
         var documentType = ApplicationUseCaseSupport.parseDocumentType(command.documentType());
-        if (documentType == com.tecsup.edu.pe.innovationarea.modules.applications.domain.model.ApplicationDocumentType.PROPOSAL) {
-            throw new com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException(
-                    "APPLICATION_PROPOSAL_REPLACEMENT_NOT_ALLOWED",
-                    "La propuesta inicial no puede reemplazarse mediante el endpoint de documentos adicionales");
-        }
-        ApplicationDocumentPolicy.validate(documentType, command.fileName(), command.contentType(), command.size(),
-                command.content());
         var application = applicationRepository.findById(command.applicationId())
                 .orElseThrow(() -> new ProjectApplicationNotFoundException(command.applicationId()));
         application.ensureEditableBy(command.actorId());
+        if (documentType == ApplicationDocumentType.PROPOSAL && application.status() != ApplicationStatus.OBSERVED) {
+            throw new BusinessException("APPLICATION_PROPOSAL_REPLACEMENT_NOT_ALLOWED",
+                    "Solo puedes adjuntar una versión corregida cuando la postulación está observada");
+        }
+        ApplicationDocumentPolicy.validate(documentType, command.fileName(), command.contentType(), command.size(),
+                command.content());
         var stored = documentStorage.store(new ApplicationDocumentStorageRequest(command.applicationId(),
                 command.fileName(), command.contentType(), command.size(), command.content()));
         application.addDocument(stored.fileName(), stored.fileUrl(), stored.contentType(), stored.size(),

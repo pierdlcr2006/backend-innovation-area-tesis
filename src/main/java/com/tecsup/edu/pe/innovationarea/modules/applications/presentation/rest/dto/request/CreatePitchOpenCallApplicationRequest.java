@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.UUID;
 
 public record CreatePitchOpenCallApplicationRequest(
         @Schema(description = "Titulo de la propuesta", example = "Plataforma de eficiencia energetica")
@@ -27,6 +28,8 @@ public record CreatePitchOpenCallApplicationRequest(
         @Size(max = 80)
         String careerCode,
         @Schema(description = "Integrantes registrados. El participante autenticado se agrega automaticamente.")
-        List<@Valid ApplicationMemberRequest> members
+        List<@Valid ApplicationMemberRequest> members,
+        @Schema(description = "Equipo activo liderado por el postulante y disponible para vincular. Reemplaza a members.")
+        UUID teamId
 ) {
 }

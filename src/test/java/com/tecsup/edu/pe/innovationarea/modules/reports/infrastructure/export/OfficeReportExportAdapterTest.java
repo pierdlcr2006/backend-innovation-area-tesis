@@ -1,5 +1,6 @@
 package com.tecsup.edu.pe.innovationarea.modules.reports.infrastructure.export;
 
+import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.MentorReportCharts;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportBucket;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportData;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFilter;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -33,6 +35,34 @@ class OfficeReportExportAdapterTest {
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(excel.content()))) {
             assertThat(workbook.getSheetAt(0).getRow(1).getCell(0).getStringCellValue()).isEqualTo("SUBMITTED");
             assertThat(workbook.getSheetAt(0).getRow(3).getCell(1).getNumericCellValue()).isEqualTo(5);
+        }
+    }
+
+    @Test
+    void includesFourMentorChartsInBothFormatsAndKeepsTheirSourceData() throws Exception {
+        LocalDate monday = LocalDate.of(2026, 11, 23);
+        var data = new ReportData(ReportType.MENTOR_LOAD, List.of(new ReportBucket("Sesiones", 3)),
+                new ReportFilter(monday, monday.plusDays(6), null, null))
+                .withMentorCharts(new MentorReportCharts(
+                        List.of(new MentorReportCharts.Week(monday, 2, 1)),
+                        List.of(new MentorReportCharts.Hours("Proyecto de energía", 90)),
+                        List.of(new MentorReportCharts.Progress("Proyecto de energía", 1, 2, 0)),
+                        List.of(new MentorReportCharts.Delivery(monday.plusDays(5), "Proyecto de energía", "Validación"))));
+        var exporter = new OfficeReportExportAdapter();
+
+        try (var pdf = Loader.loadPDF(exporter.export(data, ReportFormat.PDF).content())) {
+            assertThat(pdf.getNumberOfPages()).isEqualTo(2);
+            assertThat(pdf.getPage(1).getResources().getXObjectNames()).hasSize(4);
+        }
+
+        var excel = exporter.export(data, ReportFormat.XLSX);
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(excel.content()))) {
+            assertThat(workbook.getNumberOfSheets()).isEqualTo(5);
+            assertThat(workbook.getAllPictures()).hasSize(4);
+            assertThat(workbook.getSheet("Sesiones por semana").getRow(2).getCell(1).getNumericCellValue()).isEqualTo(2);
+            assertThat(workbook.getSheet("Horas de asesoría").getRow(2).getCell(2).getNumericCellValue()).isEqualTo(1.5);
+            assertThat(workbook.getSheet("Avance de hitos").getRow(2).getCell(2).getNumericCellValue()).isEqualTo(2);
+            assertThat(workbook.getSheet("Próximas entregas").getRow(2).getCell(1).getStringCellValue()).isEqualTo("Validación");
         }
     }
 

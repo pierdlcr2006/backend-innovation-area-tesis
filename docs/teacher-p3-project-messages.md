@@ -10,3 +10,7 @@ La API se limita al mentor activo y a integrantes activos del proyecto o de equi
 Las respuestas incluyen ID del mensaje, ID y nombre del autor, texto, instante UTC y adjuntos. La carga usa el proveedor de documentos de proyectos (`local` o `s3`) ya elegido por `PROJECT_DOCUMENT_STORAGE_PROVIDER`, pero los archivos locales de mensajes quedan en una carpeta hermana `project-messages`, fuera del recurso estático de documentos. En S3 se guarda una clave privada y no se devuelve la URL directa. Si la transacción de base de datos se revierte, se intenta retirar cada archivo recién almacenado. Los mensajes quedan registrados en auditoría y evento de cambio del proyecto.
 
 El canal en tiempo real implementado es polling por cursor; no se añadió SSE para evitar dos contratos de entrega distintos. El cliente puede consultar periódicamente con el último `nextCursor`.
+
+Docker Compose monta un volumen privado en `/app/data/project-messages` para conservar los adjuntos tras recrear el contenedor. Los archivos que ya se perdieron en un contenedor anterior requieren volver a compartirse.
+
+El detalle de un proyecto devuelve `members[].photoUrl` cuando el integrante activo tiene foto de perfil. El chat identifica al asesor activo por su rol y por el ID del autor. La vista previa descarga el adjunto mediante la misma ruta autenticada y admite PDF, imágenes, DOCX y XLSX.

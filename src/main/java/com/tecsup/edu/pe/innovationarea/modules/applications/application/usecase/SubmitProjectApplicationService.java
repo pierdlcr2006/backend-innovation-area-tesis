@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort;
 
 @Service
 public class SubmitProjectApplicationService implements SubmitProjectApplicationUseCase {
@@ -18,10 +19,12 @@ public class SubmitProjectApplicationService implements SubmitProjectApplication
     private final ProjectApplicationRepositoryPort applicationRepository;
     private final ApplicationLifecyclePolicy lifecyclePolicy = new ApplicationLifecyclePolicy();
     private final Clock clock;
+    private final ApplicationStatusNotificationPort notifications;
 
-    public SubmitProjectApplicationService(ProjectApplicationRepositoryPort applicationRepository, Clock clock) {
+    public SubmitProjectApplicationService(ProjectApplicationRepositoryPort applicationRepository, Clock clock, ApplicationStatusNotificationPort notifications) {
         this.applicationRepository = applicationRepository;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Override
@@ -30,6 +33,8 @@ public class SubmitProjectApplicationService implements SubmitProjectApplication
         var application = applicationRepository.findById(command.applicationId())
                 .orElseThrow(() -> new ProjectApplicationNotFoundException(command.applicationId()));
         application.submit(command.actorId(), clock.instant(), lifecyclePolicy);
-        return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
+        var saved = applicationRepository.save(application);
+        notifications.notifyReviewers(saved.id(), command.actorId(), saved.title(), false);
+        return ApplicationApplicationMapper.toResult(saved);
     }
 }

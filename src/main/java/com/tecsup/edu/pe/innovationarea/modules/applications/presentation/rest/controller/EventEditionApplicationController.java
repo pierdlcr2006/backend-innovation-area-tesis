@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequestMapping("/v1/event-editions/{editionId}/applications")
@@ -54,7 +55,7 @@ public class EventEditionApplicationController {
     }
 
     @GetMapping("/requirements")
-    @PreAuthorize("hasAuthority('APPLICATION_CREATE')")
+    @PreAuthorize("hasAuthority('APPLICATION_CREATE') or (hasAuthority('EVENT_CATALOG_READ') and hasRole('GUEST') and !'TEACHER_REFERRAL'.equalsIgnoreCase(#originType.trim()))")
     @Operation(summary = "Consultar requisitos para postular",
             description = "Valida la edicion y el origen, resuelve la convocatoria o reto abierto y devuelve reglas, limite del equipo, linea de innovacion y formatos de documentos para construir el formulario multi-step.")
     @ApiResponses({
@@ -75,6 +76,13 @@ public class EventEditionApplicationController {
             @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = getApplicationRequirementsUseCase.get(editionId, originType, callId, challengeId, actor.id());
         return ResponseEntity.ok(ApiResponse.ok(ApplicationRestMapper.toResponse(result)));
+    }
+
+    @GetMapping("/open-challenges")
+    @PreAuthorize("hasAnyAuthority('EVENT_CATALOG_READ', 'APPLICATION_CREATE')")
+    @Operation(summary = "Consultar los retos disponibles de una edición abierta")
+    public ApiResponse<List<GetApplicationRequirementsUseCase.ChallengeOption>> openChallenges(@PathVariable UUID editionId) {
+        return ApiResponse.ok(getApplicationRequirementsUseCase.listOpenChallenges(editionId));
     }
 
     @GetMapping("/me")

@@ -27,6 +27,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tecsup.edu.pe.innovationarea.modules.events.application.port.out.EventCoverStore;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -40,10 +46,13 @@ public class EventEditionController {
     private final UpdateEventEditionUseCase updateEventEditionUseCase;
     private final ChangeEventEditionStatusUseCase changeEventEditionStatusUseCase;
 
-    public EventEditionController(ListEventEditionsUseCase listEventEditionsUseCase,
+    private final EventCoverStore covers;
+
+    public EventEditionController(EventCoverStore covers, ListEventEditionsUseCase listEventEditionsUseCase,
                                   CreateEventEditionUseCase createEventEditionUseCase,
                                   UpdateEventEditionUseCase updateEventEditionUseCase,
                                   ChangeEventEditionStatusUseCase changeEventEditionStatusUseCase) {
+        this.covers = covers;
         this.listEventEditionsUseCase = listEventEditionsUseCase;
         this.createEventEditionUseCase = createEventEditionUseCase;
         this.updateEventEditionUseCase = updateEventEditionUseCase;
@@ -60,7 +69,7 @@ public class EventEditionController {
         return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('EVENT_MANAGE')")
     @Operation(
             summary = "Crear edicion de evento",
@@ -73,7 +82,7 @@ public class EventEditionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(EventRestMapper.toResponse(result)));
     }
 
-    @PutMapping("/{editionId}")
+    @PutMapping(value = "/{editionId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('EVENT_MANAGE')")
     @Operation(
             summary = "Editar edicion de evento",
@@ -94,6 +103,32 @@ public class EventEditionController {
                                                                     @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateEventEditionUseCase.update(EventRestMapper.toCommand(eventId, editionId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(EventRestMapper.toResponse(result)));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('EVENT_MANAGE')")
+    @Transactional
+    @Operation(summary = "Crear con portada JPEG", description = "Partes data (JSON) y cover (JPEG de hasta 2 MB).")
+    public ResponseEntity<ApiResponse<EventEditionResponse>> createWithCover(@PathVariable UUID eventId,
+            @Valid @RequestPart("data") CreateEventEditionRequest request, @RequestPart("cover") MultipartFile cover,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = EventCoverController.validate(cover);
+        var response = create(eventId, request, actor);
+        covers.save(EventCoverStore.Owner.EDITION, response.getBody().data().id(), jpeg);
+        return response;
+    }
+
+    @PutMapping(value = "/{editionId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('EVENT_MANAGE')")
+    @Transactional
+    @Operation(summary = "Editar con portada JPEG", description = "Partes data (JSON) y cover (JPEG de hasta 2 MB).")
+    public ResponseEntity<ApiResponse<EventEditionResponse>> updateWithCover(@PathVariable UUID eventId,
+            @PathVariable UUID editionId, @Valid @RequestPart("data") UpdateEventEditionRequest request,
+            @RequestPart("cover") MultipartFile cover, @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = EventCoverController.validate(cover);
+        var response = update(eventId, editionId, request, actor);
+        covers.save(EventCoverStore.Owner.EDITION, editionId, jpeg);
+        return response;
     }
 
     @PatchMapping("/{editionId}/status")

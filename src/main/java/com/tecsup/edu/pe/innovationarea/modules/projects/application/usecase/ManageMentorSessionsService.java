@@ -97,6 +97,10 @@ public class ManageMentorSessionsService implements ManageMentorSessionsUseCase 
             notification.scheduled(command.projectId(), updated.id(), participantIds(project, command.mentorId()),
                     project.name(), updated.startsAt(), true);
         }
+        if (current.status() == MentorSession.Status.SCHEDULED && updated.status() != MentorSession.Status.SCHEDULED) {
+            notification.closed(updated.id(), participantIds(project, command.mentorId()), project.name(),
+                    updated.status() == MentorSession.Status.CANCELLED);
+        }
         return updated;
     }
 
@@ -133,6 +137,13 @@ public class ManageMentorSessionsService implements ManageMentorSessionsUseCase 
             }
             throw exception;
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<SessionRow> findSession(UUID sessionId) {
+        return sessions.findById(sessionId).flatMap(session -> projects.findById(session.projectId())
+                .map(project -> new SessionRow(session, project.name())));
     }
 
     @Override

@@ -96,7 +96,7 @@ public class ProjectDeliverableController {
     }
 
     @GetMapping("/{deliverableId}/document/{documentId}")
-    @PreAuthorize("hasRole('TEACHER') and @projectAccess.isMentor(#projectId, authentication)")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewSession(#projectId, authentication)")
     @Operation(summary = "Descargar el archivo de la revisión actual del entregable")
     public ResponseEntity<byte[]> download(@PathVariable UUID projectId, @PathVariable UUID deliverableId,
                                             @PathVariable UUID documentId) {

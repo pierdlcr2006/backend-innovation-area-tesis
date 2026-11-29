@@ -4,4 +4,5 @@ import java.util.UUID;
 
 public interface TeamEventPublisherPort {
     void publishTeamChanged(UUID teamId, String eventType);
+    void invitationResponded(UUID teamId, UUID recipientId, String teamName, boolean accepted);
 }

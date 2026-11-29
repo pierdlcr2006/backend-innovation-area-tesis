@@ -205,7 +205,7 @@ public class ProjectApplicationController {
     @PostMapping(value = "/{applicationId:[0-9a-fA-F\\-]{36}}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('APPLICATION_UPDATE_OWN')")
     @Operation(summary = "Adjuntar un documento a mi postulacion",
-            description = "Agrega un anexo o evidencia a una postulacion editable. Limite: 10 MB. ANNEX admite PDF, DOCX y XLSX; EVIDENCE admite PDF, PNG y JPEG.")
+            description = "Agrega un anexo o evidencia a una postulacion editable. PROPOSAL agrega una versión PDF o DOCX a una postulación observada y conserva los archivos anteriores. Limite: 10 MB. ANNEX admite PDF, DOCX y XLSX; EVIDENCE admite PDF, PNG y JPEG.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Documento almacenado y asociado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Archivo vacio, formato no permitido o postulacion no editable"),
@@ -217,7 +217,7 @@ public class ProjectApplicationController {
     public ResponseEntity<ApiResponse<ProjectApplicationResponse>> uploadDocument(
             @PathVariable UUID applicationId,
             @Parameter(description = "Tipo logico del documento", required = true,
-                    schema = @Schema(allowableValues = {"ANNEX", "EVIDENCE"}, example = "ANNEX"))
+                    schema = @Schema(allowableValues = {"ANNEX", "EVIDENCE", "PROPOSAL"}, example = "ANNEX"))
             @RequestParam String documentType,
             @Parameter(description = "Archivo compatible con el tipo indicado", required = true)
             @RequestPart("file") MultipartFile file,

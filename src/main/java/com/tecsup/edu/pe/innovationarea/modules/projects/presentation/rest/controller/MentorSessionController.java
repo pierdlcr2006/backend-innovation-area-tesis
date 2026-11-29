@@ -21,6 +21,8 @@ import com.tecsup.edu.pe.innovationarea.shared.response.PageResponse;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import com.tecsup.edu.pe.innovationarea.modules.projects.presentation.rest.security.ProjectAccess;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +36,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class MentorSessionController {
     private final ManageMentorSessionsUseCase sessions;
 
-    public MentorSessionController(ManageMentorSessionsUseCase sessions) {
+    private final ProjectAccess projectAccess;
+
+    public MentorSessionController(ManageMentorSessionsUseCase sessions, ProjectAccess projectAccess) {
+        this.projectAccess = projectAccess;
         this.sessions = sessions;
     }
 
@@ -54,6 +59,19 @@ public class MentorSessionController {
     public ResponseEntity<ApiResponse<List<MentorSessionResponse>>> byProject(@PathVariable UUID projectId) {
         return ResponseEntity.ok(ApiResponse.ok(sessions.listByProject(projectId).stream()
                 .map(MentorSessionResponse::from).toList()));
+    }
+
+    @GetMapping("/v1/mentoring/sessions/{sessionId}")
+    @PreAuthorize("hasAuthority('PROJECT_READ')")
+    @Operation(summary = "Abrir sesión de asesoría desde un aviso",
+            description = "Aplica el mismo acceso por proyecto que el listado de sesiones.")
+    public ResponseEntity<ApiResponse<SessionRowResponse>> detail(@PathVariable UUID sessionId,
+            Authentication authentication) {
+        return sessions.findSession(sessionId)
+                .filter(row -> projectAccess.canViewSession(row.session().projectId(), authentication))
+                .map(row -> ResponseEntity.ok(ApiResponse.ok(new SessionRowResponse(
+                        MentorSessionResponse.from(row.session()), row.projectName()))))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/v1/mentors/me/sessions")

@@ -47,12 +47,12 @@ public class MentorLoadReportController {
 
     @GetMapping("/export")
     @PreAuthorize("hasRole('TEACHER') and hasAuthority('REPORT_READ_OWN')")
-    @Operation(summary = "Exportar mi informe de mentor", description = "Descarga PDF o XLSX con las cuatro métricas del informe propio para el período inclusivo indicado. El backend toma la identidad del token; no admite mentorId ajeno.")
+    @Operation(summary = "Exportar mi informe de mentor", description = "Descarga PDF o XLSX con los totales, las cuatro gráficas y, en Excel, sus datos tabulares. Sesiones y horas usan el período inclusivo. Hitos y próximas entregas reflejan el estado actual. El backend toma la identidad del token; no admite mentorId ajeno.")
     public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "PDF") String format,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal AuthenticatedUser actor) {
-        var result = exporter.export(reports.get(actor.id(), new ReportFilter(from, to, null, null)).asReportData(),
+        var result = exporter.export(reports.getForExport(actor.id(), new ReportFilter(from, to, null, null)),
                 ReportFormat.parse(format));
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(result.mediaType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + result.fileName() + "\"")

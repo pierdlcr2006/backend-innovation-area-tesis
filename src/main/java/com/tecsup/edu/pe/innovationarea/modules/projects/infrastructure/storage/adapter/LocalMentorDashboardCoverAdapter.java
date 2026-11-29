@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +39,23 @@ public class LocalMentorDashboardCoverAdapter implements MentorDashboardCoverPor
     @Override
     public Optional<byte[]> readAgenda() {
         return readJpeg(root.resolve("agenda.jpg"));
+    }
+
+    @Override
+    public void writeProject(UUID projectId, byte[] jpeg) {
+        try {
+            Files.createDirectories(root);
+            Path temporary = Files.createTempFile(root, "cover-", ".tmp");
+            try {
+                Files.write(temporary, jpeg);
+                Files.move(temporary, root.resolve(projectId + ".jpg"),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException("No se pudo guardar la portada del proyecto", exception);
+        }
     }
 
     private Optional<byte[]> readJpeg(Path file) {
