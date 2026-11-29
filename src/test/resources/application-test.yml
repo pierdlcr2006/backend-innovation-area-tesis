@@ -17,6 +17,16 @@ spring:
       host: localhost
       port: 6379
 
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        api-key: test-google-genai-key
+        chat:
+          options:
+            model: gemini-2.0-flash
+
   security:
     oauth2:
       client:
@@ -39,6 +49,26 @@ auth:
   oauth2:
     frontend-callback-uri: http://localhost:5173/auth/oauth2/callback
     failure-redirect-uri: http://localhost:5173/auth/login
+
+users:
+  imports:
+    outbox-enabled: false
+
+intelligence:
+  embeddings:
+    google:
+      api-key: test-google-genai-key
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      model: gemini-embedding-2
+      dimensions: 1536
+  chat:
+    memory-window: 4
+    max-context-chunks: 4
+    max-pdf-media-per-question: 2
+    similarity-threshold: 0.5
+    prompt:
+      system-template: "Test system prompt. Use only retrieved context."
+      user-template: "Question: {question}\nHistory: {history}\nContext: {context}"
 
 cors:
   allowed-origins:

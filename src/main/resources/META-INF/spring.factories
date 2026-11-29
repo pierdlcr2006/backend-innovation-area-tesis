@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.tecsup.edu.pe.innovationarea.shared.infrastructure.storage.DocumentStorageProviderEnvironmentPostProcessor

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +22,7 @@ public interface SpringDataRefreshTokenRepository extends JpaRepository<RefreshT
     @Modifying
     @Query("update RefreshTokenJpaEntity token set token.revokedAt = :revokedAt where token.userId = :userId and token.revokedAt is null")
     void revokeAllByUserId(@Param("userId") UUID userId, @Param("revokedAt") Instant revokedAt);
+
+    @Query("select distinct token.sessionId from RefreshTokenJpaEntity token where token.userId = :userId and token.revokedAt is null and token.expiresAt > :now")
+    Set<String> findActiveSessionIdsByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
 }

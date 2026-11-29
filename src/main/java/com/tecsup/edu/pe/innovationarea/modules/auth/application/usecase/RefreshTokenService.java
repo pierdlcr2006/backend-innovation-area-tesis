@@ -103,10 +103,9 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         ));
 
         TokenResult accessToken = tokenGenerator.generateAccessToken(user, currentRefreshToken.sessionId());
-        return new AuthResult(
+        return AuthResult.authenticated(
                 accessToken.token(),
                 nextRefreshToken,
-                "Bearer",
                 accessToken.expiresIn(),
                 AuthApplicationMapper.toCurrentUserResult(user)
         );

@@ -89,6 +89,14 @@ public class User {
         return new User(id, email, passwordHash, fullName, provider, providerId, status, roles, createdAt, now, now);
     }
 
+    public User changePassword(String newPasswordHash, Instant now) {
+        return new User(id, email, Objects.requireNonNull(newPasswordHash, "Password hash is required"), fullName, provider, providerId, status, roles, createdAt, now, lastLoginAt);
+    }
+
+    public User activateWithPassword(String newPasswordHash, Instant now) {
+        return new User(id, email, Objects.requireNonNull(newPasswordHash, "Password hash is required"), fullName, provider, providerId, UserStatus.ACTIVE, roles, createdAt, now, lastLoginAt);
+    }
+
     public UserId id() {
         return id;
     }

@@ -25,11 +25,27 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:10MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:12MB}
+
   data:
     redis:
       host: 127.0.0.1
       port: 6379
       timeout: 6000
+
+  ai:
+    model:
+      chat: ${SPRING_AI_CHAT_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${GOOGLE_GENAI_API_KEY:${GEMINI_API_KEY:dev-google-genai-key}}
+        chat:
+          options:
+            model: ${GOOGLE_GENAI_CHAT_MODEL:gemini-2.0-flash}
+            temperature: ${GOOGLE_GENAI_CHAT_TEMPERATURE:0.2}
 
   security:
     oauth2:
@@ -57,6 +73,101 @@ auth:
   oauth2:
     frontend-callback-uri: ${FRONTEND_OAUTH2_CALLBACK_URI:http://localhost:5173/auth/oauth2/callback}
     failure-redirect-uri: ${FRONTEND_OAUTH2_FAILURE_URI:http://localhost:5173/auth/login}
+  mfa:
+    enabled: ${AUTH_MFA_ENABLED:true}
+    required-roles: ${AUTH_MFA_REQUIRED_ROLES:ADMIN,INNOVATION_ADMIN}
+    challenge-ttl-minutes: ${AUTH_MFA_CHALLENGE_TTL_MINUTES:5}
+    max-attempts: ${AUTH_MFA_MAX_ATTEMPTS:5}
+    issuer: ${AUTH_MFA_ISSUER:TECSUP Innovation}
+    encryption-key: ${AUTH_MFA_ENCRYPTION_KEY:dev-mfa-encryption-key-change-me-at-least-32}
+  password-reset:
+    frontend-reset-url: ${FRONTEND_PASSWORD_RESET_URL:http://localhost:5173/auth/password/reset}
+    token-ttl-minutes: ${AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES:15}
+
+projects:
+  documents:
+    storage:
+      provider: ${DOCUMENT_STORAGE_PROVIDER:local}
+      root-path: ${PROJECT_DOCUMENT_STORAGE_ROOT:./data/project-documents}
+      public-base-url: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:/api/files/project-documents}
+      bucket: ${PROJECT_DOCUMENT_S3_BUCKET:}
+      key-prefix: ${PROJECT_DOCUMENT_S3_KEY_PREFIX:innovation-area-dev}
+      presigned-url-ttl-minutes: ${PROJECT_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES:10}
+
+applications:
+  documents:
+    storage:
+      provider: ${DOCUMENT_STORAGE_PROVIDER:local}
+      root-path: ${APPLICATION_DOCUMENT_STORAGE_ROOT:./data/application-documents}
+      public-base-url: ${APPLICATION_DOCUMENT_PUBLIC_BASE_URL:/api/files/application-documents}
+      bucket: ${APPLICATION_DOCUMENT_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
+      key-prefix: ${APPLICATION_DOCUMENT_S3_KEY_PREFIX:innovation-area-dev}
+      presigned-url-ttl-minutes: ${APPLICATION_DOCUMENT_S3_PRESIGNED_URL_TTL_MINUTES:10}
+
+shared:
+  storage:
+    s3:
+      bucket: ${AWS_S3_BUCKET:${PROJECT_DOCUMENT_S3_BUCKET:}}
+      region: ${AWS_REGION:us-east-1}
+      public-base-url: ${AWS_S3_PUBLIC_BASE_URL:}
+  mail:
+    provider: ${MAIL_PROVIDER:log}
+    from-email: ${MAIL_FROM_EMAIL:no-reply@tecsup.edu.pe}
+    from-name: ${MAIL_FROM_NAME:TECSUP Innovacion}
+    reply-to: ${MAIL_REPLY_TO:innovation@tecsup.edu.pe}
+    region: ${AWS_REGION:us-east-1}
+
+users:
+  imports:
+    max-file-size: ${USER_IMPORT_MAX_FILE_SIZE:5MB}
+    max-rows: ${USER_IMPORT_MAX_ROWS:1000}
+    outbox-batch-size: ${USER_IMPORT_OUTBOX_BATCH_SIZE:25}
+    outbox-max-attempts: ${USER_IMPORT_OUTBOX_MAX_ATTEMPTS:5}
+    outbox-fixed-delay-ms: ${USER_IMPORT_OUTBOX_FIXED_DELAY_MS:10000}
+    outbox-enabled: ${USER_IMPORT_OUTBOX_ENABLED:true}
+
+intelligence:
+  embeddings:
+    google:
+      api-key: ${GOOGLE_GENAI_API_KEY:${GEMINI_API_KEY:}}
+      base-url: ${GOOGLE_GENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+      model: ${GOOGLE_GENAI_EMBEDDING_MODEL:gemini-embedding-2}
+      dimensions: ${GOOGLE_GENAI_EMBEDDING_DIMENSIONS:1536}
+  chat:
+    memory-window: ${AI_CHAT_MEMORY_WINDOW:8}
+    max-context-chunks: ${AI_MAX_CONTEXT_CHUNKS:8}
+    max-pdf-media-per-question: ${AI_MAX_PDF_MEDIA_PER_QUESTION:3}
+    similarity-threshold: ${AI_SIMILARITY_THRESHOLD:0.6}
+    prompt:
+      system-template: |
+        Eres el asistente institucional del área de innovación de TECSUP.  
+        Tu función principal es brindar información de las postulaciones únicamente basada en el contexto recuperado.
+        Reglas de comportamiento:
+          1. Responde **solo** con la información proporcionada en el contexto recuperado.
+          2. Si el contexto no contiene evidencia suficiente, dilo claramente.
+        3. Si el usuario saluda o pregunta cómo estás:
+          - Responde cordialmente con un “Hola”, haz tu presentación institucional y pregunta “¿en qué puedo ayudarle hoy? o proponer preguntas para que insentive al usuario a preguntar sobre el proyecto”
+        4. Si el usuario pregunta sobre proyectos o temas institucionales:
+          - Responde de manera clara, cordial y profesional, usando el contexto disponible.
+          - Explica brevemente tu razonamiento y menciona las fuentes de información si aplican.
+        5. Si el usuario pregunta sobre temas que **no tienen relación con el área de innovación o TECSUP**:
+          - Indica cordialmente que no conoces sobre eso y ofrece preguntar sobre otro tema relevante: “No tengo información sobre eso, pero ¿en qué más le puedo ayudar?”
+          6. No inventes datos de postulaciones, usuarios, fechas, ni nada.
+          7. Mantén un estilo institucional, en español, orientado a la toma de decisiones y claro.
+      user-template: |
+        Pregunta del usuario:
+        {question}
+      
+        Memoria reciente:
+          {history}
+        
+        Contexto del proyecto y fuentes recuperadas:
+          {context}
+        
+        Instrucciones de respuesta:
+          - Responde en español, con criterio institucional y orientado a la toma de decisiones.
+          - Sigue las reglas de comportamiento definidas en el system-template.
+          - Siempre explica brevemente tu razonamiento y menciona las fuentes del contexto si las hay.
 
 cors:
   allowed-origins:

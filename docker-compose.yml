@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: innovation-area-postgres
     environment:
       POSTGRES_DB: innovation_dev
@@ -14,8 +14,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: innovation-area-redis
-    ports:
-      - "6379:6379"
+    # Sin publicar al host: el backend lo resuelve por la red interna de
+    # Docker (redis:6379). Publicarlo puede chocar con otro Redis local.
 
   backend:
     build:
@@ -26,19 +26,53 @@ services:
       - redis
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dev-google-client}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-dev-google-secret}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-asdfasdfadsfdsafsadfsdaf}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-asdgasdc,asdldsafk}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-key-with-at-least-32-characters-change-me}
       AUTH_ALLOWED_EMAIL_DOMAINS: ${AUTH_ALLOWED_EMAIL_DOMAINS:-tecsup.edu.pe,tecsup.pe,gmail.com}
       FRONTEND_OAUTH2_CALLBACK_URI: ${FRONTEND_OAUTH2_CALLBACK_URI:-http://localhost:5173/auth/oauth2/callback}
       FRONTEND_OAUTH2_FAILURE_URI: ${FRONTEND_OAUTH2_FAILURE_URI:-http://localhost:5173/auth/login}
+      FRONTEND_PASSWORD_RESET_URL: ${FRONTEND_PASSWORD_RESET_URL:-http://localhost:5173/auth/password/reset}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/innovation_dev
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      DOCUMENT_STORAGE_PROVIDER: ${DOCUMENT_STORAGE_PROVIDER:-local}
+      MENTOR_DASHBOARD_COVER_ROOT: /app/data/mentor-dashboard-covers
+      PROJECT_DOCUMENT_STORAGE_ROOT: ${PROJECT_DOCUMENT_STORAGE_ROOT:-/app/data/project-documents}
+      PROJECT_DOCUMENT_PUBLIC_BASE_URL: ${PROJECT_DOCUMENT_PUBLIC_BASE_URL:-/api/files/project-documents}
+      PROJECT_DOCUMENT_S3_BUCKET: ${PROJECT_DOCUMENT_S3_BUCKET:-}
+      PROJECT_DOCUMENT_S3_KEY_PREFIX: ${PROJECT_DOCUMENT_S3_KEY_PREFIX:-innovation-area-dev}
+      # Con DOCUMENT_STORAGE_PROVIDER=local se guardan los documentos en disco.
+      APPLICATION_DOCUMENT_STORAGE_ROOT: ${APPLICATION_DOCUMENT_STORAGE_ROOT:-/app/data/application-documents}
+      APPLICATION_DOCUMENT_PUBLIC_BASE_URL: ${APPLICATION_DOCUMENT_PUBLIC_BASE_URL:-/api/files/application-documents}
+      APPLICATION_DOCUMENT_S3_BUCKET: ${APPLICATION_DOCUMENT_S3_BUCKET:-${PROJECT_DOCUMENT_S3_BUCKET:-}}
+      APPLICATION_DOCUMENT_S3_KEY_PREFIX: ${APPLICATION_DOCUMENT_S3_KEY_PREFIX:-innovation-area-dev}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_S3_PUBLIC_BASE_URL: ${AWS_S3_PUBLIC_BASE_URL:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      GOOGLE_GENAI_API_KEY: ${GOOGLE_GENAI_API_KEY:-}
+      GOOGLE_GENAI_CHAT_MODEL: ${GOOGLE_GENAI_CHAT_MODEL:-gemini-2.0-flash}
+      GOOGLE_GENAI_EMBEDDING_MODEL: ${GOOGLE_GENAI_EMBEDDING_MODEL:-gemini-embedding-2}
+      GOOGLE_GENAI_EMBEDDING_DIMENSIONS: ${GOOGLE_GENAI_EMBEDDING_DIMENSIONS:-1536}
+      AI_CHAT_MEMORY_WINDOW: ${AI_CHAT_MEMORY_WINDOW:-8}
+      AI_MAX_CONTEXT_CHUNKS: ${AI_MAX_CONTEXT_CHUNKS:-8}
+      AI_SIMILARITY_THRESHOLD: ${AI_SIMILARITY_THRESHOLD:-0.6}
     ports:
       - "8080:8080"
+    volumes:
+      - project_documents_data:/app/data/project-documents
+      - project_messages_data:/app/data/project-messages
+      - application_documents_data:/app/data/application-documents
+      - mentor_dashboard_covers:/app/data/mentor-dashboard-covers
 
 volumes:
   postgres_data:
+  project_documents_data:
+  project_messages_data:
+  application_documents_data:
+  mentor_dashboard_covers:

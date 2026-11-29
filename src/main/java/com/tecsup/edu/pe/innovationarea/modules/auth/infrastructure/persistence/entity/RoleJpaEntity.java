@@ -44,6 +44,16 @@ public class RoleJpaEntity {
     protected RoleJpaEntity() {
     }
 
+    public static RoleJpaEntity create(UUID id, String code, String name, String description, boolean active) {
+        RoleJpaEntity entity = new RoleJpaEntity();
+        entity.setId(id);
+        entity.setCode(code);
+        entity.setName(name);
+        entity.setDescription(description);
+        entity.setActive(active);
+        return entity;
+    }
+
     public UUID getId() {
         return id;
     }
