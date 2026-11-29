@@ -46,6 +46,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
+                       (SELECT team_id FROM teams.application_teams WHERE application_id = app.id) AS team_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
@@ -86,6 +87,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
+                       (SELECT team_id FROM teams.application_teams WHERE application_id = app.id) AS team_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
@@ -147,6 +149,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
+                       (SELECT team_id FROM teams.application_teams WHERE application_id = app.id) AS team_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
@@ -189,6 +192,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                        app.event_edition_id, app.call_id, app.challenge_id,
                        app.innovation_line_code, app.campus_code, app.career_code,
                        app.applicant_user_id, app.teacher_referrer_user_id,
+                       (SELECT team_id FROM teams.application_teams WHERE application_id = app.id) AS team_id,
                        COALESCE(member_counts.member_count, 0) AS member_count,
                        COALESCE(document_counts.document_count, 0) AS document_count,
                        app.created_at, app.updated_at, app.submitted_at
@@ -274,6 +278,7 @@ public class JdbcProjectApplicationQueryAdapter implements ProjectApplicationQue
                 rs.getString("campus_code"),
                 rs.getString("career_code"),
                 rs.getObject("applicant_user_id", UUID.class),
+                rs.getObject("team_id", UUID.class),
                 rs.getObject("teacher_referrer_user_id", UUID.class),
                 rs.getInt("member_count"),
                 rs.getInt("document_count"),

@@ -66,7 +66,7 @@ public class ProjectDocumentController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('PROJECT_DOCUMENT_MANAGE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
-    @Operation(summary = "Subir documento", description = "Carga un archivo en el almacenamiento configurado (local o S3) y registra sus metadatos. Se admiten PDF, PNG, JPEG, DOCX, XLSX y ZIP, con los límites de tamaño del servidor.")
+    @Operation(summary = "Subir documento", description = "Carga un archivo en el almacenamiento configurado (local o S3) y registra sus metadatos. Se admiten PDF, PNG, JPEG, WebP, DOCX, XLSX, CSV, TXT, PPTX y ZIP, con los límites de tamaño del servidor.")
     public ResponseEntity<ApiResponse<ProjectResponse>> upload(
             @PathVariable UUID projectId,
             @RequestPart("file") MultipartFile file,

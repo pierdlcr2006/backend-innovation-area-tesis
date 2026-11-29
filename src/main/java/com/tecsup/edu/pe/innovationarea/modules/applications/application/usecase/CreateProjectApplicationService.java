@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.dto.command.ApplicationMemberCommand;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,17 +43,19 @@ public class CreateProjectApplicationService implements CreateProjectApplication
     private final ApplicationEventLookupPort eventLookup;
     private final ApplicationLifecyclePolicy lifecyclePolicy = new ApplicationLifecyclePolicy();
     private final Clock clock;
+    private final ApplicationStatusNotificationPort notifications;
 
     public CreateProjectApplicationService(ProjectApplicationRepositoryPort applicationRepository,
                                            ApplicationDocumentStoragePort documentStorage,
                                            ApplicationUserLookupPort userLookup,
                                            ApplicationEventLookupPort eventLookup,
-                                           Clock clock) {
+                                           Clock clock, ApplicationStatusNotificationPort notifications) {
         this.applicationRepository = applicationRepository;
         this.documentStorage = documentStorage;
         this.userLookup = userLookup;
         this.eventLookup = eventLookup;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Override
@@ -71,7 +75,18 @@ public class CreateProjectApplicationService implements CreateProjectApplication
         UUID applicantUserId = resolveApplicant(command, originType);
         ensureNoActiveSelfApplication(applicantUserId, command.eventEditionId());
         var now = clock.instant();
-        var members = ApplicationUseCaseSupport.toMembers(applicantUserId, command.members(), now, userLookup);
+        var selectedMembers = command.members();
+        if (command.teamId() != null) {
+            if (originType == ApplicationOriginType.TEACHER_REFERRAL || (selectedMembers != null && !selectedMembers.isEmpty())) {
+                throw new BusinessException("APPLICATION_TEAM_SELECTION_INVALID",
+                        "Envía un equipo o una lista de integrantes, según el tipo de postulación.");
+            }
+            selectedMembers = applicationRepository.lockAvailableTeamMembers(command.teamId(), applicantUserId)
+                    .orElseThrow(() -> new BusinessException("APPLICATION_TEAM_UNAVAILABLE",
+                            "Elige un equipo activo que lideres y que aún esté disponible para vincular."))
+                    .stream().map(ApplicationMemberCommand::new).toList();
+        }
+        var members = ApplicationUseCaseSupport.toMembers(applicantUserId, selectedMembers, now, userLookup);
         ApplicationUseCaseSupport.ensureTeamSize(members.size(), requirements.maxTeamSize());
         String innovationLineCode = originType == ApplicationOriginType.CHALLENGE
                 ? requirements.challengeInnovationLineCode()
@@ -85,7 +100,12 @@ public class CreateProjectApplicationService implements CreateProjectApplication
         application.addInitialProposalDocument(stored.fileName(), stored.fileUrl(), stored.contentType(),
                 stored.size(), command.actorId(), now);
         application.sendOnCreate(command.actorId(), now, lifecyclePolicy);
-        return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
+        var saved = applicationRepository.save(application);
+        if (command.teamId() != null) {
+            applicationRepository.linkTeam(saved.id(), command.teamId(), now);
+        }
+        notifications.notifyReviewers(saved.id(), command.actorId(), saved.title(), false);
+        return ApplicationApplicationMapper.toResult(saved);
     }
 
     private UUID resolveApplicant(CreateProjectApplicationCommand command, ApplicationOriginType originType) {

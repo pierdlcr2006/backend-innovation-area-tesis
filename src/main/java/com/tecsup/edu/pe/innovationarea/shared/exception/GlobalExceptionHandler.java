@@ -42,6 +42,9 @@ public class GlobalExceptionHandler {
         HttpStatus status;
         if ("APPLICATION_DOCUMENT_TOO_LARGE".equals(exception.code())) {
             status = HttpStatus.PAYLOAD_TOO_LARGE;
+        } else if (exception.code().equals("DELIVERABLE_AI_EMBEDDING_LIMIT")
+                || exception.code().equals("DELIVERABLE_AI_GENERATION_LIMIT")) {
+            status = HttpStatus.TOO_MANY_REQUESTS;
         } else if (exception.code().endsWith("_FORBIDDEN")) {
             status = HttpStatus.FORBIDDEN;
         } else if (exception.code().startsWith("AUTH_")) {

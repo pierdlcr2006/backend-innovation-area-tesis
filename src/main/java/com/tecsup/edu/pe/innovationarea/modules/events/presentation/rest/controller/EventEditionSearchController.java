@@ -32,7 +32,7 @@ public class EventEditionSearchController {
     }
 
     @GetMapping("/public")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and (hasAuthority('EVENT_CATALOG_READ') or !hasAnyRole('GUEST', 'APPLICANT') or hasAnyRole('ADMIN', 'INNOVATION_ADMIN', 'STUDENT', 'TEACHER'))")
     @Operation(summary = "Listar ediciones publicas visibles para participantes")
     public ResponseEntity<ApiResponse<PageResponse<EventEditionSummaryResponse>>> publicEditions(
             @Parameter(description = "Tipo de evento.", example = "PITCH_COMPETITION", schema = @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"PITCH_COMPETITION", "INNOVATION_CHALLENGE"}))

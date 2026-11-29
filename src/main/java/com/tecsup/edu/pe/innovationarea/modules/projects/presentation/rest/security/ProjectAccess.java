@@ -100,15 +100,15 @@ public class ProjectAccess {
                 .orElse(false);
     }
 
-    /** Los docentes solo consultan proyectos donde mantienen una mentoría activa. */
+    /** Docentes y estudiantes consultan los proyectos vinculados a su trabajo. */
     public boolean canViewProject(UUID projectId, Authentication authentication) {
         if (actor(authentication) == null) {
             return false;
         }
-        if (!isTeacher(authentication) || isCoordinator(authentication)) {
-            return true;
-        }
-        return isMentor(projectId, authentication);
+        if (isCoordinator(authentication)) return true;
+        if (isTeacher(authentication)) return isMentor(projectId, authentication);
+        if (actor(authentication).roles().contains("STUDENT")) return canUseMessages(projectId, authentication);
+        return true;
     }
 
     public boolean canCompleteStage(UUID projectId, Authentication authentication) {

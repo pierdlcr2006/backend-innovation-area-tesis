@@ -8,6 +8,7 @@ public record BulkInviteTeamMembersCommand(
         List<BulkInviteTeamMemberItemCommand> members,
         String message,
         int expiresInDays,
-        UUID actorId
+        UUID actorId,
+        boolean sendEmail
 ) {
 }

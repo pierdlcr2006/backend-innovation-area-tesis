@@ -1,5 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.application.mapper;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort.MemberProfile;
+
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.InnovationLineResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectCommentResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.result.ProjectDocumentResult;
@@ -26,6 +28,10 @@ public final class ProjectApplicationMapper {
     }
 
     public static ProjectResult toResult(Project project) {
+        return toResult(project, java.util.Map.of());
+    }
+
+    public static ProjectResult toResult(Project project, java.util.Map<java.util.UUID, MemberProfile> profiles) {
         return new ProjectResult(
                 project.id().value(),
                 project.name(),
@@ -45,7 +51,7 @@ public final class ProjectApplicationMapper {
                 project.updatedBy().value(),
                 project.createdAt(),
                 project.updatedAt(),
-                project.members().stream().map(ProjectApplicationMapper::toResult).toList(),
+                project.members().stream().map(member -> toResult(member, profiles.get(member.userId().value()))).toList(),
                 project.stages().stream().map(ProjectApplicationMapper::toResult).toList(),
                 project.documents().stream().filter(document -> document.feedbackId() == null ||
                         project.comments().stream().anyMatch(comment -> comment.id().equals(document.feedbackId())
@@ -90,14 +96,16 @@ public final class ProjectApplicationMapper {
         );
     }
 
-    private static ProjectMemberResult toResult(ProjectMember member) {
+    private static ProjectMemberResult toResult(ProjectMember member, MemberProfile profile) {
         return new ProjectMemberResult(
                 member.id(),
                 member.userId().value(),
                 member.role().name(),
                 member.active(),
                 member.joinedAt(),
-                member.removedAt()
+                member.removedAt(),
+                profile == null ? null : profile.fullName(),
+                profile == null ? null : profile.photoUrl()
         );
     }
 

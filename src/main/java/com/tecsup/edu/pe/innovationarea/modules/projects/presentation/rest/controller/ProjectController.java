@@ -34,6 +34,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.MentorDashboardCoverPort;
+import com.tecsup.edu.pe.innovationarea.shared.exception.ValidationException;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.imageio.ImageIO;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -49,18 +58,21 @@ public class ProjectController {
     private final GetProjectUseCase getProjectUseCase;
     private final SearchProjectsUseCase searchProjectsUseCase;
 
-    public ProjectController(CreateProjectUseCase createProjectUseCase, UpdateProjectUseCase updateProjectUseCase, DeleteProjectUseCase deleteProjectUseCase, ChangeProjectStatusUseCase changeProjectStatusUseCase, GetProjectUseCase getProjectUseCase, SearchProjectsUseCase searchProjectsUseCase) {
+    public ProjectController(CreateProjectUseCase createProjectUseCase, UpdateProjectUseCase updateProjectUseCase, DeleteProjectUseCase deleteProjectUseCase, ChangeProjectStatusUseCase changeProjectStatusUseCase, GetProjectUseCase getProjectUseCase, SearchProjectsUseCase searchProjectsUseCase, MentorDashboardCoverPort covers) {
         this.createProjectUseCase = createProjectUseCase;
         this.updateProjectUseCase = updateProjectUseCase;
         this.deleteProjectUseCase = deleteProjectUseCase;
         this.changeProjectStatusUseCase = changeProjectStatusUseCase;
         this.getProjectUseCase = getProjectUseCase;
         this.searchProjectsUseCase = searchProjectsUseCase;
+        this.covers = covers;
     }
+
+    private final MentorDashboardCoverPort covers;
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROJECT_READ')")
-    @Operation(summary = "Buscar proyectos", description = "Devuelve una página de proyectos. Para el rol docente el filtro de mentor se fija al usuario autenticado y solo incluye mentorías activas; no puede consultar proyectos ajenos. Permite combinar texto, estado, línea de innovación, sede, carrera, integrantes, etiquetas y fechas; sort usa campo,dirección (por ejemplo updatedAt,desc).")
+    @Operation(summary = "Buscar proyectos", description = "Devuelve una página de proyectos. Para Estudiante se limita a sus proyectos y equipos activos. Para el rol docente el filtro de mentor se fija al usuario autenticado y solo incluye mentorías activas; no puede consultar proyectos ajenos. Permite combinar texto, estado, línea de innovación, sede, carrera, integrantes, etiquetas y fechas; sort usa campo,dirección (por ejemplo updatedAt,desc).")
     public ResponseEntity<ApiResponse<PageResponse<ProjectSummaryResponse>>> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -83,11 +95,14 @@ public class ProjectController {
     ) {
         UUID scopedMentorId = actor != null && actor.roles().contains("TEACHER") && !actor.permissions().contains("PROJECT_APPROVE")
                 ? actor.id() : mentorId;
-        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, memberId, scopedMentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort));
+        boolean student = actor != null && actor.roles().contains("STUDENT")
+                && !actor.roles().contains("TEACHER") && !actor.permissions().contains("PROJECT_APPROVE");
+        UUID scopedMemberId = student ? actor.id() : memberId;
+        var result = searchProjectsUseCase.search(ProjectRestMapper.toQuery(search, status, innovationLineCode, campusCode, careerCode, ownerId, scopedMemberId, scopedMentorId, tag, startFrom, endTo, availableOn, createdFrom, createdTo, page, size, sort));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('PROJECT_CREATE') and !hasRole('TEACHER')")
     @Operation(summary = "Crear proyecto", description = "Crea un proyecto en estado DRAFT y registra al usuario autenticado como propietario. La línea de innovación y la sede deben existir.")
     public ResponseEntity<ApiResponse<ProjectResponse>> create(@Valid @RequestBody CreateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
@@ -103,12 +118,71 @@ public class ProjectController {
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
     }
 
-    @PutMapping("/{projectId:[0-9a-fA-F\\-]{36}}")
+    @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, value = "/{projectId:[0-9a-fA-F\\-]{36}}")
     @PreAuthorize("hasAuthority('PROJECT_UPDATE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
     @Operation(summary = "Modificar proyecto", description = "Actualiza los datos generales de un proyecto propio o bajo coordinación. No permite dejar hitos existentes fuera de las nuevas fechas.")
     public ResponseEntity<ApiResponse<ProjectResponse>> update(@PathVariable UUID projectId, @Valid @RequestBody UpdateProjectRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = updateProjectUseCase.update(ProjectRestMapper.toCommand(projectId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(ProjectRestMapper.toResponse(result)));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('PROJECT_CREATE') and !hasRole('TEACHER')")
+    @Operation(summary = "Registrar proyecto con portada", description = "Recibe las partes project (JSON) y cover (JPEG de hasta 2 MB).")
+    @Transactional
+    public ResponseEntity<ApiResponse<ProjectResponse>> createWithCover(
+            @Valid @RequestPart("project") CreateProjectRequest request,
+            @RequestPart("cover") MultipartFile cover, @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = validateCover(cover);
+        var response = create(request, actor);
+        covers.writeProject(response.getBody().data().id(), jpeg);
+        return response;
+    }
+
+    @PutMapping(value = "/{projectId}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('PROJECT_UPDATE') and !hasRole('TEACHER') and @projectAccess.canEdit(#projectId, authentication)")
+    @Operation(summary = "Modificar proyecto con portada")
+    @Transactional
+    public ResponseEntity<ApiResponse<ProjectResponse>> updateWithCover(@PathVariable UUID projectId,
+            @Valid @RequestPart("project") UpdateProjectRequest request,
+            @RequestPart("cover") MultipartFile cover, @AuthenticationPrincipal AuthenticatedUser actor) {
+        byte[] jpeg = validateCover(cover);
+        var response = update(projectId, request, actor);
+        covers.writeProject(projectId, jpeg);
+        return response;
+    }
+
+    @GetMapping("/{projectId}/cover")
+    @PreAuthorize("hasAuthority('PROJECT_READ') and @projectAccess.canViewProject(#projectId, authentication)")
+    @Operation(summary = "Ver portada del proyecto")
+    public ResponseEntity<byte[]> getCover(@PathVariable UUID projectId) {
+        return covers.readProject(projectId)
+                .map(bytes -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(bytes))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private byte[] validateCover(MultipartFile cover) {
+        if (!cover.isEmpty() && cover.getSize() <= 2 * 1024 * 1024) {
+            try (var stream = ImageIO.createImageInputStream(cover.getInputStream())) {
+                var readers = ImageIO.getImageReaders(stream);
+                if (readers.hasNext()) {
+                    var reader = readers.next();
+                    try {
+                        reader.setInput(stream);
+                        if ("JPEG".equals(reader.getFormatName())
+                                && (long) reader.getWidth(0) * reader.getHeight(0) <= 16_000_000
+                                && reader.read(0) != null) {
+                            return cover.getBytes();
+                        }
+                    } finally {
+                        reader.dispose();
+                    }
+                }
+            } catch (IOException ignored) {
+                // Los archivos ilegibles se reportan como errores de validación.
+            }
+        }
+        throw new ValidationException("INVALID_PROJECT_COVER", "La portada debe ser un JPEG válido de hasta 2 MB y 16 megapíxeles.");
     }
 
     @DeleteMapping("/{projectId:[0-9a-fA-F\\-]{36}}")

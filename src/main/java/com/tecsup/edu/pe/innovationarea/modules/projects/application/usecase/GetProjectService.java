@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.Get
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectRepositoryPort;
 import com.tecsup.edu.pe.innovationarea.modules.projects.domain.exception.ProjectNotFoundException;
 import org.springframework.stereotype.Service;
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -15,7 +16,10 @@ public class GetProjectService implements GetProjectUseCase {
 
     private final ProjectRepositoryPort projectRepository;
 
-    public GetProjectService(ProjectRepositoryPort projectRepository) {
+    private final UserLookupPort users;
+
+    public GetProjectService(ProjectRepositoryPort projectRepository, UserLookupPort users) {
+        this.users = users;
         this.projectRepository = projectRepository;
     }
 
@@ -23,7 +27,9 @@ public class GetProjectService implements GetProjectUseCase {
     @Transactional(readOnly = true)
     public ProjectResult getById(UUID projectId) {
         return projectRepository.findById(projectId)
-                .map(ProjectApplicationMapper::toResult)
+                .map(project -> ProjectApplicationMapper.toResult(project, users.findMemberProfiles(
+                        project.members().stream().filter(member -> member.active())
+                                .map(member -> member.userId().value()).distinct().toList())))
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
     }
 }

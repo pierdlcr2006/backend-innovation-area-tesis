@@ -75,7 +75,7 @@ public class TeamActivityController {
 
     private boolean canReadAll(AuthenticatedUser actor) {
         return actor.roles().stream().anyMatch(role -> java.util.Set.of(
-                "SUPER_ADMIN", "ADMIN", "INNOVATION_ADMIN", "INNOVATION_COORDINATOR").contains(role));
+                "ADMIN", "INNOVATION_ADMIN").contains(role));
     }
 
     private PageResponse<TeamActivityResponse> toPage(PagedResult<TeamActivityResult> result) {

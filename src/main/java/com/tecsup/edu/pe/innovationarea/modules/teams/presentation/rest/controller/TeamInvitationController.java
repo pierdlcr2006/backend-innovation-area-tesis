@@ -132,7 +132,7 @@ public class TeamInvitationController {
     @PostMapping("/{teamId:[0-9a-fA-F\\-]{36}}/invitations/bulk")
     @PreAuthorize("hasAuthority('TEAM_INVITE')")
     @Operation(summary = "Invitar varios integrantes",
-            description = "Registra invitaciones en lote y devuelve el resultado de cada candidato.")
+            description = "Registra invitaciones en lote, devuelve el resultado de cada candidato y permite solicitar un aviso al correo institucional con sendEmail.")
     public ResponseEntity<ApiResponse<BulkTeamInvitationResponse>> bulkInvite(@PathVariable UUID teamId, @Valid @RequestBody BulkInviteTeamMembersRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         var result = bulkInviteTeamMembersUseCase.invite(TeamRestMapper.toCommand(teamId, request, actor.id()));
         return ResponseEntity.ok(ApiResponse.ok(TeamRestMapper.toResponse(result)));

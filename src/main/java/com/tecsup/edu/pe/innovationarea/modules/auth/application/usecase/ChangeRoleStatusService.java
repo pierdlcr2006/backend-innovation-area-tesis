@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ChangeRoleStatusService implements ChangeRoleStatusUseCase {
 
-    private static final String SUPER_ADMIN = "SUPER_ADMIN";
+    private static final String ADMIN = "ADMIN";
 
     private final RoleRepositoryPort roleRepository;
     private final AccessAuditPort accessAudit;
@@ -46,8 +46,8 @@ public class ChangeRoleStatusService implements ChangeRoleStatusUseCase {
     }
 
     private void validateDeactivation(RoleCode roleCode) {
-        if (SUPER_ADMIN.equals(roleCode.value())) {
-            throw new RoleUpdateNotAllowedException("SUPER_ADMIN cannot be deactivated");
+        if (ADMIN.equals(roleCode.value())) {
+            throw new RoleUpdateNotAllowedException("ADMIN cannot be deactivated");
         }
         if (roleRepository.hasActiveUsersDependingOnlyOnRole(roleCode)) {
             throw new RoleUpdateNotAllowedException("Role cannot be deactivated because it is the only active role for one or more active users");

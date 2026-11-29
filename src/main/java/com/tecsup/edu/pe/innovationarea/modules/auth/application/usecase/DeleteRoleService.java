@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DeleteRoleService implements DeleteRoleUseCase {
 
-    private static final String SUPER_ADMIN = "SUPER_ADMIN";
+    private static final String ADMIN = "ADMIN";
 
     private final RoleRepositoryPort roleRepository;
     private final AccessAuditPort accessAudit;
@@ -43,8 +43,8 @@ public class DeleteRoleService implements DeleteRoleUseCase {
     }
 
     private void validateDeletion(RoleCode roleCode) {
-        if (SUPER_ADMIN.equals(roleCode.value())) {
-            throw new RoleUpdateNotAllowedException("SUPER_ADMIN cannot be deleted");
+        if (ADMIN.equals(roleCode.value())) {
+            throw new RoleUpdateNotAllowedException("ADMIN cannot be deleted");
         }
         if (roleRepository.hasActiveUsersDependingOnlyOnRole(roleCode)) {
             throw new RoleUpdateNotAllowedException("Role cannot be deleted because it is the only active role for one or more active users");

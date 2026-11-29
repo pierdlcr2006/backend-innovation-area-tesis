@@ -84,7 +84,8 @@ public final class TeamRestMapper {
                 request.members().stream().map(TeamRestMapper::toCommand).toList(),
                 request.message(),
                 expiresInDays,
-                actorId
+                actorId,
+                request.sendEmail()
         );
     }
 

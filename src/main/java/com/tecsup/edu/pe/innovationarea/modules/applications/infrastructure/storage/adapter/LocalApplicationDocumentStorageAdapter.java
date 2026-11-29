@@ -27,6 +27,21 @@ public class LocalApplicationDocumentStorageAdapter implements ApplicationDocume
     }
 
     @Override
+    public byte[] read(java.util.UUID applicationId, String storedName) {
+        Path directory = Path.of(properties.rootPath()).toAbsolutePath().normalize().resolve(applicationId.toString());
+        Path file = directory.resolve(storedName).normalize();
+        if (!directory.equals(file.getParent()) || !Files.isRegularFile(file) || Files.isSymbolicLink(file)) {
+            throw new com.tecsup.edu.pe.innovationarea.shared.exception.ResourceNotFoundException(
+                    "APPLICATION_DOCUMENT_NOT_FOUND", "No se encontró el archivo adjunto");
+        }
+        try {
+            return Files.readAllBytes(file);
+        } catch (IOException exception) {
+            throw new BusinessException("APPLICATION_DOCUMENT_READ_ERROR", "No se pudo leer el documento");
+        }
+    }
+
+    @Override
     public ApplicationDocumentStorageResult store(ApplicationDocumentStorageRequest request) {
         try {
             String storedFileName = UUID.randomUUID() + "-" + sanitize(request.originalFileName());

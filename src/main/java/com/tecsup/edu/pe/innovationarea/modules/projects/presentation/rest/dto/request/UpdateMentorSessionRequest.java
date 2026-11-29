@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.domain.model.MentorSess
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
@@ -17,6 +18,9 @@ public record UpdateMentorSessionRequest(
         MentorSession.Status status,
         Set<UUID> attendeeIds,
         @Size(max = 4000) String minutesText,
-        @Size(max = 4000) String agreements
+        @Size(max = 4000) String agreements,
+        @Size(max = 2000) String attendeeNotes,
+        @Size(max = 4000) String commitments,
+        LocalDate followUpDate
 ) {
 }

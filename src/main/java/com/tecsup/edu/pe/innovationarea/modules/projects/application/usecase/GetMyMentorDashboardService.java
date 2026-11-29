@@ -80,6 +80,11 @@ public class GetMyMentorDashboardService implements GetMyMentorDashboardUseCase 
     }
 
     @Override
+    public Optional<byte[]> projectCover(UUID projectId) {
+        return covers.readProject(projectId);
+    }
+
+    @Override
     public Optional<byte[]> emptyAgendaCover() {
         return covers.readAgenda();
     }

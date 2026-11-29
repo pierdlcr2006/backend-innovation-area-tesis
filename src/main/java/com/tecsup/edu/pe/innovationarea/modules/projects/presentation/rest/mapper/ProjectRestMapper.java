@@ -212,7 +212,7 @@ public final class ProjectRestMapper {
     }
 
     public static ProjectMemberResponse toResponse(ProjectMemberResult result) {
-        return new ProjectMemberResponse(result.id(), result.userId(), result.role(), result.active(), result.joinedAt(), result.removedAt());
+        return new ProjectMemberResponse(result.id(), result.userId(), result.role(), result.active(), result.joinedAt(), result.removedAt(), result.fullName(), result.photoUrl());
     }
 
     public static ProjectStageResponse toResponse(ProjectStageResult result) {

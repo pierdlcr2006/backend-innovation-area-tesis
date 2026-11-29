@@ -27,6 +27,8 @@ public record CreateInnovationChallengeApplicationRequest(
         @Schema(description = "Codigo de carrera relacionada.", example = "SOFTWARE")
         @Size(max = 80) String careerCode,
         @Schema(description = "Usuarios registrados que participan en la postulacion. El usuario autenticado se agrega automaticamente y no debe enviarse aqui.")
-        List<@Valid ApplicationMemberRequest> members
+        List<@Valid ApplicationMemberRequest> members,
+        @Schema(description = "Equipo activo liderado por el postulante y disponible para vincular. Reemplaza a members.")
+        UUID teamId
 ) {
 }

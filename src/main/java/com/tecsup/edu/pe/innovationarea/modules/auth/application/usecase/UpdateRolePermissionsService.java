@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @Service
 public class UpdateRolePermissionsService implements UpdateRolePermissionsUseCase {
 
-    private static final String SUPER_ADMIN = "SUPER_ADMIN";
+    private static final String ADMIN = "ADMIN";
 
     private final RoleRepositoryPort roleRepository;
     private final PermissionRepositoryPort permissionRepository;
@@ -41,14 +41,21 @@ public class UpdateRolePermissionsService implements UpdateRolePermissionsUseCas
     @Transactional
     public RoleResult updatePermissions(UpdateRolePermissionsCommand command) {
         RoleCode roleCode = new RoleCode(command.roleCode());
-        if (SUPER_ADMIN.equals(roleCode.value())) {
-            throw new RolePermissionUpdateNotAllowedException("SUPER_ADMIN permissions cannot be modified from the API");
+        if (ADMIN.equals(roleCode.value())) {
+            throw new RolePermissionUpdateNotAllowedException("ADMIN permissions cannot be modified from the API");
         }
         roleRepository.findByCode(roleCode)
                 .filter(role -> role.active())
                 .orElseThrow(() -> new RoleNotFoundException(roleCode.value()));
 
         Set<PermissionCode> permissionCodes = normalizePermissions(command.permissions());
+        if ("INNOVATION_ADMIN".equals(roleCode.value()) && permissionCodes.stream()
+                .map(PermissionCode::value).anyMatch(code -> code.startsWith("USER_") || code.startsWith("ROLE_"))) {
+            throw new RolePermissionUpdateNotAllowedException("Innovation administrators cannot manage users or roles");
+        }
+        if ("GUEST".equals(roleCode.value()) && !permissionCodes.equals(Set.of(new PermissionCode("EVENT_CATALOG_READ")))) {
+            throw new RolePermissionUpdateNotAllowedException("Guest access is limited to the public event catalog");
+        }
         Set<PermissionCode> existingCodes = permissionRepository.findAllActiveByCodes(permissionCodes).stream()
                 .map(permission -> permission.code())
                 .collect(Collectors.toSet());

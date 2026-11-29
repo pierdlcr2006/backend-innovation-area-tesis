@@ -42,7 +42,7 @@ class ResubmitProjectApplicationServiceTest {
         when(users.existsActiveById(applicantId)).thenReturn(true);
         when(events.findCallMaxTeamSize(application.callId())).thenReturn(Optional.of(3));
         var service = new ResubmitProjectApplicationService(repository, users, events,
-                Clock.fixed(now.plusSeconds(30), ZoneOffset.UTC));
+                Clock.fixed(now.plusSeconds(30), ZoneOffset.UTC), mock(com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort.class));
 
         assertThatThrownBy(() -> service.resubmit(new SubmitProjectApplicationCommand(application.id(), applicantId)))
                 .isInstanceOf(BusinessException.class)

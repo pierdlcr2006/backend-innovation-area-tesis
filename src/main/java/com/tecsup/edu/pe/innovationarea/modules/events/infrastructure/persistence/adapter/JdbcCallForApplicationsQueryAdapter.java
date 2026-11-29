@@ -149,7 +149,7 @@ public class JdbcCallForApplicationsQueryAdapter implements CallForApplicationsQ
             params.addValue("toDate", query.toDate());
         }
         if (hasText(query.search())) {
-            where.append("""
+            where.append(' ').append("""
                     AND (
                         LOWER(c.title) LIKE :search
                         OR LOWER(COALESCE(c.description, '')) LIKE :search

@@ -59,10 +59,22 @@ public class GetApplicationRequirementsService implements GetApplicationRequirem
 
         return new ApplicationRequirementsResult(!alreadyApplied, blockingReasons, originType.name(),
                 context.eventType(), context.eventName(), context.editionId(), context.editionName(),
-                context.editionStartDate(), context.editionEndDate(), context.callId(), context.callTitle(),
+                context.editionStartDate(), context.editionEndDate(), context.callId(), context.callTitle(), context.callDescription(), context.callStartDate(), context.callEndDate(),
                 context.callRules(), context.callRequirements(), context.maxTeamSize(), context.challengeId(),
                 context.challengeTitle(), context.challengeProblem(), context.challengeExpectedOutcome(),
                 context.challengeSponsor(), context.challengeInnovationLineCode(), documentRequirements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChallengeOption> listOpenChallenges(UUID editionId) {
+        if (!eventLookup.findOpenEditionEventType(editionId).filter("INNOVATION_CHALLENGE"::equals).isPresent()) {
+            return List.of();
+        }
+        return eventLookup.findOpenChallengeIdsForEdition(editionId).stream()
+                .flatMap(id -> eventLookup.findRequirementsContext(editionId, null, id)
+                        .map(context -> new ChallengeOption(id, context.challengeTitle())).stream())
+                .toList();
     }
 
     private List<ApplicationDocumentRequirementResult> documentRequirements() {

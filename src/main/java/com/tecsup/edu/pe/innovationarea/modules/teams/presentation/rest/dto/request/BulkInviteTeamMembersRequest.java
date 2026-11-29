@@ -18,6 +18,8 @@ public record BulkInviteTeamMembersRequest(
 
         @Min(1)
         @Max(30)
-        Integer expiresInDays
+        Integer expiresInDays,
+
+        boolean sendEmail
 ) {
 }

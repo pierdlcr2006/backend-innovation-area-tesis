@@ -22,3 +22,21 @@ Los JWT ya emitidos conservan sus permisos hasta expirar; por eso los endpoints 
 `GET /api/v1/notifications/preferences` y `PUT /api/v1/notifications/preferences/{eventType}` aceptan `APPLICATION_STATUS`, `TEAM_INVITATION`, `PROJECT_FEEDBACK`, `MENTOR_ASSIGNED`, `DELIVERABLE_SUBMITTED`, `SESSION_SCHEDULED`, `SESSION_REMINDER`, `PROJECT_DELAY_ALERT` y `REFERRAL_STATUS`. La asignación actual emite `MENTOR_ASSIGNED` con `referenceType=PROJECT` y `referenceId=projectId`. Los tipos vinculados a entregables, sesiones y alertas automáticas tienen productor pendiente de P2/P3; sus preferencias ya se pueden guardar. Cada aviso existente y emitido se puede abrir usando `referenceType` y `referenceId`.
 
 Antes de iniciar P2/P3, confirmar con frontend los nombres/campos de este contrato, especialmente `mentorId` frente a `mentorUserId`, la semántica de `REFERRAL_STATUS`, los detalles de sesiones y la diferencia entre documento y entregable.
+
+### Bandeja paginada de asignaciones
+
+`GET /v1/mentors/me/assignments/page` requiere rol docente y devuelve únicamente sus invitaciones dentro de `PageResponse`. Parámetros opcionales: `q` (nombre del proyecto, máximo 120 caracteres, sin distinguir tildes o mayúsculas), `status`, `assignmentId` (UUID para enlaces directos), `page` (desde 0, por defecto 0) y `size` (1–50, por defecto 10). El servidor ordena las pendientes primero y luego por fecha descendente e identificador. Una página fuera del rango se ajusta a la última. Los filtros inválidos devuelven un error y los identificadores ajenos no devuelven registros. El listado anterior sigue disponible. El modal utiliza el mismo registro autorizado con sus fechas y estado. El cambio no requiere migración.
+
+Verificación: pruebas de servicio para búsqueda, orden, estado, límites y aislamiento por docente. Validación local del contrato con dos páginas de tamaño 1 y búsqueda textual desde la interfaz.
+
+### Vista previa de la invitación
+
+`GET /api/v1/mentors/me/assignments/{assignmentId}/project` devuelve `summary` (resumen ejecutivo, puede ser nulo). `GET /api/v1/mentors/me/assignments/{assignmentId}/project/cover` devuelve la portada JPEG específica del proyecto sin caché. Requieren rol docente y una asignación propia de un proyecto no eliminado, en cualquier estado. Devuelven 404 para invitaciones ajenas o inexistentes y, en la ruta de portada, si el proyecto no tiene una imagen. La vista previa no habilita acceso a los demás recursos del proyecto antes de aceptar. No requiere migración.
+
+Verificación: la vista previa conserva portada y resumen tras el rechazo, con prueba de servicio para el docente asignado y el acceso ajeno.
+
+### Adjuntos y diagnóstico orientativo
+
+- `GET /api/v1/applications/referrals/{referralId}/documents/{documentId}` devuelve el archivo binario con su tipo y nombre desde el proveedor configurado (local o S3).
+- `POST /api/v1/applications/referrals/{referralId}/documents/{documentId}/ai-review` analiza el texto de PDF o DOCX con Gemini. Devuelve `verdict` (`MAL`, `NECESITA_MEJORA` o `LISTO`), `summary`, hasta cinco `findings` con `severity` (`ERROR`, `MEJORA` o `VERIFICAR`), `quote` literal cuando se puede confirmar en el texto, `issue` y `correction` y `partial` si se usaron solo los primeros 18 000 caracteres. Es orientativo y no cambia el estado ni la evaluación oficial. Un archivo ilegible, un formato no admitido o una falla del proveedor devuelve un mensaje para el docente.
+- Ambos endpoints requieren rol docente, `APPLICATION_READ_OWN`, titularidad del referido y pertenencia del documento al registro. El backend responde 404 para referidos ajenos o adjuntos que no pertenecen al referido. No requiere migración.

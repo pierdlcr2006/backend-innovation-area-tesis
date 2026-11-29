@@ -2,6 +2,7 @@ package com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.jw
 
 import com.tecsup.edu.pe.innovationarea.modules.auth.application.port.out.SessionStorePort;
 import com.tecsup.edu.pe.innovationarea.modules.auth.infrastructure.security.principal.AuthenticatedUser;
+import com.tecsup.edu.pe.innovationarea.modules.auth.application.port.out.UserRepositoryPort;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,9 +24,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     private final SessionStorePort sessionStore;
 
-    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, SessionStorePort sessionStore) {
+    private final UserRepositoryPort users;
+
+    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, SessionStorePort sessionStore, UserRepositoryPort users) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.sessionStore = sessionStore;
+        this.users = users;
     }
 
     @Override
@@ -37,8 +41,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            AuthenticatedUser user = jwtTokenProvider.parse(header.substring(BEARER.length()));
-            if (sessionStore.isActive(user.sessionId())) {
+            AuthenticatedUser claims = jwtTokenProvider.parse(header.substring(BEARER.length()));
+            if (sessionStore.isActive(claims.sessionId())) {
+                var current = users.findById(claims.id()).orElseThrow();
+                current.ensureCanAuthenticate();
+                var user = new AuthenticatedUser(claims.id(), claims.email(), claims.sessionId(),
+                        current.roleCodes(), current.permissionCodes());
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);

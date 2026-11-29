@@ -3,13 +3,14 @@ package com.tecsup.edu.pe.innovationarea.modules.projects.domain.model;
 import com.tecsup.edu.pe.innovationarea.shared.exception.BusinessException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
 public record MentorSession(UUID id, UUID projectId, UUID mentorId, Instant startsAt, int durationMinutes,
                             Modality modality, String meetingUrl, String agenda, Status status,
                             Set<UUID> attendeeIds, String minutesText, String agreements, UUID minutesDocumentId,
-                            Instant createdAt, Instant updatedAt) {
+                            Instant createdAt, Instant updatedAt, String attendeeNotes, String commitments, LocalDate followUpDate) {
     public enum Modality { ONLINE, IN_PERSON, HYBRID }
     public enum Status { SCHEDULED, DONE, CANCELLED }
 
@@ -22,13 +23,22 @@ public record MentorSession(UUID id, UUID projectId, UUID mentorId, Instant star
         validateSchedule(startsAt, durationMinutes, modality, meetingUrl, agenda, now);
         return new MentorSession(UUID.randomUUID(), projectId, mentorId, startsAt, durationMinutes,
                 modality, blankToNull(meetingUrl), agenda.trim(), Status.SCHEDULED, Set.of(),
-                null, null, null, now, now);
+                null, null, null, now, now, null, null, null);
     }
 
     public MentorSession revise(UUID actorId, Instant nextStart, Integer nextDuration, Modality nextModality,
                                 String nextMeetingUrl, String nextAgenda, Status nextStatus,
                                 Set<UUID> nextAttendees, String nextMinutes, String nextAgreements,
                                 UUID nextMinutesDocumentId, Instant now) {
+        return revise(actorId, nextStart, nextDuration, nextModality, nextMeetingUrl, nextAgenda, nextStatus,
+                nextAttendees, nextMinutes, nextAgreements, nextMinutesDocumentId, now, null, null, null);
+    }
+
+    public MentorSession revise(UUID actorId, Instant nextStart, Integer nextDuration, Modality nextModality,
+                                String nextMeetingUrl, String nextAgenda, Status nextStatus,
+                                Set<UUID> nextAttendees, String nextMinutes, String nextAgreements,
+                                UUID nextMinutesDocumentId, Instant now, String nextAttendeeNotes,
+                                String nextCommitments, LocalDate nextFollowUpDate) {
         if (!mentorId.equals(actorId)) {
             throw new BusinessException("MENTOR_SESSION_FORBIDDEN", "Solo el mentor de la sesión puede modificarla");
         }
@@ -46,11 +56,19 @@ public record MentorSession(UUID id, UUID projectId, UUID mentorId, Instant star
         } else if (resultingStatus == Status.DONE && (nextMinutes == null || nextMinutes.isBlank())) {
             throw new BusinessException("MENTOR_SESSION_MINUTES_REQUIRED", "El acta es obligatoria para finalizar la sesión");
         }
+        if (nextAttendeeNotes != null || nextCommitments != null || nextFollowUpDate != null) {
+            if (resultingStatus != Status.DONE || blankToNull(nextAttendeeNotes) == null
+                    || blankToNull(nextCommitments) == null) {
+                throw new BusinessException("MENTOR_SESSION_STRUCTURED_MINUTES_INVALID",
+                        "Para cerrar con acta completa, registra los asistentes y los compromisos");
+            }
+        }
         return new MentorSession(id, projectId, mentorId, start, duration, mode, blankToNull(url), text.trim(),
                 resultingStatus, nextAttendees == null ? attendeeIds : nextAttendees,
                 nextMinutes == null ? minutesText : nextMinutes.trim(),
                 nextAgreements == null ? agreements : nextAgreements.trim(),
-                nextMinutesDocumentId == null ? minutesDocumentId : nextMinutesDocumentId, createdAt, now);
+                nextMinutesDocumentId == null ? minutesDocumentId : nextMinutesDocumentId, createdAt, now,
+                blankToNull(nextAttendeeNotes), blankToNull(nextCommitments), nextFollowUpDate);
     }
 
     public Instant endsAt() {
@@ -58,11 +76,11 @@ public record MentorSession(UUID id, UUID projectId, UUID mentorId, Instant star
     }
 
     public MentorSession attachMinutesDocument(UUID actorId, UUID documentId, Instant now) {
-        if (!mentorId.equals(actorId) || status != Status.SCHEDULED || minutesDocumentId != null) {
-            throw new BusinessException("MENTOR_SESSION_FILE_CLOSED", "El acta adjunta solo puede cargarse una vez antes de finalizar la sesión");
+        if (!mentorId.equals(actorId) || status == Status.CANCELLED || minutesDocumentId != null) {
+            throw new BusinessException("MENTOR_SESSION_FILE_CLOSED", "Solo puedes adjuntar un acta a tu sesión y cargarla una vez");
         }
         return new MentorSession(id, projectId, mentorId, startsAt, durationMinutes, modality, meetingUrl,
-                agenda, status, attendeeIds, minutesText, agreements, documentId, createdAt, now);
+                agenda, status, attendeeIds, minutesText, agreements, documentId, createdAt, now, attendeeNotes, commitments, followUpDate);
     }
 
     private static void validateSchedule(Instant startsAt, int duration, Modality modality,

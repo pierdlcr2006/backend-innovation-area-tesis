@@ -20,6 +20,7 @@ public record ProjectApplicationSummaryResult(
         String campusCode,
         String careerCode,
         UUID applicantUserId,
+        UUID teamId,
         UUID teacherReferrerUserId,
         int memberCount,
         int documentCount,

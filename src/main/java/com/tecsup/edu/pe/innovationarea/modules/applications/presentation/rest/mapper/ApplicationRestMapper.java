@@ -51,21 +51,21 @@ public final class ApplicationRestMapper {
                                                             UUID editionId, MultipartFile file, UUID actorId) {
         return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
                 OPEN_CALL, editionId, null, null, null,
-                request.campusCode(), request.careerCode(), null, request.members(), file, actorId);
+                request.campusCode(), request.careerCode(), null, request.members(), file, actorId, request.teamId());
     }
 
     public static CreateProjectApplicationCommand toCommand(CreatePitchTeacherReferralApplicationRequest request,
                                                             UUID editionId, MultipartFile file, UUID actorId) {
         return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
                 TEACHER_REFERRAL, editionId, null, null, null,
-                request.campusCode(), request.careerCode(), actorId, request.members(), file, actorId);
+                request.campusCode(), request.careerCode(), actorId, request.members(), file, actorId, null);
     }
 
     public static CreateProjectApplicationCommand toCommand(CreateInnovationChallengeApplicationRequest request,
                                                             UUID editionId, MultipartFile file, UUID actorId) {
         return toCreateCommand(request.title(), request.problem(), request.solution(), request.expectedImpact(),
                 CHALLENGE, editionId, null, request.challengeId(), null,
-                request.campusCode(), request.careerCode(), null, request.members(), file, actorId);
+                request.campusCode(), request.careerCode(), null, request.members(), file, actorId, request.teamId());
     }
 
     private static CreateProjectApplicationCommand toCreateCommand(String title, String problem, String solution,
@@ -74,13 +74,13 @@ public final class ApplicationRestMapper {
                                                                    String innovationLineCode, String campusCode,
                                                                    String careerCode, UUID teacherReferrerUserId,
                                                                    List<ApplicationMemberRequest> members,
-                                                                   MultipartFile file, UUID actorId) {
+                                                                   MultipartFile file, UUID actorId, UUID teamId) {
         try {
             return new CreateProjectApplicationCommand(title, problem, solution, expectedImpact, originType,
                     eventEditionId, callId, challengeId, innovationLineCode, campusCode, careerCode,
                     teacherReferrerUserId, toMemberCommands(members), file == null ? null : file.getOriginalFilename(),
                     file == null ? null : file.getContentType(), file == null ? 0 : file.getSize(),
-                    file == null ? null : file.getInputStream(), actorId);
+                    file == null ? null : file.getInputStream(), actorId, teamId);
         } catch (IOException exception) {
             throw new IllegalArgumentException("Application document could not be read", exception);
         }
@@ -144,7 +144,7 @@ public final class ApplicationRestMapper {
     public static ApplicationRequirementsResponse toResponse(ApplicationRequirementsResult result) {
         return new ApplicationRequirementsResponse(result.eligible(), result.blockingReasons(), result.originType(),
                 result.eventType(), result.eventName(), result.editionId(), result.editionName(),
-                result.editionStartDate(), result.editionEndDate(), result.callId(), result.callTitle(),
+                result.editionStartDate(), result.editionEndDate(), result.callId(), result.callTitle(), result.callDescription(), result.callStartDate(), result.callEndDate(),
                 result.callRules(), result.callRequirements(), result.maxTeamSize(), result.challengeId(),
                 result.challengeTitle(), result.challengeProblem(), result.challengeExpectedOutcome(),
                 result.challengeSponsor(), result.innovationLineCode(), result.documentRequirements().stream()
@@ -169,7 +169,7 @@ public final class ApplicationRestMapper {
         return new ProjectApplicationSummaryResponse(result.id(), result.title(), result.originType(), result.status(),
                 result.eventName(), result.editionName(), result.callTitle(), result.challengeTitle(), result.applicantName(),
                 result.eventEditionId(), result.callId(), result.challengeId(), result.innovationLineCode(),
-                result.campusCode(), result.careerCode(), result.applicantUserId(), result.teacherReferrerUserId(),
+                result.campusCode(), result.careerCode(), result.applicantUserId(), result.teamId(), result.teacherReferrerUserId(),
                 result.memberCount(), result.documentCount(), result.createdAt(), result.updatedAt(), result.submittedAt(),
                 availableActions(result.status()));
     }

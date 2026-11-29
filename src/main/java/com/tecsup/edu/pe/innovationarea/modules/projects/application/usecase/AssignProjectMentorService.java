@@ -1,5 +1,7 @@
 package com.tecsup.edu.pe.innovationarea.modules.projects.application.usecase;
 
+import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.UserLookupPort.MentorCandidate;
+import java.util.List;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.dto.command.AssignProjectMentorCommand;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.in.AssignProjectMentorUseCase;
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectAuditPort;
@@ -40,6 +42,17 @@ public class AssignProjectMentorService implements AssignProjectMentorUseCase {
         this.notification = notification;
         this.assignments = assignments;
         this.clock = clock;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MentorCandidate> searchCandidates(java.util.UUID projectId, String search) {
+        var project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+        return userLookup.searchActiveTeachers(search.strip()).stream()
+                .filter(candidate -> !project.createdBy().value().equals(candidate.id()))
+                .filter(candidate -> !project.hasActiveMember(new UserId(candidate.id()), ProjectMemberRole.MENTOR))
+                .toList();
     }
 
     @Override

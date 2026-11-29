@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -42,15 +43,48 @@ public class ManageDeliverablesService implements ManageDeliverablesUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public List<DeliverableView> list(UUID projectId) {
+    public List<DeliverableView> list(UUID projectId, String query, ProjectDeliverable.Status status) {
         Project project = project(projectId);
+        String search = query == null ? "" : searchable(query.strip());
         Map<UUID, ProjectDeliverable> saved = deliverables.findByProject(projectId).stream()
                 .collect(Collectors.toMap(ProjectDeliverable::id, item -> item));
         Map<UUID, DeliverableEvaluation> latest = deliverables.findLatestEvaluationsByProject(projectId);
-        return project.stages().stream().sorted(Comparator.comparingInt(ProjectStage::orderIndex))
+        return project.stages().stream().sorted(Comparator.comparingInt(ProjectStage::orderIndex).thenComparing(ProjectStage::id))
                 .map(stage -> view(project, stage, saved.getOrDefault(stage.id(),
                         ProjectDeliverable.pending(stage.id(), projectId)), latest.get(stage.id())))
+                .filter(item -> status == null || item.status() == status)
+                .filter(item -> search.isEmpty() || searchable(item.stageName()).contains(search)
+                        || (item.fileName() != null && searchable(item.fileName()).contains(search)))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResult<DeliverableView> listPage(UUID projectId, String query, ProjectDeliverable.Status status,
+                                                int page, int size, UUID containing) {
+        if (page < 0 || size < 1 || size > 50) {
+            throw new BusinessException("DELIVERABLE_PAGE_INVALID", "La página debe ser no negativa y el tamaño debe estar entre 1 y 50");
+        }
+        List<DeliverableView> matches = list(projectId, query, status);
+        int totalPages = Math.ceilDiv(matches.size(), size);
+        int currentPage = Math.min(page, Math.max(0, totalPages - 1));
+        if (containing != null) {
+            for (int index = 0; index < matches.size(); index++) {
+                if (matches.get(index).id().equals(containing)) {
+                    currentPage = index / size;
+                    break;
+                }
+            }
+        }
+        int start = currentPage * size;
+        int end = start + Math.min(size, matches.size() - start);
+        return new PagedResult<>(matches.subList(start, end), currentPage, size, matches.size(), totalPages,
+                currentPage == 0, currentPage >= totalPages - 1);
+    }
+
+    private static String searchable(String text) {
+        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
     }
 
     @Override

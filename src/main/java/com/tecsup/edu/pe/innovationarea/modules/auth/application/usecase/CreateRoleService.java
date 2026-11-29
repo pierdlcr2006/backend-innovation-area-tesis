@@ -38,6 +38,9 @@ public class CreateRoleService implements CreateRoleUseCase {
     @Transactional
     public RoleResult create(CreateRoleCommand command) {
         RoleCode roleCode = new RoleCode(command.code());
+        if (Set.of("SUPER_ADMIN", "INNOVATION_COORDINATOR").contains(roleCode.value())) {
+            throw new RoleUpdateNotAllowedException("This role code has been retired");
+        }
         if (roleRepository.existsByCode(roleCode)) {
             throw new RoleAlreadyExistsException(roleCode.value());
         }

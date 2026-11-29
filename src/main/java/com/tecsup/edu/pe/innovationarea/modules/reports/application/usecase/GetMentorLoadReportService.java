@@ -4,6 +4,7 @@ import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.in.GetM
 import com.tecsup.edu.pe.innovationarea.modules.reports.application.port.out.MentorLoadReportQueryPort;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.MentorLoadReport;
 import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportFilter;
+import com.tecsup.edu.pe.innovationarea.modules.reports.domain.model.ReportData;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,12 @@ public class GetMentorLoadReportService implements GetMentorLoadReportUseCase {
 
     public GetMentorLoadReportService(MentorLoadReportQueryPort query) {
         this.query = query;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReportData getForExport(UUID mentorId, ReportFilter filter) {
+        return get(mentorId, filter).asReportData().withMentorCharts(query.charts(mentorId, filter));
     }
 
     @Override

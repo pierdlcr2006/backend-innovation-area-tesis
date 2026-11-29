@@ -27,7 +27,7 @@ class LocalMentorDashboardCoverAdapterTest {
         Files.write(root.resolve("agenda.jpg"), agenda);
         Files.writeString(cover, "<svg/>");
         assertThat(storage.read(project).orElseThrow()).isEqualTo(fallback);
-        Files.write(cover, projectCover);
+        storage.writeProject(project, projectCover);
         assertThat(storage.read(project).orElseThrow()).isEqualTo(projectCover);
         assertThat(storage.readAgenda().orElseThrow()).isEqualTo(agenda);
     }

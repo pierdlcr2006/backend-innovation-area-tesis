@@ -9,6 +9,8 @@ public record ProjectMemberResponse(
         String role,
         boolean active,
         Instant joinedAt,
-        Instant removedAt
+        Instant removedAt,
+        String fullName,
+        String photoUrl
 ) {
 }

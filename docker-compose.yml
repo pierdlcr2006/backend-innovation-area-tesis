@@ -65,11 +65,13 @@ services:
       - "8080:8080"
     volumes:
       - project_documents_data:/app/data/project-documents
+      - project_messages_data:/app/data/project-messages
       - application_documents_data:/app/data/application-documents
-      - mentor_dashboard_covers:/app/data/mentor-dashboard-covers:ro
+      - mentor_dashboard_covers:/app/data/mentor-dashboard-covers
 
 volumes:
   postgres_data:
   project_documents_data:
+  project_messages_data:
   application_documents_data:
   mentor_dashboard_covers:

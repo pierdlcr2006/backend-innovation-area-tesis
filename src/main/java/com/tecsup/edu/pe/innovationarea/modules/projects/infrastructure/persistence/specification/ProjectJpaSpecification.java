@@ -14,6 +14,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public final class ProjectJpaSpecification {
 
@@ -21,6 +22,10 @@ public final class ProjectJpaSpecification {
     }
 
     public static Specification<ProjectJpaEntity> from(SearchProjectsQuery query) {
+        return from(query, List.of());
+    }
+
+    public static Specification<ProjectJpaEntity> from(SearchProjectsQuery query, List<UUID> linkedProjects) {
         return (root, criteriaQuery, criteriaBuilder) -> {
             if (criteriaQuery != null) {
                 criteriaQuery.distinct(true);
@@ -57,9 +62,10 @@ public final class ProjectJpaSpecification {
                 predicates.add(criteriaBuilder.isTrue(members.get("active")));
             }
             if (query.memberId() != null) {
-                Join<ProjectJpaEntity, ProjectMemberJpaEntity> members = root.join("members", JoinType.INNER);
-                predicates.add(criteriaBuilder.equal(members.get("userId"), query.memberId()));
-                predicates.add(criteriaBuilder.isTrue(members.get("active")));
+                Join<ProjectJpaEntity, ProjectMemberJpaEntity> members = root.join("members", JoinType.LEFT);
+                Predicate direct = criteriaBuilder.and(criteriaBuilder.equal(members.get("userId"), query.memberId()),
+                        criteriaBuilder.isTrue(members.get("active")));
+                predicates.add(linkedProjects.isEmpty() ? direct : criteriaBuilder.or(direct, root.get("id").in(linkedProjects)));
             }
             if (query.mentorId() != null) {
                 Join<ProjectJpaEntity, ProjectMemberJpaEntity> members = root.join("members", JoinType.INNER);

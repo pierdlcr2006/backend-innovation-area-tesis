@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import com.tecsup.edu.pe.innovationarea.modules.applications.application.port.out.ApplicationStatusNotificationPort;
 
 @Service
 public class ResubmitProjectApplicationService implements ResubmitProjectApplicationUseCase {
@@ -21,16 +22,18 @@ public class ResubmitProjectApplicationService implements ResubmitProjectApplica
     private final ApplicationUserLookupPort userLookup;
     private final ApplicationEventLookupPort eventLookup;
     private final Clock clock;
+    private final ApplicationStatusNotificationPort notifications;
     private final ApplicationLifecyclePolicy lifecyclePolicy = new ApplicationLifecyclePolicy();
 
     public ResubmitProjectApplicationService(ProjectApplicationRepositoryPort applicationRepository,
                                              ApplicationUserLookupPort userLookup,
                                              ApplicationEventLookupPort eventLookup,
-                                             Clock clock) {
+                                             Clock clock, ApplicationStatusNotificationPort notifications) {
         this.applicationRepository = applicationRepository;
         this.userLookup = userLookup;
         this.eventLookup = eventLookup;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Override
@@ -43,6 +46,8 @@ public class ResubmitProjectApplicationService implements ResubmitProjectApplica
         Integer maxTeamSize = eventLookup.findCallMaxTeamSize(application.callId()).orElse(null);
         ApplicationUseCaseSupport.ensureTeamSize(application.members().size(), maxTeamSize);
         application.resubmit(command.actorId(), clock.instant(), lifecyclePolicy);
-        return ApplicationApplicationMapper.toResult(applicationRepository.save(application));
+        var saved = applicationRepository.save(application);
+        notifications.notifyReviewers(saved.id(), command.actorId(), saved.title(), true);
+        return ApplicationApplicationMapper.toResult(saved);
     }
 }

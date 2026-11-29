@@ -26,6 +26,15 @@ public class ConfiguredApplicationDocumentStorageAdapter implements ApplicationD
     }
 
     @Override
+    public byte[] read(java.util.UUID applicationId, String storedName) {
+        return switch (provider) {
+            case "local" -> localAdapter.read(applicationId, storedName);
+            case "s3" -> s3Adapter.read(applicationId, storedName);
+            default -> throw new BusinessException("APPLICATION_DOCUMENT_STORAGE_PROVIDER_INVALID", "Proveedor de documentos inválido");
+        };
+    }
+
+    @Override
     public ApplicationDocumentStorageResult store(ApplicationDocumentStorageRequest request) {
         return switch (provider) {
             case "local" -> localAdapter.store(request);

@@ -149,6 +149,7 @@ En `applications`, responsable de postulaciones institucionales previas a proyec
 - `ApplicationReview` para decisiones del area de innovacion
 - origenes `OPEN_CALL`, `TEACHER_REFERRAL` y `CHALLENGE`
 - estados `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` y `CONVERTED_TO_PROJECT`; `DRAFT` queda soportado por compatibilidad interna, pero el flujo REST actual crea postulaciones ya enviadas con documento
+- [Conversión de postulaciones aceptadas en proyectos](docs/application-project-conversion.md).
 - politica de lifecycle para evitar transiciones invalidas
 
 En `intelligence`, responsable de asistencia IA sobre proyectos:
@@ -453,7 +454,7 @@ GET    /api/v1/mentors/me/dashboard
 
 Para `TEACHER`, `GET /projects` fuerza `mentorId` al usuario autenticado y los detalles, hitos, comentarios, documentos, evaluaciones, indicadores y línea de tiempo solo se consultan mientras la mentoría esté activa. `GET /mentors/me/projects` devuelve un resumen con porcentaje de hitos completos, vencidos, próximos siete días, último feedback y equipo vinculado. `GET /mentors/me/dashboard` agrega proyectos activos, próximas entregas y alertas por hitos vencidos; `upcomingSessions` y `pendingEvaluations` son `null` y aparecen en `unavailableMetrics` hasta P2. El mentor activo puede completar un hito con `PROJECT_STAGE_COMPLETE`, sin adquirir permisos generales para modificar o evaluar proyectos.
 
-Contrato docente P1 para revisar con frontend antes de P2/P3: [docs/teacher-p1-contract.md](docs/teacher-p1-contract.md).
+Consulta el [contrato docente P1](docs/teacher-p1-contract.md) para asignaciones y el [contrato docente P2](docs/teacher-p2-contract.md) para sesiones, actas, documentos y revisión asistida.
 
 Endpoints Teams & Collaboration:
 
@@ -532,6 +533,9 @@ POST   /api/v1/applications/{applicationId}/review
 POST   /api/v1/applications/{applicationId}/withdraw
 ```
 
+El endpoint de requisitos devuelve `callDescription`, `callRules`, `callRequirements`, fechas y tamaño máximo del registro administrativo asociado. Para retos devuelve el problema y resultado esperado del reto seleccionado. La política de adjuntos se informa en `documentRequirements`. No requiere migración.
+
+
 El modulo `applications` recibe propuestas antes de que existan como proyectos formales. Toda postulacion debe estar asociada a una `EventEdition` abierta y debe enviarse con su documento de propuesta en el mismo request. El tipo de postulacion no se envia como campo libre: lo define el endpoint usado, y el backend igual valida contra `events` para evitar cruces incorrectos.
 
 ```text
@@ -554,8 +558,9 @@ Reglas principales:
 - `POST .../{applicationId}/documents` agrega documentos a una postulacion propia editable. `ANNEX` admite PDF, DOCX o XLSX; `EVIDENCE` admite PDF, PNG o JPEG; todos con limite de 10 MB. La propuesta inicial no se reemplaza por este endpoint.
 - El numero de integrantes, incluyendo al postulante autenticado, no puede superar `maxTeamSize` de la convocatoria.
 - Para postulaciones propias de participante (`OPEN_CALL` y `CHALLENGE`), el backend bloquea una nueva postulacion a la misma edicion si el usuario ya tiene una postulacion activa en `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `PRE_SELECTED`, `ACCEPTED` o `CONVERTED_TO_PROJECT`. El error de negocio es `APPLICATION_ALREADY_EXISTS`. No se aplica a `TEACHER_REFERRAL` porque un docente puede referir mas de un equipo.
-- `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status`; si no existe, `data` llega como `null`.
-- `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`SUPER_ADMIN`, `ADMIN`, `INNOVATION_ADMIN`, `INNOVATION_COORDINATOR`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
+- El alta de postulaciones por convocatoria abierta o reto acepta `teamId` opcional en la parte JSON. El postulante debe liderar un equipo activo y todavía disponible para vincular. El servidor toma sus integrantes activos, aplica el máximo de la convocatoria y guarda la relación existente de Teams en la misma transacción. Un equipo indisponible responde con `APPLICATION_TEAM_UNAVAILABLE`; combinar `teamId` con una lista manual responde con `APPLICATION_TEAM_SELECTION_INVALID`. La edición conserva el vínculo establecido al postular. No se requiere migración.
+- `GET /api/v1/event-editions/{editionId}/applications/me` permite al frontend saber si el usuario autenticado ya tiene una postulacion para esa edicion. Si existe, devuelve el resumen con su `status` y `teamId` si ya tiene un equipo vinculado; si no existe, `data` llega como `null`.
+- `GET /api/v1/event-editions/{editionId}/applications/member-candidates` permite buscar usuarios elegibles para agregarlos como integrantes antes de enviar la postulacion. Solo devuelve usuarios `ACTIVE` de tipo `STUDENT`, excluye al usuario autenticado y bloquea usuarios con roles administrativos o docentes (`ADMIN`, `INNOVATION_ADMIN`, `COORDINATOR`, `TEACHER`). Soporta `q`, `campusCode`, `careerCode`, `page`, `size` y `sort`.
 - `PATCH /api/v1/applications/{applicationId}` permite corregir una postulacion propia o referida en `SUBMITTED` u `OBSERVED`. En `OBSERVED`, el referente o postulante debe corregir antes de reenviar. Fuera de esos estados, el dominio responde `APPLICATION_NOT_EDITABLE`.
 - La edicion vuelve a validar que todos los integrantes esten activos y que el equipo, incluido el postulante, no supere `maxTeamSize` de la convocatoria.
 - `DELETE /api/v1/applications/{applicationId}` realiza un retiro logico: cambia `SUBMITTED` a `WITHDRAWN` y conserva propuesta, integrantes, documentos y fechas. `POST .../withdraw` se mantiene como alias compatible. Una postulacion en revision o cerrada no puede retirarse.
@@ -762,7 +767,7 @@ Usuario inicial:
 ```text
 email: admin@tecsup.edu.pe
 password: ChangeMe123!
-role: SUPER_ADMIN
+role: ADMIN
 ```
 
 Este usuario es solo para desarrollo. En un entorno real se debe cambiar la clave inicial o reemplazar el mecanismo por provisioning seguro.
@@ -781,15 +786,14 @@ auth.user_roles
 auth.role_permissions
 ```
 
-Roles iniciales:
+Roles institucionales después de V54:
 
 ```text
-SUPER_ADMIN
 ADMIN
 INNOVATION_ADMIN
-INNOVATION_COORDINATOR
 TEACHER
 STUDENT
+APPLICANT
 GUEST
 ```
 
@@ -831,7 +835,7 @@ Reglas enterprise aplicadas:
 
 - Los roles se crean activos y con al menos un permiso activo.
 - El codigo del rol es inmutable; solo se editan nombre y descripcion.
-- `SUPER_ADMIN` no puede ser eliminado, desactivado ni modificar sus permisos desde API.
+- `ADMIN` no puede ser eliminado, desactivado ni modificar sus permisos desde API.
 - `DELETE /roles/{roleCode}` realiza borrado logico: `active = false`.
 - No se eliminan fisicamente relaciones historicas en `auth.user_roles` ni `auth.role_permissions`.
 - Si un rol es el unico rol activo de uno o mas usuarios activos, la desactivacion/eliminacion se bloquea.
@@ -927,7 +931,7 @@ Response:
       "id": "uuid",
       "email": "admin@tecsup.edu.pe",
       "fullName": "Innovation Area Administrator",
-      "roles": ["SUPER_ADMIN"],
+      "roles": ["ADMIN"],
       "permissions": ["USER_READ", "ROLE_READ"]
     }
   }
@@ -3233,7 +3237,7 @@ Variables:
 
 ```bash
 AUTH_MFA_ENABLED=true
-AUTH_MFA_REQUIRED_ROLES=SUPER_ADMIN,ADMIN,INNOVATION_ADMIN
+AUTH_MFA_REQUIRED_ROLES=ADMIN,INNOVATION_ADMIN
 AUTH_MFA_CHALLENGE_TTL_MINUTES=5
 AUTH_MFA_MAX_ATTEMPTS=5
 AUTH_MFA_ISSUER="TECSUP Innovation"
@@ -3559,10 +3563,8 @@ AI_KNOWLEDGE_INDEX
 Flyway los asigna a:
 
 ```text
-SUPER_ADMIN
 ADMIN
 INNOVATION_ADMIN
-INNOVATION_COORDINATOR
 ```
 
 ### Variables
@@ -3669,3 +3671,106 @@ El profile de test usa H2 para levantar el contexto de Spring sin depender de Po
 - Agregar tests unitarios de casos de uso.
 - Agregar Testcontainers para PostgreSQL y Redis.
 - Agregar CI/CD con ejecucion de tests y build Docker.
+
+### Portadas de proyectos
+
+El registro `POST /v1/projects` conserva el contrato JSON y admite también
+`multipart/form-data` con `project` (JSON) y `cover` (JPEG, hasta 2 MiB y
+16 megapíxeles). La edición con portada usa `PUT /v1/projects/{id}/cover`
+con las mismas partes y conserva el permiso de edición del proyecto.
+La edición JSON habitual conserva la portada existente. Una imagen inválida
+devuelve el código `INVALID_PROJECT_COVER`.
+
+`GET /v1/projects/{id}/cover` devuelve el JPEG si el usuario tiene permiso
+de lectura y acceso al proyecto. Si no hay portada devuelve 404.
+Las portadas se guardan en el volumen local configurado por
+`MENTOR_DASHBOARD_COVER_ROOT` y se reutilizan en las vistas de mentoría.
+El montaje del backend debe permitir escritura. No se necesita migración.
+
+#### Búsqueda por texto de eventos
+
+Los listados de ediciones, convocatorias y retos combinan `search` con los
+filtros existentes. Se verificó en PostgreSQL local que un término sin
+coincidencias devuelve una página vacía con HTTP 200 y que un término presente
+devuelve los registros correspondientes. El contrato y los permisos son los mismos.
+
+#### Portadas y plazos de postulación
+
+La creación y edición de ediciones y convocatorias conserva el JSON habitual.
+Opcionalmente, las mismas rutas aceptan `multipart/form-data` con `data`
+(JSON) y `cover` (JPEG de hasta 2 MiB y 16 megapíxeles). La imagen y los datos
+se guardan en la misma transacción. Un JPEG inválido devuelve HTTP 400 con
+`INVALID_EVENT_COVER`. La edición sin archivo conserva la portada.
+
+`GET /v1/event-editions/{id}/cover` y `GET /v1/event-calls/{id}/cover`
+requieren autenticación. Los usuarios con permiso de gestión del recurso
+pueden ver portadas sin publicar. Para otros usuarios solo se muestran
+portadas de recursos abiertos de eventos activos. Si no hay portada visible
+se devuelve HTTP 404. Flyway V52 crea las tablas de portadas.
+
+La respuesta de requisitos de postulación incluye `callStartDate` y
+`callEndDate` cuando corresponde a una convocatoria. El detalle del
+participante usa ese plazo para Pitch Competition y mantiene el de la
+edición para Innovation Challenge.
+
+Se verificó la migración en PostgreSQL local, ambos contratos multipart en
+OpenAPI y el rechazo de JPEG ilegible en las dos rutas de alta.
+
+#### Avisos operativos por perfil
+
+La migración V53 agrega cinco tipos configurables en
+`GET /api/v1/notifications/preferences`. Las entregas respetan las
+preferencias y se disparan tras confirmar la transacción de origen.
+
+| Tipo | Cuándo se genera | Destino |
+|---|---|---|
+| `APPLICATION_SUBMITTED` | Envío inicial o reenvío de una postulación | Administradores activos con `APPLICATION_REVIEW`, salvo quien realizó el envío |
+| `MENTOR_ASSIGNMENT_RESPONDED` | Aceptación o rechazo de la invitación de mentoría | Usuario que asignó al docente |
+| `TEAM_INVITATION_RESPONDED` | Aceptación o rechazo de una invitación de equipo | Usuario que invitó |
+| `SESSION_CANCELLED` | Cancelación de una sesión programada | Participantes del proyecto o equipo vinculados |
+| `SESSION_COMPLETED` | Finalización de una sesión programada | Participantes del proyecto o equipo vinculados |
+
+Las resoluciones de postulaciones referidas usan la preferencia existente
+`REFERRAL_STATUS` para el docente referente. El postulante sigue recibiendo
+`APPLICATION_STATUS`. Los avisos históricos conservan su tipo y estado.
+
+### Roles institucionales y acceso al catálogo
+
+Flyway V54 traslada las cuentas de `SUPER_ADMIN` a `ADMIN` y las de
+`INNOVATION_COORDINATOR` a `INNOVATION_ADMIN`. Después retira los códigos
+anteriores. `ADMIN` conserva la administración de usuarios y de la matriz.
+`INNOVATION_ADMIN` opera proyectos, equipos, eventos y postulaciones sin
+permisos `USER_*` ni `ROLE_*`. La autenticación consulta las autoridades
+vigentes de la cuenta incluso si el JWT se emitió antes del cambio.
+
+`GUEST` es el rol inicial de acceso al catálogo para cuentas nuevas de Google.
+`APPLICANT` se puede asignar desde Gestión de usuarios y habilita crear, enviar,
+editar y consultar las postulaciones propias. Las cuentas Invitado con
+postulaciones previas reciben también Postulante durante la migración.
+El catálogo se consulta en `GET /v1/event-editions/public`; Invitado y Postulante
+tienen el permiso `EVENT_CATALOG_READ`.
+
+`GET /v1/projects/{projectId}/mentor/candidates?search=...` permite buscar hasta
+25 docentes activos por nombre o correo con `PROJECT_MEMBER_MANAGE` y rol
+`ADMIN` o `INNOVATION_ADMIN`. Responde 403 si falta autorización y 404 si el
+proyecto no existe.
+
+Verificación local de V54 en PostgreSQL. Las cuentas administrativas existentes
+conservaron el acceso. Las pruebas con cuentas temporales comprobaron catálogo,
+postulaciones propias, listados internos, directorio, matriz y búsqueda de
+asesores según el rol. La navegación se comprobó con Playwright en escritorio y móvil.
+
+### Invitaciones de equipo por correo
+
+`POST /v1/teams/{teamId}/invitations/bulk` acepta el campo opcional `sendEmail`.
+Con `true`, cada invitación recién creada genera, tras confirmar la transacción, un aviso al correo institucional registrado del invitado mediante el proveedor de correo configurado. La invitación se puede responder desde Notificaciones. El lote conserva sus permisos, su respuesta `created` / `skipped` y las validaciones de membresía e invitaciones pendientes. El envío de correo no se intenta para registros omitidos.
+
+### Formatos de documentos de proyecto
+
+La política de documentos valida extensión y MIME y admite PDF, PNG, JPEG, WebP, DOCX, XLSX, CSV, TXT, PPTX y ZIP. El máximo de la política es 25 MB y sigue aplicándose el límite multipart del entorno. La misma política se usa en mensajes, actas y adjuntos de hitos.
+
+### Diarios de progreso
+
+`GET/PUT /v1/projects/{projectId}/progress-boards` carga o guarda los tableros de un proyecto. Requiere acceso de colaboración activo y permiso `PROJECT_READ`. El cliente envía `revision` y `boards`. Una edición concurrente devuelve 409 y permite recargar la revisión compartida. `GET /v1/projects/{projectId}/progress-boards/activity?taskId=…` devuelve las últimas 100 revisiones que afectaron a esa tarea, con autor autenticado y fecha del servidor. La migración V57 crea las tablas sin modificar los proyectos existentes.
+
+`GET /v1/projects/{projectId}/progress-boards/attachments/{documentId}` verifica pertenencia al proyecto y devuelve un documento registrado allí. La carga usa el endpoint de documentos del proyecto y conserva sus permisos de gestión.

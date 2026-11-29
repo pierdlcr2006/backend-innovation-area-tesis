@@ -16,7 +16,7 @@ public class TeamInvitationNotificationPublisher implements TeamInvitationNotifi
     }
 
     @Override
-    public void notifyInvitation(UUID teamId, String teamName, UUID invitationId, UUID invitedUserId) {
-        events.publishEvent(new TeamInvitationNotificationEvent(teamId, teamName, invitationId, invitedUserId));
+    public void notifyInvitation(UUID teamId, String teamName, UUID invitationId, UUID invitedUserId, boolean sendEmail) {
+        events.publishEvent(new TeamInvitationNotificationEvent(teamId, teamName, invitationId, invitedUserId, sendEmail));
     }
 }

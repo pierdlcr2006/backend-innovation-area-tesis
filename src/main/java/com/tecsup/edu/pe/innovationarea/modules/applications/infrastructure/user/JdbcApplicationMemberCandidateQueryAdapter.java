@@ -17,10 +17,8 @@ import java.util.UUID;
 public class JdbcApplicationMemberCandidateQueryAdapter implements ApplicationMemberCandidateQueryPort {
 
     private static final Set<String> BLOCKED_ROLE_CODES = Set.of(
-            "SUPER_ADMIN",
             "ADMIN",
             "INNOVATION_ADMIN",
-            "INNOVATION_COORDINATOR",
             "COORDINATOR",
             "TEACHER"
     );

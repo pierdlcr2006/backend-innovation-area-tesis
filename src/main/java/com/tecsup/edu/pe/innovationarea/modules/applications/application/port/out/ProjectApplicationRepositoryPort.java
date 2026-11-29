@@ -15,5 +15,9 @@ public interface ProjectApplicationRepositoryPort {
 
     boolean existsByApplicantUserIdAndEventEditionIdAndStatuses(UUID applicantUserId, UUID eventEditionId, Set<String> statuses);
 
+    Optional<List<UUID>> lockAvailableTeamMembers(UUID teamId, UUID ownerId);
+
+    void linkTeam(UUID applicationId, UUID teamId, java.time.Instant now);
+
     ProjectApplication save(ProjectApplication application);
 }

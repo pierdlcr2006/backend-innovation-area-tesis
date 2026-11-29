@@ -6,6 +6,7 @@ import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.Pr
 import com.tecsup.edu.pe.innovationarea.modules.projects.application.port.out.ProjectDocumentStorageResult;
 import com.tecsup.edu.pe.innovationarea.modules.projects.infrastructure.storage.config.ProjectDocumentStorageProperties;
 import com.tecsup.edu.pe.innovationarea.shared.storage.DeleteObjectRequest;
+import com.tecsup.edu.pe.innovationarea.shared.storage.ReadObjectRequest;
 import com.tecsup.edu.pe.innovationarea.shared.storage.ObjectStoragePort;
 import com.tecsup.edu.pe.innovationarea.shared.storage.StoreObjectRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -39,6 +40,12 @@ public class S3ProjectDocumentStorageAdapter implements ProjectDocumentStoragePo
                 request.content()
         ));
         return new ProjectDocumentStorageResult(storedFileName, stored.url(), stored.contentType(), stored.contentLength());
+    }
+
+    @Override
+    public byte[] read(UUID projectId, String fileName) {
+        return objectStorage.read(new ReadObjectRequest(properties.bucket(),
+                objectKey(projectId.toString(), sanitize(fileName)))).content();
     }
 
     @Override

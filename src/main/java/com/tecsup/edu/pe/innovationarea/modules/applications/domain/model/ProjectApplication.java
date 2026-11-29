@@ -174,6 +174,12 @@ public class ProjectApplication {
         touch(reviewerId, now);
     }
 
+    public void markConverted(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
+        lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.CONVERTED_TO_PROJECT);
+        this.status = ApplicationStatus.CONVERTED_TO_PROJECT;
+        touch(actorId, now);
+    }
+
     public void withdraw(UUID actorId, Instant now, ApplicationLifecyclePolicy lifecyclePolicy) {
         ensureApplicant(actorId);
         lifecyclePolicy.ensureCanTransition(status, ApplicationStatus.WITHDRAWN);
